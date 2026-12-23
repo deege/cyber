@@ -46,14 +46,15 @@ namespace Cyber
                 Application.logMessageReceived += (_, _, kind) => { if (kind == LogType.Exception) Application.Quit(2); };
 #endif
             Language.Load();
+            Preferences.Load();
             Soundscape.Apply();
-            chime = Soundscape.Source(transform,"Notice",.22f,loop:false);
+            chime = Soundscape.Source(transform,"Notice",.22f,loop:false,effect:true);
             var packs = Resources.LoadAll<TextAsset>("Packs").OrderBy(a => a.name, StringComparer.Ordinal)
                 .Prepend(Resources.Load<TextAsset>("base")).Select(a => JsonUtility.FromJson<Pack>(a.text));
             data = new Catalog(packs.ToArray());
             kit = new Kit();
             StartCoroutine(kit.FinishPortraits());
-            ui = new Portal { Accent = PlayerPrefs.GetString("accent",Mint) };
+            ui = new Portal();
             score=new Score(transform);
             ui.Clicked=score.Click;
             controls = new Controls();
@@ -108,8 +109,9 @@ namespace Cyber
         {
             if (screen == "Menu") return;
             if (screen == "Contact") { Open("Formation"); return; }
-            if (screen == "HUD") Open("Pause");
-            else if (screen == "Settings" || screen == "Create" || game.Over) Open("Menu");
+            if (screen == "Settings") Open(settingsParent);
+            else if (screen == "HUD") Open("Pause");
+            else if (screen == "Create" || game.Over) Open("Menu");
             else Open("HUD");
         }
 
@@ -117,12 +119,13 @@ namespace Cyber
         {
             hintTouch=controls.Touch;
             hintPad=controls.Pad;
-            score.Mix(game,screen=="Menu" || screen=="Settings");
+            score.Mix(game,screen=="Menu" || screen=="Settings" && settingsParent=="Menu");
             ui.Begin(reset);
             SyncTarget();
             world.SetView(screen=="HUD" && !Compact ? ui.WorldFraction(Dock) : 1);
             kit.HideScan();
-            if (screen == "Menu" || screen == "Pause" || screen == "Settings" || screen=="Result") Menu();
+            if (screen == "Menu" || screen == "Pause" || screen=="Result") Menu();
+            else if (screen == "Settings") Settings();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") { Hud(); Orientation(); }
             else if (screen == "Loot") LootScreen();
@@ -208,10 +211,10 @@ namespace Cyber
 
         void Menu()
         {
-            bool main = screen == "Menu", settings = screen == "Settings", result = screen == "Result";
+            bool main = screen == "Menu", result = screen == "Result";
             bool done = game.Has("broadcast");
-            string title = main ? "LIFE™" : settings ? "Settings" : !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
-            Phrase text = main ? "Your right to exist renews automatically." : settings ? "Set your portal accent and sound." :
+            string title = main ? "LIFE™" : !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
+            Phrase text = main ? "Your right to exist renews automatically." :
                 !result ? "Your debt continues to accrue." : S.success ?
                 done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
                 "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : game.Defeat;
@@ -221,46 +224,24 @@ namespace Cyber
             ui.Barcode(476,72);
             ui.Plate("GlowingLineThin",90,188,466,42,ui.Accent);
             Phrase header=main?"V E S T I G E    /    PREVIEW":F("V E S T I G E    /    {0}   PREVIEW",Application.version);
-            ui.Text(88,68,470,36,header,21,Mint,true);
+            ui.Text(88,68,372,36,header,21,Mint,true);
             ui.Text(84,101,480,110,title,94,ui.Accent,true);
             ui.Text(90,218,463,78,text,25);
-            bool tight=settings && Language.Multiple || screen=="Pause" && Opening;
+            bool tight=screen=="Pause" && Opening;
             int y = tight ? 284 : 313;
             void Option(Phrase label, Action fn)
             {
                 ui.Button(86,y,470,tight?55:61,label,fn,y == (tight?284:313));
                 y += tight?60:67;
             }
-            if (settings)
-            {
-                if (Language.Multiple) Option(F("Language   /   {0}",Language.Name),()=>
-                {
-                    Language.Next();
-                    world.RefreshLanguage(game);
-                    Draw();
-                });
-                foreach (string tone in new[]{Mint,Gold,Blue})
-                    Option(tone == Gold ? "Amber" : tone == Mint ? "Cyber green" : "Ice", () =>
-                    {
-                        ui.Accent = tone;
-                        PlayerPrefs.SetString("accent",tone);
-                        Draw();
-                    });
-                Option(Soundscape.Muted ? "Sound   /   Off" : "Sound   /   On", () =>
-                {
-                    PlayerPrefs.SetInt("mute",Soundscape.Muted ? 0 : 1);
-                    Soundscape.Apply();
-                    Draw();
-                });
-                Option("Main menu",Back);
-                return;
-            }
             if (result && S.success && !done) Option("Follow Sol to Hollow Mile",()=>Play("continue"));
             if (result && done) ui.Text(92,409,446,100,F("{0} turns    /    {1} wins    /    {2} cr",S.turns,S.won,S.credits),24,Mint,true);
             if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
             else if (!result)
             {
-                Option("Resume",Back);
+                ui.Button(86,y,230,tight?55:61,"Resume",Back,true);
+                ui.Button(326,y,230,tight?55:61,"Settings",OpenSettings);
+                y+=tight?60:67;
                 if (Opening) Option(TipsLabel(S.guided),()=>{ S.guided=!S.guided; Draw(); });
                 Option("Save game",game.Fighting ? null : () => Save("manual"));
             }
@@ -273,7 +254,7 @@ namespace Cyber
             {
                 ui.Panel(W-150,658,134,46,"#03140DEA");
                 ui.Text(W-142,661,118,40,F("v{0}",Application.version),23,Mint,true,true);
-                Option("Settings", () => Open("Settings"));
+                Option("Settings",OpenSettings);
                 if (!Application.isMobilePlatform) Option("Quit", () => Application.Quit());
             }
             else Option("Main menu", () => Open("Menu"));

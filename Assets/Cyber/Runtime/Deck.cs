@@ -238,7 +238,7 @@ namespace Cyber
         void Map(int center)
         {
             ui.Plate("Compass",Edge+22,center-98,26,26,Mint);
-            ui.Text(Edge+45,center-98,124,26,"N   /   SECTOR",17,White,true,true);
+            ui.Text(Edge+54,center-98,119,26,"N   /   SECTOR",17,White,true,true);
             int[] cells=Enumerable.Range(0,80).Where(data.Areas[S.area].Walk).ToArray();
             int left=84-(cells.Min(p=>p%10)+cells.Max(p=>p%10))*10;
             int bottom=center+2+(cells.Min(p=>p/10)+cells.Max(p=>p/10))*10;

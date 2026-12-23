@@ -30,7 +30,7 @@ def sources():
                 for choice in row.get("choices", []):
                     for key in ("label", "reply", "fail", "check"):
                         yield choice.get(key)
-    for folder, files in [("Runtime", "Shell Hud Deck CombatDeck PartyScreens CrewScreens BattleFx LootScreen Inspect Journal Orientation"),
+    for folder, files in [("Runtime", "Shell Settings Hud Deck CombatDeck PartyScreens CrewScreens BattleFx LootScreen Inspect Journal Orientation"),
                           ("Rules", "Benefits Game Combat Crew State Salvage")]:
         for name in files.split():
             code = (ROOT / folder / (name + ".cs")).read_text(encoding="utf-8")

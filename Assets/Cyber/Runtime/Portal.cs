@@ -11,7 +11,7 @@ namespace Cyber
     {
         internal const string Ink = "#030D0A", Card = "#09241B", White = "#E5FFF2", Muted = "#A2BFB4",
             Gold = "#FFBE50", Mint = "#41FF9E", Red = "#FF6467", Blue = "#57DAFF";
-        internal string Accent = Mint;
+        internal string Accent => Preferences.Accent;
         const string Rim = "#29825E";
         readonly Font display = Resources.Load<Font>("LocalArt/Portal/Orbitron-Bold");
         readonly Dictionary<string,Sprite> sprites = new();
@@ -126,6 +126,11 @@ namespace Cyber
         internal void Panel(float x,float y,float w,float h,string tone=Card,string edge=Rim)
         {
             panels.Add(new Rect(x,y,w,h));
+            if (Preferences.Contrast)
+            {
+                if (tone==Card || tone.Length==9) tone="#000000";
+                if (edge==Rim) edge="#68DBAD";
+            }
             Plate("Panel2",x,y,w,h,tone,1.3f);
             Plate("Panel2Stroke",x,y,w,h,edge,2.7f);
         }
@@ -135,7 +140,8 @@ namespace Cyber
             string art=small?"WindowSmall":"Window";
             // Keep the top ornament outside the header text on the wider in-game screens.
             float density=small?3.6f:5.8f;
-            Plate(art+"Bg",x,y,w,h,"#04140FF9",density);
+            if (Preferences.Contrast) Box(x+14,y+14,w-28,h-28,"#000000");
+            Plate(art+"Bg",x,y,w,h,Preferences.Contrast?"#000000":"#04140FF9",density);
             Plate(art+"Frame",x,y,w,h,Mint,density);
         }
 
@@ -160,6 +166,7 @@ namespace Cyber
         /// <summary>Offset glance timing per character without redrawing the interface.</summary>
         internal void AnimateFaces(float time)
         {
+            if (Preferences.ReducedMotion) return;
             foreach (var (image,frames) in portraits)
             {
                 float t=Mathf.Repeat(time+image.rectTransform.anchoredPosition.x*.008f+image.rectTransform.anchoredPosition.y*.013f,5.7f);
@@ -174,9 +181,12 @@ namespace Cyber
         internal void Text(float x, float y, float w, float h, Phrase content, int size = 24,
             string color = White, bool bold = false, bool center = false)
         {
+            if (Preferences.Contrast)
+                color=color switch { Ink=>"#000000", White or Muted=>"#FFFFFF", "#8BA89C"=>"#B9CFC6", _=>color };
             var t = Part<Text>(x,y,w,h,color);
             bool heading=bold && size>=25;
             t.font = heading && !Language.Font ? display : Kit.Face;
+            size=Mathf.RoundToInt(size*Preferences.TextSize*.01f);
             t.fontSize = size;
             t.fontStyle = bold && !heading ? FontStyle.Bold : FontStyle.Normal;
             t.alignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
@@ -211,20 +221,21 @@ namespace Cyber
         {
             bool on = click != null;
             bool lit=primary && on;
-            Plate("Panel1",x,y,w,h,lit?Accent:on?"#092A20":"#0A1915",2);
-            if (on) Plate("Panel1Glow",x,y,w,h,lit?"#ECFFF888":"#28EF8B4A",2);
+            Plate("Panel1",x,y,w,h,lit?Accent:Preferences.Contrast?"#000000":on?"#092A20":"#0A1915",2);
+            if (on && !Preferences.Contrast) Plate("Panel1Glow",x,y,w,h,lit?"#ECFFF888":"#28EF8B4A",2);
             var border=Plate("Panel1Stroke",x,y,w,h,on?Rim:"#244136",2);
             string tone = !on ? "#8BA89C" : primary ? Ink : White;
             float inset = icon==null ? 0 : Mathf.Min(46,h-14);
             if (icon!=null) Icon(x+9,y+(h-inset)/2,inset,icon,primary&&on?Ink:on?Mint:tone);
-            if (caption!="") Text(x+7+inset,y+4,w-14-inset,h-8,caption==null?label:(Phrase)caption,size,tone,true,true);
+            float start=icon==null?7:inset+14;
+            if (caption!="") Text(x+start,y+4,w-7-start,h-8,caption==null?label:(Phrase)caption,size,tone,true,true);
             if (on) buttons.Add((label.Render(), new Rect(x,y,w,h),border,click));
         }
 
         void Highlight()
         {
-            foreach (var b in buttons) b.image.color = Kit.ColorOf(Rim);
-            if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf("#D2FF60");
+            foreach (var b in buttons) b.image.color = Kit.ColorOf(Preferences.Contrast?"#68DBAD":Rim);
+            if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf(Preferences.Contrast?"#FFFF00":"#D2FF60");
         }
 
         Vector2 CanvasPoint(Vector2 position) =>

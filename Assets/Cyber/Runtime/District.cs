@@ -94,7 +94,7 @@ namespace Cyber
                         kit.Attach(actor,"Sewer/SM_Prop_Sign_Medical_01",new(0,1.42f,.42f),new(.55f,.55f,.14f));
                     }
                     mutants.Add(e.id,actor.gameObject.AddComponent<MutantMotion>());
-                    Soundscape.Source(actor,"Breath",.42f,10).pitch = e.cell%2==0 ? .85f : 1;
+                    Soundscape.Source(actor,"Breath",.42f,10,effect:true).pitch = e.cell%2==0 ? .85f : 1;
                 }
                 var hit=game.Impacts.Find(h=>h.enemy==e.id && h.victim==null && h.amount>0);
                 var motion=mutants[e.id];
@@ -219,10 +219,11 @@ namespace Cyber
         {
             float dt = Time.unscaledDeltaTime;
             var t = camera.transform;
-            t.position = MoveTowards(t.position, destination, dt * 16);
+            t.position = Preferences.ReducedMotion ? destination : MoveTowards(t.position, destination, dt * 16);
             var rot = facing * Quaternion.Euler(-Look.y, (Effects.HoldAim?impactYaw:TargetYaw)+Look.x, 0);
-            t.rotation = Quaternion.RotateTowards(t.rotation, rot, dt * 430);
-            foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
+            t.rotation = Preferences.ReducedMotion ? rot : Quaternion.RotateTowards(t.rotation, rot, dt * 430);
+            if (!Preferences.ReducedMotion)
+                foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
             foreach (var mutant in mutants.Values) mutant.Tick(t.position, dt);
             Effects.Tick();
         }

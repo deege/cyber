@@ -141,7 +141,7 @@ namespace Cyber
                 world.Look = new(Mathf.Clamp(v.x,-115,115), Mathf.Clamp(v.y,-62,62));
                 last = pos;
             }
-            else world.Look = Vector2.MoveTowards(world.Look,Vector2.zero,Time.unscaledDeltaTime*350);
+            else world.Look = Preferences.ReducedMotion ? Vector2.zero : Vector2.MoveTowards(world.Look,Vector2.zero,Time.unscaledDeltaTime*350);
         }
 
         void Buttons(Shell shell,Portal ui,bool hud)

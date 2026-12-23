@@ -305,6 +305,35 @@ namespace Cyber
             Debug.Log("Verified invoice, guidance toggle and save");
         }
 
+        /// <summary>Drive live settings with the selected device and keep the enlarged UI for the full route.</summary>
+        IEnumerator CheckSettings()
+        {
+            yield return Press("Settings");
+            yield return Press("Text size +");
+            yield return Press("Text size +");
+            yield return Press("High contrast");
+            yield return Press("Reduce motion");
+            yield return Press("Sound");
+            yield return Press("Music -");
+            yield return Press("Effects -");
+            yield return Press("Ambience -");
+            yield return Press("Ambience -");
+            yield return Capture("settings");
+            Preferences.Load();
+            if (Preferences.TextSize!=130 || !Preferences.Contrast || !Preferences.ReducedMotion ||
+                !Preferences.Muted || Preferences.Music!=90 || Preferences.Effects!=90 || Preferences.Ambience!=80)
+                throw new Exception("Settings controls or persistence failed");
+            yield return Press("Sound");
+            var sources=UnityEngine.Object.FindObjectsByType<AudioSource>();
+            float Gain(string clip) => sources.First(a=>a.clip && a.clip.name==clip).volume;
+            if (Preferences.Muted || AudioListener.volume!=0 || !Mathf.Approximately(chime.volume,.22f*.9f) ||
+                !Mathf.Approximately(Gain("Traffic"),.26f*.8f) || !Mathf.Approximately(Gain("Arrears"),.21f*.9f))
+                throw new Exception("Live audio mix or smoke mute failed");
+            yield return Press("Back");
+            if (screen!="Menu") throw new Exception("Settings return failed");
+            Debug.Log("Verified settings and live mix under mute");
+        }
+
         IEnumerator InputRoute(string method, string[] commands)
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
@@ -313,11 +342,18 @@ namespace Cyber
             controls.Isolate((InputDevice)touch ?? (InputDevice)pad ?? keys);
             yield return null;
             yield return Capture("menu");
+            yield return CheckSettings();
             yield return Press("New game");
             yield return Capture("creation");
             foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
             yield return Press("Enter Arrears");
             yield return CheckOrientation();
+            yield return Press("Pause");
+            yield return Capture("pause");
+            yield return Press("Settings");
+            yield return Press("Back");
+            if (screen!="Pause" || S.turns!=0) throw new Exception("Lost paused state");
+            yield return Press("Resume");
             yield return Capture("city");
             foreach (string panel in new[]{"Field guide","Coverage"})
             {
@@ -336,6 +372,7 @@ namespace Cyber
             yield return Command(commands[0]);
             yield return Capture("compact-step");
             yield return CompactInput(true);
+            if (world.Moving) throw new Exception("Camera still interpolating");
             yield return CompactInput();
             yield return Capture("movement");
             bool first=true;
@@ -382,6 +419,12 @@ namespace Cyber
                 throw new Exception("Device replay mismatch");
             yield return Capture("success");
             yield return Press("Main menu");
+            yield return Press("Settings");
+            yield return Press("Restore defaults");
+            if (Preferences.TextSize!=100 || Preferences.Contrast || Preferences.ReducedMotion ||
+                Preferences.Muted || Preferences.Music!=100 || Preferences.Effects!=100 || Preferences.Ambience!=100)
+                throw new Exception("Restore defaults failed");
+            yield return Press("Back");
             yield return Press("New game");
             if (screen!="Create" || !ui.Labels.Contains("Fighter")) throw new Exception("Cannot replay from ending");
             yield return Press("Guided opening");

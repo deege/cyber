@@ -120,6 +120,14 @@ namespace Cyber
         {
             folder=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
             bool resume=Environment.GetEnvironmentVariable("CYBER_RESUME")=="1";
+            if (resume)
+            {
+                if (Preferences.TextSize!=115 || !Preferences.Contrast || !Preferences.ReducedMotion ||
+                    !Preferences.Muted || Preferences.Music!=60 || Preferences.Effects!=70 || Preferences.Ambience!=80)
+                    throw new Exception("Device settings lost on restart");
+                Debug.Log("Verified device settings across restart");
+            }
+            ChangeSetting(()=>Preferences.Load(true));
             Directory.CreateDirectory(folder);
             controls.Isolate();
             AudioListener.volume=0;
@@ -155,7 +163,7 @@ namespace Cyber
                 var stack = UnityEngine.Rendering.VolumeManager.instance.stack;
                 var bloom = stack.GetComponent<UnityEngine.Rendering.Universal.Bloom>();
                 Debug.Log("Street bloom / " + bloom.intensity.value);
-                Open("Settings");
+                OpenSettings();
                 yield return Capture("settings");
                 Back();
                 var keyboard=InputSystem.AddDevice<Keyboard>();
@@ -347,6 +355,12 @@ namespace Cyber
                     File.WriteAllText(Path.Combine(folder,"saved.json"),JsonUtility.ToJson(S));
                     File.WriteAllText(Path.Combine(folder,"index.txt"),index.ToString());
                     File.AppendAllLines(path,game.Events);
+                    Preferences.TextSize=115;
+                    Preferences.Contrast=Preferences.ReducedMotion=Preferences.Muted=true;
+                    Preferences.Music=60;
+                    Preferences.Effects=70;
+                    Preferences.Ambience=80;
+                    Preferences.Save();
                     Debug.Log("Saved midway");
                     Application.Quit();
                     yield break;

@@ -7,6 +7,7 @@ namespace Cyber
     internal sealed class Score
     {
         readonly Dictionary<string,AudioSource> beds=new();
+        readonly Dictionary<string,float> fades=new();
         readonly Dictionary<string,AudioClip> cues=new();
         readonly AudioSource output;
         string district;
@@ -14,8 +15,7 @@ namespace Cyber
 
         internal Score(Transform owner)
         {
-            output=owner.gameObject.AddComponent<AudioSource>();
-            output.playOnAwake=false;
+            output=Soundscape.Output(owner);
             foreach (string id in new[]{"Select","Baton","Sidearm","Longarm","Discharge","Pulse","Enrollment","Dividend"})
                 cues.Add(id,Resources.Load<AudioClip>("Sound/"+id));
             foreach (string id in new[]{"Arrears","Runoff","Receivers","Archive","Collection","Default"})
@@ -23,6 +23,7 @@ namespace Cyber
                 var layer=Soundscape.Source(owner,id,0,loop:false);
                 layer.loop=true;
                 beds.Add(id,layer);
+                fades.Add(id,0);
             }
             double downbeat=AudioSettings.dspTime+.25;
             foreach (var layer in beds.Values) layer.PlayScheduled(downbeat);
@@ -46,7 +47,8 @@ namespace Cyber
             {
                 float target=id==district?(combat?.13f:.21f):
                     id=="Collection" && combat?.34f:id=="Default" && alarm?.18f:0;
-                layer.volume=Mathf.MoveTowards(layer.volume,target,Time.unscaledDeltaTime*.26f);
+                fades[id]=Mathf.MoveTowards(fades[id],target,Time.unscaledDeltaTime*.26f);
+                layer.volume=fades[id]*Preferences.Music*.01f;
             }
         }
 

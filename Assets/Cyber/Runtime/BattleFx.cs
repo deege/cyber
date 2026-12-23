@@ -89,7 +89,7 @@ namespace Cyber
                 source=="spark" || source=="spark3"?"#FF8030":source=="nano"?"#C88AFF":source=="override"||source=="bar"?Portal.Mint:Portal.Gold;
             bursts.Add((point,source,label,Kit.ColorOf(color),incoming,damage>0));
             start=Time.unscaledTime;
-            if (!incoming && (source=="bar" || source=="gun" || source=="rifle")) Equip(source);
+            if (!Preferences.ReducedMotion && !incoming && (source=="bar" || source=="gun" || source=="rifle")) Equip(source);
         }
 
         void Equip(string source)
@@ -137,7 +137,7 @@ namespace Cyber
             triangles.Clear();
             uv.Clear();
             if (weapon) Swing(age);
-            if (support!=null && age<.62f) Shield(age/.62f);
+            if (support!=null && age<.62f) Shield(Preferences.ReducedMotion?.35f:age/.62f);
             int row=0;
             foreach (var burst in bursts)
             {
@@ -146,11 +146,11 @@ namespace Cyber
                 if (t<0) continue;
                 if (!incoming)
                 {
-                    if (t<.52f) Trace(point,source,tone,t,hit);
+                    if (!Preferences.ReducedMotion && t<.52f) Trace(point,source,tone,t,hit);
                     t-=ContactTime(source);
                     if (t<0) continue;
                 }
-                if (t<.31f && incoming && hit) Incoming(point,tone,t);
+                if (!Preferences.ReducedMotion && t<.31f && incoming && hit) Incoming(point,tone,t);
                 Number(point,label,tone,row++,incoming,t);
             }
             streaks.Clear();
@@ -343,7 +343,7 @@ namespace Cyber
             var pos=camera.WorldToViewportPoint(point);
             if (pos.z<=0) pos.x=.5f;
             float x=Mathf.Clamp(pos.x,.25f,.75f);
-            float y=(incoming?.37f:.68f)+t*.12f-index*.067f;
+            float y=(incoming?.37f:.68f)+(Preferences.ReducedMotion?0:t*.12f)-index*.067f;
             number.enabled=true;
             number.rectTransform.position=camera.ViewportToScreenPoint(new(x,y,1));
             number.rectTransform.sizeDelta=new(Screen.height*.46f,Screen.height*.115f);
