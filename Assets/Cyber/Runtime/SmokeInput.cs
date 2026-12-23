@@ -57,9 +57,11 @@ namespace Cyber
             var first=Mark;
             var other=game.Foes.First(e=>e!=first);
             int events=game.Events.Count;
+            string state=JsonUtility.ToJson(S);
             yield return Press(TargetName(other).Render());
             if (Mark!=other) throw new Exception("Direct selection failed");
             yield return Capture("targets",.75f);
+            yield return CheckWorldTarget(first);
             yield return Press("Inspect");
             yield return Capture("inspect");
             yield return Press("Back");
@@ -70,6 +72,7 @@ namespace Cyber
             yield return Press(TargetName(first).Render());
             if (Mark!=first) throw new Exception("Compact selection failed");
             yield return Capture("targets-compact",.75f);
+            yield return CheckWorldTarget(other);
             if (touch==null)
             {
                 yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
@@ -77,8 +80,89 @@ namespace Cyber
                 yield return Press(TargetName(first).Render());
             }
             yield return CompactInput();
-            if (Mark!=first || events!=game.Events.Count) throw new Exception("Targeting changed the turn");
+            if (Mark!=first || events!=game.Events.Count || state!=JsonUtility.ToJson(S))
+                throw new Exception("Targeting changed the turn");
             Debug.Log("Verified target buttons and turn preservation");
+        }
+
+        /// <summary>Exercise actual input events against the opponent's rendered torso in both camera layouts.</summary>
+        IEnumerator CheckWorldTarget(Mutant target)
+        {
+            var original=Mark;
+            var point=world.Torso(target);
+            if (pad!=null)
+            {
+                var direction=(point-world.Torso(original)).normalized;
+                yield return Stick(-direction,false);
+                if (Mark!=original) throw new Exception("Flick wrapped past screen edge");
+                yield return Stick(direction,true);
+                if (Mark!=original) throw new Exception("Free look selected a target");
+                yield return Stick(direction,false);
+            }
+            else
+            {
+                Mouse mouse=null;
+                if (keys!=null)
+                {
+                    mouse=InputSystem.AddDevice<Mouse>();
+                    controls.Isolate(keys,mouse);
+                    InputSystem.QueueStateEvent(keys,new KeyboardState(Key.LeftShift,Key.T));
+                    yield return null;
+                    InputSystem.QueueStateEvent(keys,new KeyboardState());
+                    yield return null;
+                    if (Mark!=target) throw new Exception("Reverse cycle failed");
+                    yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
+                }
+                yield return PointAt(mouse,point,true);
+                if (Mark!=original) throw new Exception("Drag selected a target");
+                yield return PointAt(mouse,world.Torso(target),false);
+                if (mouse!=null)
+                {
+                    controls.Isolate(keys);
+                    InputSystem.RemoveDevice(mouse);
+                }
+            }
+            if (Mark!=target) throw new Exception("World targeting failed / compact="+Compact);
+            yield return Press(TargetName(original).Render());
+            Debug.Log("Verified world targeting and free look / compact="+Compact);
+        }
+
+        IEnumerator Stick(Vector2 direction,bool hold)
+        {
+            InputSystem.QueueStateEvent(pad,new GamepadState {rightStick=direction});
+            yield return null;
+            if (hold)
+            {
+                yield return new WaitForSecondsRealtime(.28f);
+                if (world.Look.sqrMagnitude<.01f) throw new Exception("Hold lost free look");
+            }
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return null;
+            if (hold) yield return new WaitForSecondsRealtime(.16f);
+        }
+
+        IEnumerator PointAt(Mouse mouse,Vector2 point,bool drag)
+        {
+            int id=++touchId;
+            void Send(UnityEngine.InputSystem.TouchPhase phase)
+            {
+                if (mouse!=null)
+                    InputSystem.QueueStateEvent(mouse,new MouseState {position=point}.WithButton(MouseButton.Left,
+                        phase!=UnityEngine.InputSystem.TouchPhase.Ended));
+                else InputSystem.QueueStateEvent(touch,new TouchState {touchId=id,position=point,phase=phase});
+            }
+            Send(UnityEngine.InputSystem.TouchPhase.Began);
+            yield return null;
+            if (drag)
+            {
+                point.x+=Screen.height*.06f;
+                Send(UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                if (world.Look.sqrMagnitude<.01f) throw new Exception("Drag lost free look");
+            }
+            Send(UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return null;
+            if (drag) yield return new WaitForSecondsRealtime(.1f);
         }
 
         IEnumerator Command(string command)
@@ -96,6 +180,7 @@ namespace Cyber
                 else yield return Press(game.Here.name);
                 if (game.Here.id=="Sol") yield return Capture("rescue");
                 yield return Press(game.Here.choices[int.Parse(parts[1])].label);
+                if (game.Here.id=="bill") yield return Capture("denied");
                 if (screen=="Talk") yield return Press("Back");
             }
             else if (command=="collect")
@@ -184,6 +269,42 @@ namespace Cyber
             yield return null;
         }
 
+        /// <summary>Opening and dismissing the bill and switching guidance must not commit a dialogue choice.</summary>
+        IEnumerator CheckOrientation()
+        {
+            if (screen!="Talk" || !ShowingHints || ui.Focused!="Cancel Life™" ||
+                hintTouch!=(touch!=null) || hintPad!=(pad!=null))
+                throw new Exception("Wrong invoice, focus or input hints");
+            yield return Capture("invoice");
+            if (keys!=null)
+            {
+                var alternate=InputSystem.AddDevice<Gamepad>();
+                controls.Isolate(keys,alternate);
+                InputSystem.QueueStateEvent(alternate,new GamepadState().WithButton(GamepadButton.DpadLeft));
+                yield return null;
+                InputSystem.QueueStateEvent(alternate,new GamepadState());
+                yield return null;
+                if (!hintPad || ui.Focused!="Back") throw new Exception("Controller hints or focus lost");
+                yield return KeyPress(false);
+                if (hintPad || hintTouch || ui.Focused!="Cancel Life™") throw new Exception("Keyboard hints or focus lost");
+                controls.Isolate(keys);
+                InputSystem.RemoveDevice(alternate);
+                Debug.Log("Verified live prompt switching");
+            }
+            yield return Press("Back");
+            yield return Press("Pause");
+            yield return Press("Guided opening");
+            yield return Press("Resume");
+            if (ShowingHints || S.turns!=0 || game.Has("refused")) throw new Exception("Skip changed progress");
+            yield return Press("Pause");
+            yield return Press("Guided opening");
+            yield return Press("Resume");
+            var start=Saves.Read(data,"auto").S;
+            if (!ShowingHints || !start.guided || start.journal.Count!=0 || start.credits!=1)
+                throw new Exception("Guided save mismatch");
+            Debug.Log("Verified invoice, guidance toggle and save");
+        }
+
         IEnumerator InputRoute(string method, string[] commands)
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
@@ -196,6 +317,7 @@ namespace Cyber
             yield return Capture("creation");
             foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
             yield return Press("Enter Arrears");
+            yield return CheckOrientation();
             yield return Capture("city");
             foreach (string panel in new[]{"Field guide","Coverage"})
             {
@@ -212,8 +334,10 @@ namespace Cyber
             yield return CompactInput();
             yield return Capture("compact");
             yield return Command(commands[0]);
+            yield return Capture("compact-step");
             yield return CompactInput(true);
             yield return CompactInput();
+            yield return Capture("movement");
             bool first=true;
             foreach (string command in commands.Skip(2))
             {
@@ -232,6 +356,10 @@ namespace Cyber
                     yield return CompactInput();
                 }
                 else yield return Command(command);
+                if (S.area=="city" && S.cell==32 && game.Has("flyer")) yield return Capture("recruitment");
+                if (game.Here?.id=="hatch") yield return Capture("hatch");
+                if (S.area=="1A" && S.won==1 && game.Searchable.Any()) yield return Capture("recovery");
+                if (S.area=="2A" && ShowingHints) throw new Exception("Guidance followed player downstairs");
                 if (game.Foes.Count>1 && !captured.Contains("targets"))
                 {
                     yield return CheckTargets();
@@ -256,6 +384,14 @@ namespace Cyber
             yield return Press("Main menu");
             yield return Press("New game");
             if (screen!="Create" || !ui.Labels.Contains("Fighter")) throw new Exception("Cannot replay from ending");
+            yield return Press("Guided opening");
+            foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
+            yield return Press("Enter Arrears");
+            if (screen!="HUD" || ShowingHints || game.Has("refused")) throw new Exception("Skipped opening failed");
+            yield return Press("Life™ billing");
+            yield return Press("Cancel Life™");
+            if (!game.Has("refused")) throw new Exception("Skipped opening blocked progression");
+            Debug.Log("Verified unguided opening");
             Debug.Log("Verified full input route / "+method);
             Application.Quit();
         }

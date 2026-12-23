@@ -22,7 +22,8 @@ namespace Cyber
         string source;
         const float Collapse=.85f;
         internal Transform Case, Tag;
-        internal Vector3 MarkerPoint => head ? head.position+Vector3.up*.34f : transform.position+Vector3.up*2.28f;
+        internal Vector3 HeadPoint => head ? head.position : transform.position+Vector3.up*1.94f;
+        internal Vector3 MarkerPoint => HeadPoint+Vector3.up*.34f;
 
         void Awake()
         {

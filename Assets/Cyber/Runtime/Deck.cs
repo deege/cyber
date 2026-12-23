@@ -8,7 +8,8 @@ namespace Cyber
     /// <summary>The panel occupies its own viewport strip. Compact mode shares the same actions.</summary>
     internal sealed partial class Shell
     {
-        const int Dock = 400;
+        const int Dock = 400, RosterTop = 84;
+        int BelowRoster => RosterTop+(S.party.Count>2?164:84);
         float Edge => W-Dock+10;
         internal bool Compact { get; private set; }
         bool tray;
@@ -46,14 +47,11 @@ namespace Cyber
             ui.Box(Edge-10,-720,Dock+W,2160,"#030F0C");
             ui.Box(Edge-10,0,2,720,"#2ED881");
             ui.Plate("BasicPanelGradient",Edge-8,0,135,720,"#00FF8812");
-            ui.Plate("GlowingLineThin",Edge,50,380,32,Mint);
+            ui.Box(Edge+3,72,374,2,"#247253");
             if (game.Fighting) { Battle(); EncounterTools(); }
             else Explore();
-            if (game.Foes.Count!=1 || S.party.Count<=2)
-            {
-                ui.Text(Edge+5,4,263,34,data.Areas[S.area].name,25,White,true);
-                ui.Text(Edge+5,37,268,27,F("{0}   {1} . {2}     /     {3} cr     /     T {4:000}","NESW"[S.facing].ToString(),S.cell%10,S.cell/10,S.credits,S.turns),19,Mint,true);
-            }
+            ui.Text(Edge+6,4,263,34,data.Areas[S.area].name,25,White,true);
+            ui.Text(Edge+6,38,262,25,F("{0}   {1} . {2}     /     {3} cr     /     T {4:000}","NESW"[S.facing].ToString(),S.cell%10,S.cell/10,S.credits,S.turns),19,Mint,true);
             ui.Button(W-115,7,106,56,"Hide HUD",ToggleHud,size:18);
             Roster();
             Movement();
@@ -108,6 +106,7 @@ namespace Cyber
                 ui.Panel(18,654,width,48,"#03140DF2");
                 ui.Plate("SignalFull",32,665,26,26,Mint);
                 ui.Text(68,655,width-63,46,notices[bulletin],20,Mint,true);
+                if (ShowingHints && note.Empty && game.Here?.id=="bill") return;
             }
             if (note.Empty && (string.IsNullOrEmpty(line) || line==data.Areas[S.area].name || line==game.Here?.name || line.StartsWith("Facing "))) return;
             int y=S.area=="city"?587:642;
@@ -121,16 +120,16 @@ namespace Cyber
             foreach (var m in S.party)
             {
                 float x=Edge+index%2*193;
-                int y=71+index/2*79;
+                int y=RosterTop+index/2*80;
                 index++;
                 var stats=game.Sheet(m);
                 bool active=game.Fighting && game.Actor==m;
                 ui.Panel(x,y,187,75,active?"#12442D":Card,active?ui.Accent:m.hp<=10?Red:"#29825E");
                 ui.Portrait(x+6,y+6,63,kit.Portraits[kit.Role(m)]);
                 ui.Plate("Panel1Stroke",x+3,y+3,69,69,active?ui.Accent:"#388665",2);
-                ui.Text(x+76,y,108,25,F("{0}  /  {1}",m.name,m.rear?"R":"F"),19,active?ui.Accent:White,true);
-                Meter(x+76,y+25,105,"HP",m.hp,stats["Health"],m.hp<=10?Red:Mint);
-                Meter(x+76,y+49,105,"NE",m.nano,stats["Energy"],Blue);
+                ui.Text(x+76,y+2,103,23,F("{0}  /  {1}",m.name,m.rear?"R":"F"),19,active?ui.Accent:White,true);
+                Meter(x+76,y+24,102,"HP",m.hp,stats["Health"],m.hp<=10?Red:Mint);
+                Meter(x+76,y+46,102,"NE",m.nano,stats["Energy"],Blue);
                 if (m.statuses.Count==0 && m.hp>0) continue;
                 ui.Box(x+4,y+40,68,35,"#04120FE8");
                 ui.Text(x+4,y+40,68,35,m.hp==0?"DOWN":Join(" ",m.statuses.Select(s=>s.id).Distinct().Select(id=>(Phrase)id)),16,White,true,true);
@@ -138,11 +137,11 @@ namespace Cyber
             if (index==1)
             {
                 var weapon=game.Sheet(game.Lead).Weapon;
-                ui.Panel(Edge+193,71,187,75);
-                ui.Icon(Edge+197,77,62,weapon==null?"Inventory_Weapon":ItemIcon(weapon),Mint);
-                ui.Text(Edge+265,74,111,36,weapon?.name??"Unarmed",19,White,true);
-                var info=weapon?.ammo==true ? F("{0} rounds",S.bag.Count(id=>id=="round")) : F("{0} / {1}",game.Lead.job,game.Lead.level);
-                ui.Text(Edge+265,112,111,28,info,18,Muted,true);
+                ui.Panel(Edge+193,RosterTop,187,75);
+                ui.Icon(Edge+200,RosterTop+9,56,weapon==null?"Inventory_Weapon":ItemIcon(weapon),Mint);
+                ui.Text(Edge+261,RosterTop+6,110,34,weapon?.name??"Unarmed",19,White,true);
+                var info=weapon?.ammo==true ? F("{0} rounds",S.bag.Count(id=>id=="round")) : F("{0} · Lv {1}",game.Lead.job,game.Lead.level);
+                ui.Text(Edge+261,RosterTop+40,110,27,info,18,Muted,true);
             }
         }
 
@@ -166,7 +165,7 @@ namespace Cyber
         void Explore()
         {
             ContactKey(Edge,449,380,66);
-            int y=S.party.Count>2?232:155;
+            int y=BelowRoster;
             ui.Panel(Edge,y,186,441-y,"#061E15");
             ui.Plate("BottomLine",Edge+44,411,102,30,Mint);
             if (game.MapAvailable) Map((y+441)/2);

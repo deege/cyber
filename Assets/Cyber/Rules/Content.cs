@@ -83,7 +83,7 @@ namespace Cyber
         public string id, area, name, kind, text, requires, to, job, model, contact;
         public string errand, destination, perk, thanks, reaction, partner, exchange;
         internal string Person => string.IsNullOrEmpty(contact) ? id : contact;
-        public int cell, arrival, facing, recovery, trap, loss;
+        public int cell, arrival, facing, recovery, trap, loss, fee;
         public string[] stock;
         public Choice[] choices;
     }

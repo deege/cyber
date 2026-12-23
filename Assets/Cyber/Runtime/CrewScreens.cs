@@ -18,22 +18,23 @@ namespace Cyber
             int y=101;
             void Row(string name,string body)
             {
-                ui.Box(26,y,W-52,108);
-                ui.Text(43,y+4,175,106,name,23,Mint,true);
-                ui.Text(228,y+4,W-277,106,body,22);
-                y+=115;
+                ui.Box(26,y,W-52,92);
+                ui.Text(43,y+3,175,86,name,23,Mint,true);
+                ui.Text(228,y+3,W-277,86,body,22);
+                y+=99;
             }
             Row("Current route",route);
             Row("Navigation","North increases the second coordinate. Use WASD or the left stick to step, Q/E or shoulders to turn. Stand on a contact square to interact.");
             Row("Hide HUD","H or left stick click toggles the panel. Space or X interacts or attacks. In compact view swipe low to step, swipe high to turn, drag centrally to look. Tap the eye to restore the panel.");
-            Row("Combat","Select an enemy by name. Defend restores 2 NE. Breach interrupts. Override works once per target. Vent clears a hazard. Search remains after combat for credits and ammo.");
+            Row("Targeting","Tap or click a foe or its card. T cycles, Shift+T reverses. Flick the right stick toward a foe or cycle with the left trigger. Selecting is free. Attack separately.");
+            Row("Combat","Defend restores 2 NE. Breach interrupts. Override works once per target. Vent clears a hazard. Search remains after combat for credits and ammo.");
             Row("Party","Sheet spends points on attributes and training. Rows opens Formation so you can talk and finish favors. Coverage sells maps and insurance for game credits.");
         }
 
         void Coverage()
         {
             Frame(F("Benefits   /   {0} cr",S.credits));
-            ui.Text(34,101,W-68,77,"Life™ · 980 cr due. Vestige takes 1 cr per kill. All plans use fictional credits for this run only.",23,ui.Accent,true);
+            ui.Text(34,101,W-68,77,F("Life™ · {0} cr due. Vestige takes 1 cr per kill. All plans use fictional credits for this run only.",data.Sites["bill"].fee),23,ui.Accent,true);
             ui.Box(30,639,W-60,51,Ink);
             ui.Plate("SignalFull",42,647,34,34,Gold);
             ui.Text(90,641,W-140,47,S.area=="mile" || S.area=="vault" ?

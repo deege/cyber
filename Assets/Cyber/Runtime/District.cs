@@ -141,6 +141,67 @@ namespace Cyber
         internal void Track(string id) =>
             Effects.Selected=id!=null && mutants.TryGetValue(id,out var actor)?actor:null;
 
+#if CYBER_SMOKE
+        internal Vector2 Torso(Mutant foe) =>
+            camera.WorldToScreenPoint(mutants[foe.id].transform.position+up*1.2f);
+#endif
+
+        /// <summary>Use the live pose and the camera's actual viewport, including free look and staggered groups.</summary>
+        bool ProjectEnemy(Game game,Mutant foe,out Vector3 feet,out Vector3 head)
+        {
+            feet=head=default;
+            if (foe.hp<=0 || !foe.revealed || !game.Sight(game.S.cell,foe.cell) ||
+                !mutants.TryGetValue(foe.id,out var model) || !model.isActiveAndEnabled) return false;
+            feet=camera.WorldToScreenPoint(model.transform.position);
+            head=camera.WorldToScreenPoint(model.HeadPoint);
+            return feet.z>camera.nearClipPlane && head.z>camera.nearClipPlane;
+        }
+
+        /// <summary>Test a padded body capsule in screen space. A nearer opponent covers a farther one.</summary>
+        internal Mutant PickEnemy(Game game,Vector2 point)
+        {
+            if (!camera.pixelRect.Contains(point)) return null;
+            Mutant hit=null;
+            float depth=float.PositiveInfinity;
+            foreach (var foe in game.Foes)
+            {
+                if (!ProjectEnemy(game,foe,out var feet,out var head) || feet.z>=depth) continue;
+                Vector2 axis=head-feet;
+                float height=axis.magnitude;
+                if (height<1) continue;
+                float t=Mathf.Clamp(Vector2.Dot(point-(Vector2)feet,axis)/axis.sqrMagnitude,.18f,.93f);
+                float radius=Mathf.Max(camera.pixelHeight*.04f,height*.22f);
+                if (Vector2.Distance(point,(Vector2)feet+axis*t)>radius) continue;
+                hit=foe;
+                depth=feet.z;
+            }
+            return hit;
+        }
+
+        /// <summary>Prefer close, well-aligned opponents in the flick direction. Never wrap at the screen edge.</summary>
+        internal Mutant DirectionalEnemy(Game game,Mutant current,Vector2 direction)
+        {
+            Vector2 origin=camera.pixelRect.center;
+            if (ProjectEnemy(game,current,out var basePoint,out var top))
+                origin=(basePoint+top)*.5f;
+            Mutant best=null;
+            float score=float.PositiveInfinity;
+            foreach (var foe in game.Foes)
+            {
+                if (foe==current || !ProjectEnemy(game,foe,out var feet,out var head)) continue;
+                Vector2 center=(feet+head)*.5f;
+                if (!camera.pixelRect.Contains(center)) continue;
+                Vector2 delta=center-origin;
+                float along=Vector2.Dot(delta,direction);
+                if (along<=delta.magnitude*.5f) continue;
+                float cost=delta.sqrMagnitude/along;
+                if (cost>=score) continue;
+                score=cost;
+                best=foe;
+            }
+            return best;
+        }
+
         internal void Feedback(Game game)
         {
             Effects.Clear();

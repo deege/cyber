@@ -34,8 +34,8 @@ namespace Cyber
         }
         internal Member Actor => Fighting && !Over ? S.party.Find(m => m.id == order[0]) : Lead;
         internal Beast Type(Mutant e) => Data.Beasts[Data.Spawns[e.id].beast];
-        internal IEnumerable<string> Queue => order.Select(id =>
-            S.party.Find(m => m.id == id)?.name ?? Type(Foes.Find(e => e.id == id)).name);
+        /// <summary>Remaining actor IDs in this round, excluding the current turn and incapacitated allies.</summary>
+        internal IEnumerable<string> Upcoming => order.Skip(1).Where(id=>!S.party.Any(m=>m.id==id && m.hp==0));
         internal bool Protected(Member m) => m.rear && S.party.Any(x => !x.rear && x.hp > 0);
         internal bool Near(Mutant e) => e.revealed && Distance(S.cell, e.cell) <= 2 && Sight(S.cell, e.cell);
 
@@ -140,6 +140,8 @@ namespace Cyber
         internal int NanoDamage(Member m, Product program) => (program.power + Sheet(m)["Nano"]) *
             (program.percent > 0 ? program.percent : 100) / 100;
 
+        internal static int VentPower(Site site) => site.loss * 3;
+
         /// <summary>Discharge a single pressurized pipe into the encounter and clear that grid hazard.</summary>
         bool VentLine(Site site)
         {
@@ -147,7 +149,7 @@ namespace Cyber
             foreach (var enemy in Foes.Where(e => Sight(e.cell,S.cell)))
             {
                 winding.Remove(enemy.id);
-                Hit(enemy,site.loss * 3,"vent");
+                Hit(enemy,VentPower(site),"vent");
             }
             Say(F("Line vented. {0}",Trigger(site)));
             return EndAction();

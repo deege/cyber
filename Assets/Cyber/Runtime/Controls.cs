@@ -11,8 +11,12 @@ namespace Cyber
         readonly InputActionMap keys = new("Cyber");
         readonly InputAction left, right, pause, press, accept, bag, sheet, rows, pad, cycle, toggle, enemy;
         readonly InputAction[] combat = new InputAction[6];
-        Vector2 last;
+        readonly InputAction flick;
+        Vector2 last, pressOrigin, flickDirection;
+        Mutant pressedEnemy;
         bool looking, moved, navigated, swiping;
+        internal bool Touch { get; private set; } = Application.isMobilePlatform;
+        internal bool Pad { get; private set; }
 
         internal Controls()
         {
@@ -26,12 +30,30 @@ namespace Cyber
             cycle = Bind("Cycle","tab","rightTrigger");
             toggle = Bind("HUD","h","leftStickPress");
             enemy = Bind("Target","t","leftTrigger");
+            flick=actions["Player/TargetFlick"];
             for (int i=0;i<combat.Length;i++)
                 combat[i]=keys.AddAction("Combat"+i,InputActionType.Button,"<Keyboard>/"+(i+1));
             pad = keys.AddAction("Focus",InputActionType.Value,"<Gamepad>/dpad");
             press = keys.AddAction("Press",InputActionType.Button,"<Pointer>/press");
+            keys.actionTriggered+=TrackDevice;
+            foreach (var map in actions.actionMaps) map.actionTriggered+=TrackDevice;
             keys.Enable();
             actions.Enable();
+        }
+
+        /// <summary>Only intentional actions switch hints. Ignore pointer motion and stick drift.</summary>
+        void TrackDevice(InputAction.CallbackContext context)
+        {
+            // Tap performs on release, when the stick has already returned to centre.
+            if (context.action==flick && context.started) flickDirection=context.ReadValue<Vector2>().normalized;
+            if (!context.performed) return;
+            if (context.action!=flick && context.action.type!=InputActionType.Button)
+            {
+                if (context.action.name is not ("Move" or "Navigate" or "Focus")) return;
+                if (context.ReadValue<Vector2>().sqrMagnitude<.36f) return;
+            }
+            Touch=context.control.device is Touchscreen;
+            Pad=context.control.device is Gamepad;
         }
 
         InputAction Bind(string name, string key, string gamepad)
@@ -53,38 +75,77 @@ namespace Cyber
 
         internal void Poll(Shell shell, Portal ui, District world, bool hud)
         {
+            bool targeting=hud && shell.CanSwitchTarget;
+            if (!targeting)
+            {
+                pressedEnemy=null;
+                flickDirection=Vector2.zero;
+            }
+            if (PointerInput(shell,ui,hud)) return;
+            if (flickDirection!=Vector2.zero && flick.WasPerformedThisFrame())
+            {
+                shell.FlickTarget(flickDirection);
+                return;
+            }
+            if (!targeting || !flick.inProgress) UpdateLook(world,hud);
+            Buttons(shell,ui,hud);
+        }
+
+        /// <summary>Hit test on press while the model is under the pointer. A drag cancels the selection.</summary>
+        bool PointerInput(Shell shell,Portal ui,bool hud)
+        {
             Vector2 pos = actions["UI/Point"].ReadValue<Vector2>();
             if (press.WasPressedThisFrame())
             {
-                last = pos;
+                last=pressOrigin=pos;
                 bool free=!ui.Click(pos) && hud;
                 swiping=free && shell.Compact && (pos.y<Screen.height*.34f || pos.y>Screen.height*.66f);
                 looking=free && !swiping;
-                return;
+                pressedEnemy=free && shell.CanSwitchTarget && !ui.OverPanel(pos) ? shell.TargetAt(pos) : null;
+                if (!free || !press.WasReleasedThisFrame()) return true;
             }
-            if (!press.IsPressed()) looking=swiping=false;
+            if (pressedEnemy!=null && (pos-pressOrigin).magnitude>Mathf.Max(6,Screen.height*.02f))
+                pressedEnemy=null;
+            if (!press.IsPressed())
+            {
+                looking=swiping=false;
+                var picked=pressedEnemy;
+                pressedEnemy=null;
+                if (picked==null || !press.WasReleasedThisFrame()) return false;
+                shell.SelectEnemy(picked);
+                return true;
+            }
             if (swiping && hud && shell.Compact)
             {
                 Vector2 drag=pos-last;
-                if (drag.magnitude<Screen.height*.08f) return;
+                if (drag.magnitude<Screen.height*.08f) return true;
                 swiping=false;
                 if (last.y>Screen.height*.66f)
                 {
                     if (Mathf.Abs(drag.x)>Mathf.Abs(drag.y)) shell.Play(drag.x>0?"turn 1":"turn -1");
                 }
                 else shell.Play("move "+Direction(drag));
-                return;
+                return true;
             }
+            return false;
+        }
+
+        void UpdateLook(District world,bool hud)
+        {
             Vector2 look = actions["Player/Look"].activeControl?.device is Gamepad ?
                 actions["Player/Look"].ReadValue<Vector2>() : Vector2.zero;
             if (hud && (looking || look.sqrMagnitude > .01f))
             {
+                Vector2 pos=actions["UI/Point"].ReadValue<Vector2>();
                 var v = world.Look + (looking ? (pos-last)*100/Screen.height : look*150*Time.unscaledDeltaTime);
                 world.Look = new(Mathf.Clamp(v.x,-115,115), Mathf.Clamp(v.y,-62,62));
                 last = pos;
             }
             else world.Look = Vector2.MoveTowards(world.Look,Vector2.zero,Time.unscaledDeltaTime*350);
+        }
 
+        void Buttons(Shell shell,Portal ui,bool hud)
+        {
             if (pause.WasPressedThisFrame() || actions["UI/Cancel"].WasPressedThisFrame()) { shell.Back(); return; }
             var walk = actions["Player/Move"].ReadValue<Vector2>();
             var nav = hud ? pad.ReadValue<Vector2>() : actions["UI/Navigate"].ReadValue<Vector2>();
@@ -99,7 +160,12 @@ namespace Cyber
             if (cycle.WasPressedThisFrame()) { ui.Cycle(); return; }
             if (hud && toggle.WasPressedThisFrame()) { shell.ToggleHud(); return; }
             if (hud && accept.WasPressedThisFrame()) { shell.Primary(); return; }
-            if (hud && enemy.WasPressedThisFrame()) { shell.CycleEnemy(); return; }
+            if (hud && enemy.WasPressedThisFrame())
+            {
+                bool reverse=enemy.activeControl?.device is Keyboard keyboard && keyboard.shiftKey.isPressed;
+                shell.CycleEnemy(reverse?-1:1);
+                return;
+            }
             if (actions["UI/Submit"].WasPressedThisFrame() || accept.WasPressedThisFrame())
             {
                 ui.Submit();
@@ -125,6 +191,8 @@ namespace Cyber
         /// <summary>Release action maps when the host scene unloads.</summary>
         public void Dispose()
         {
+            keys.actionTriggered-=TrackDevice;
+            foreach (var map in actions.actionMaps) map.actionTriggered-=TrackDevice;
             keys.Dispose();
             UnityEngine.Object.Destroy(actions);
         }

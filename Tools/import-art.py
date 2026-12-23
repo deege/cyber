@@ -117,7 +117,7 @@ for name in ("Panel1 Panel1Stroke Panel1Glow Panel2 Panel2Stroke BasicPanelGradi
     copy(portal / f"Textures/Panels/{name}.png", "Portal")
 for name in ("ArrowCurvedLeft ArrowCurvedRight ArrowDown ArrowUp02 ArrowLeft02 ArrowRight02 ArrowDown02 "
              "DogTag Backpack Tiles Chat Pause Compass SignalFull Eye Heart Bolt Shield HealthKit "
-             "Cart Bill Chest MapMarker WarningTriangle Warning02").split():
+             "Cart Bill Chest MapMarker WarningTriangle Warning02 Crosshair Air").split():
     copy(portal / f"Textures/Icons/128/{name}.png", "Portal")
 # Orbitron Bold references these fallback weights. Bundle their license with the fonts.
 for name in ("Bold", "Medium", "Regular", "SemiBold", "Black"):

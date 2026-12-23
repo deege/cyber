@@ -13,7 +13,7 @@ CONTENT = {
     "sites": "name text errand thanks reaction exchange", "quests": "hint",
 }
 # Exclude asset IDs, internal screen routes and command constants.
-INTERNAL = set("CYBER_CAPTURE Cyber Notice Packs Menu Create HUD Guide Result Target Panel1Stroke GlowingLineThin BasicPanelGradient ArrowRight02 DogTag Backpack Tiles Chat Eye Compass SignalFull BottomLine Heart Bolt Shield HealthKit Cart Bill Chest MapMarker WarningTriangle Warning02 ArrowDown02 ArrowUp02 NESW FWD BACK SolCity Hit Impacts Pistol Rifle Loot Streaks Trace".split())
+INTERNAL = set("CYBER_CAPTURE Cyber Notice Packs Menu Create HUD Guide Result Target Panel1Stroke GlowingLineThin BasicPanelGradient ArrowRight02 DogTag Backpack Tiles Chat Eye Compass SignalFull BottomLine Heart Bolt Shield HealthKit Cart Bill Chest MapMarker WarningTriangle Warning02 Crosshair Air ArrowDown02 ArrowUp02 NESW FWD BACK SolCity Hit Impacts Pistol Rifle Loot Streaks Trace".split())
 INTERNAL.update(["L 90", "R 90", "Facing ", "Allocate all points.",
                  "Incompatible save or missing pack.", "Impact trails", "Target marker", "LocalArt/Portal/ArrowDown"])
 
@@ -30,7 +30,7 @@ def sources():
                 for choice in row.get("choices", []):
                     for key in ("label", "reply", "fail", "check"):
                         yield choice.get(key)
-    for folder, files in [("Runtime", "Shell Hud Deck CombatDeck PartyScreens CrewScreens BattleFx LootScreen Inspect Journal"),
+    for folder, files in [("Runtime", "Shell Hud Deck CombatDeck PartyScreens CrewScreens BattleFx LootScreen Inspect Journal Orientation"),
                           ("Rules", "Benefits Game Combat Crew State Salvage")]:
         for name in files.split():
             code = (ROOT / folder / (name + ".cs")).read_text(encoding="utf-8")

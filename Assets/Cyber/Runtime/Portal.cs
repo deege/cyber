@@ -19,6 +19,7 @@ namespace Cyber
         readonly Dictionary<string,Texture2D> icons = new();
         internal float WorldFraction(float width) => (safe.center.x + (M-width)*scale)/Screen.width;
         readonly List<Graphic> pool = new();
+        readonly List<Rect> panels = new();
         readonly List<(string label, Rect box, Image image, Action click)> buttons = new();
         int used, focus;
         bool usingKeys;
@@ -53,6 +54,7 @@ namespace Cyber
             used = 0;
             if (reset) focus = 0;
             buttons.Clear();
+            panels.Clear();
         }
 
         internal void End()
@@ -123,6 +125,7 @@ namespace Cyber
 
         internal void Panel(float x,float y,float w,float h,string tone=Card,string edge=Rim)
         {
+            panels.Add(new Rect(x,y,w,h));
             Plate("Panel2",x,y,w,h,tone,1.3f);
             Plate("Panel2Stroke",x,y,w,h,edge,2.7f);
         }
@@ -224,9 +227,21 @@ namespace Cyber
             if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf("#D2FF60");
         }
 
+        Vector2 CanvasPoint(Vector2 position) =>
+            new((position.x-safe.center.x)/scale+M,(safe.center.y-position.y)/scale+360);
+
+        /// <summary>Prevent picking enemies through passive overlays without blocking swipe gestures.</summary>
+        internal bool OverPanel(Vector2 position)
+        {
+            var point=CanvasPoint(position);
+            foreach (var panel in panels)
+                if (panel.Contains(point)) return true;
+            return false;
+        }
+
         internal bool Click(Vector2 position)
         {
-            var point = new Vector2((position.x - safe.center.x) / scale + M, (safe.center.y-position.y) / scale + 360);
+            var point=CanvasPoint(position);
             int i = buttons.FindLastIndex(b => b.box.Contains(point));
             if (i < 0) return false;
             usingKeys = false;

@@ -26,44 +26,85 @@ namespace Cyber
             return (direction-S.facing)*90;
         }
 
-        internal void CycleEnemy()
+        internal bool CanSwitchTarget => game.Foes.Count>1;
+
+        internal void CycleEnemy(int direction)
         {
-            if (!game.Fighting) return;
-            SelectEnemy(game.Foes[(game.Foes.IndexOf(Mark)+1)%game.Foes.Count]);
+            if (!CanSwitchTarget) return;
+            int count=game.Foes.Count;
+            SelectEnemy(game.Foes[(game.Foes.IndexOf(Mark)+direction+count)%count]);
         }
 
-        void SelectEnemy(Mutant enemy)
+        internal Mutant TargetAt(UnityEngine.Vector2 point) => world.PickEnemy(game,point);
+
+        internal void FlickTarget(UnityEngine.Vector2 direction) =>
+            SelectEnemy(world.DirectionalEnemy(game,Mark,direction));
+
+        internal void SelectEnemy(Mutant enemy)
         {
+            if (enemy==null || !game.Foes.Contains(enemy)) return;
             world.Effects.HoldAim=false;
             Mark=enemy;
             Draw();
         }
 
+        const int TargetHeight=81, TargetStep=TargetHeight+8;
+        bool TargetsOnLeft => S.party.Count>2;
+
         void Battle()
         {
             ActionGrid(Edge,389);
-            bool group=game.Foes.Count>1;
-            int y=S.party.Count>2?231:154;
-            if (group) EnemyList();
-            else EnemyRow(Mark,Edge,y,380);
-            int turnY=group?y:y+65;
-            TurnStrip(Edge,turnY);
-            if (S.party.Count<=2)
+            if (TargetsOnLeft)
             {
-                var b=game.Type(Mark);
-                ui.Text(Edge+5,turnY+31,370,32,F("Attack range {0} m   /   {1} nano resist",world.Metres(b.range),game.Resistance(Mark)),19,Mint,true);
+                int y=14;
+                foreach (var foe in game.Foes)
+                {
+                    TargetCard(foe,16,y,game.Foes.Count>1);
+                    y+=TargetStep;
+                }
             }
-            if (group) Initiative(Edge+4,turnY+35+(S.party.Count<=2?34:0),372,S.party.Count<=2?94:54);
-            else if (S.party.Count<=2) Initiative(Edge+4,282,372,39);
-            else Initiative(Edge+5,2,266,65);
+            else
+            {
+                if (game.Foes.Count>1) EnemyList();
+                TargetCard(Mark,Edge,BelowRoster,false);
+            }
+            Initiative();
             if (game.Vent!=null) VentKey(Edge,325);
-            else ui.Text(Edge+4,324,372,57,data.Jobs[game.Actor.job].brief,20,Muted);
+            else
+            {
+                var job=data.Jobs[game.Actor.job];
+                ui.Text(Edge+12,325,99,58,job.ability,19,Blue,true);
+                ui.Text(Edge+127,325,241,58,job.brief,19,White);
+            }
+        }
+
+        /// <summary>Group the enemy's reach and defenses with its health, separate from party initiative.</summary>
+        void TargetCard(Mutant foe,float x,int y,bool selectable)
+        {
+            var type=game.Type(foe);
+            bool selected=foe==Mark;
+            string tone=selected?Red:Muted;
+            if (selectable) ui.Button(x,y,380,TargetHeight,TargetName(foe),()=>SelectEnemy(foe),caption:"");
+            else ui.Panel(x,y,380,TargetHeight,"#101C1BFA","#46605B");
+            ui.Plate("Crosshair",x+13,y+9,24,24,tone);
+            ui.Text(x+44,y+5,80,32,selected?"TARGET":"ENEMY",18,tone,true);
+            ui.Text(x+131,y+4,235,33,TargetName(foe),23,White,true);
+            Gauge(x+14,y+40,352,7,foe.hp,type.hp,tone);
+            if (game.WindingUp(foe))
+            {
+                ui.Plate("Warning02",x+14,y+51,24,24,Gold);
+                ui.Text(x+47,y+49,317,29,"INCOMING SWEEP",19,Gold,true);
+                return;
+            }
+            ui.Text(x+14,y+49,170,28,F("Attack reach  {0} m",world.Metres(type.range)),18,Muted,true);
+            ui.Text(x+192,y+49,174,28,F("Blocks {0} nano dmg",game.Resistance(foe)),18,Muted,true);
         }
 
         /// <summary>Keep targeting available during boss broadcasts.</summary>
         void EncounterTools()
         {
-            int y=Compact ? ListBottom+36 : game.Foes.Count>1 ? ListBottom : 14;
+            int y=Compact ? ListBottom+36 : TargetsOnLeft ? 14+game.Foes.Count*TargetStep :
+                game.Foes.Count>1 ? ListBottom : 14;
             var boss=game.Boss;
             if (boss!=null && note.Empty)
             {
@@ -80,8 +121,23 @@ namespace Cyber
                 ui.Button(16,y+(Compact && !note.Empty?68:0),174,59,"Inspect",()=>Open("Inspect"),icon:"Map_Target",size:21);
         }
 
-        void Initiative(float x,int y,int width,int height) =>
-            ui.Text(x,y,width,height,Join(" > ",game.Queue.Select(name=>(Phrase)name)),20,White,true);
+        void Initiative()
+        {
+            Phrase Name(string id)
+            {
+                var ally=S.party.Find(m=>m.id==id);
+                return ally!=null?ally.name:TargetName(game.Foes.Find(e=>e.id==id));
+            }
+            var next=game.Upcoming.Select(Name).ToArray();
+            int y=BelowRoster+(TargetsOnLeft?0:TargetStep);
+            int height=317-y;
+            ui.Panel(Edge,y,380,height);
+            ui.Box(Edge+111,y+9,2,height-18,"#27624D");
+            ui.Text(Edge+14,y+4,91,21,"ACTING",17,ui.Accent,true);
+            ui.Text(Edge+14,y+24,91,height-28,game.Actor.name,23,White,true);
+            ui.Text(Edge+127,y+4,239,21,"UP NEXT",17,Muted,true);
+            ui.Text(Edge+127,y+24,239,height-28,next.Length==0?"End of round":Join("  ›  ",next),20,White,true);
+        }
 
         void QuickBattle()
         {
@@ -140,30 +196,31 @@ namespace Cyber
 
         void TurnStrip(float x,int y)
         {
-            bool danger=game.Foes.Any(game.WindingUp);
             var a=game.Actor;
-            if (Compact)
-            {
-                ui.Box(x,y,145,29,Ink);
-                ui.Text(x+6,y,72,29,a.name,19,ui.Accent,true);
-                ui.Plate("Bolt",x+80,y+3,23,23,ui.Accent);
-                ui.Text(x+105,y,40,29,a.nano.ToString(),19,ui.Accent,true);
-                if (danger)
-                {
-                    ui.Box(x+149,y,231,29,"#702128");
-                    ui.Text(x+149,y,231,29,"INCOMING SWEEP",18,White,true,true);
-                }
-                return;
-            }
-            ui.Box(x,y,380,29,danger?"#702128":Ink);
-            var turn=F("{0}    {1} HP   {2} NE    /    {3}",a.name,a.hp,a.nano,danger?"INCOMING SWEEP":"ACTIVE");
-            ui.Text(x+6,y,368,29,turn,18,danger?White:ui.Accent,true);
+            ui.Box(x,y,145,29,Ink);
+            ui.Text(x+6,y,72,29,a.name,19,ui.Accent,true);
+            ui.Plate("Bolt",x+80,y+3,23,23,ui.Accent);
+            ui.Text(x+105,y,40,29,a.nano.ToString(),19,ui.Accent,true);
+            if (!game.Foes.Any(game.WindingUp)) return;
+            ui.Box(x+149,y,231,29,"#702128");
+            ui.Text(x+149,y,231,29,"INCOMING SWEEP",18,White,true,true);
         }
 
         void VentKey(float x,int y)
         {
             var pipe=game.Vent;
-            ui.Button(x,y,Compact?324:380,58,F("Vent · interrupt all / {0} dmg / risk {1} HP",pipe.loss*3,pipe.loss),()=>Play("vent"),size:20);
+            int width=Compact?324:380;
+            int cost=game.HazardLoss(pipe)??0;
+            int power=Game.VentPower(pipe);
+            ui.Button(x,y,width,58,"Vent",()=>Play("vent"),caption:"");
+            ui.Plate("Air",x+10,y+14,30,30,Gold);
+            ui.Text(x+45,y,57,58,"Vent",21,Gold,true);
+            ui.Box(x+105,y+9,2,40,"#28624D");
+            ui.Text(x+111,y+4,width-205,25,"Interrupt foes",18,White,true,true);
+            ui.Text(x+111,y+28,width-205,25,F("Up to {0} dmg",power),18,Muted,true,true);
+            ui.Box(x+width-90,y+9,2,40,"#28624D");
+            ui.Text(x+width-86,y+4,78,25,game.Lead.name,18,White,true,true);
+            ui.Text(x+width-86,y+28,78,25,cost==0?"Safe":F("-{0} HP",cost),18,cost==0?Mint:Red,true,true);
         }
 
         void ActionGrid(float x,int y)

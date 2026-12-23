@@ -51,7 +51,7 @@ namespace Cyber
             g.S.party.Add(g.Create("lead", name, job, extra));
             g.S.bag.AddRange(new[] { "patch", "patch", "cell" });
             if (g.Sheet(g.Lead).Weapon.ammo) g.Give("round", 8);
-            g.Say("Life™ invoice  /  980 cr due. Select the billing kiosk.");
+            g.Say(F("Life™ invoice  /  {0} cr due. Select the billing kiosk.",data.Sites["bill"].fee));
             return g;
         }
 
@@ -148,11 +148,14 @@ namespace Cyber
         }
 
         /// <summary>Visited cells stay safe across retreats and schema 1 save reloads.</summary>
+        /// <summary>Null means detection bypasses the hazard. A hit always leaves the leader alive.</summary>
+        internal int? HazardLoss(Site site) => Best("Detection") >= site.trap ? null :
+            Math.Min(Lead.hp - 1, site.loss > 0 ? site.loss : 5);
+
         Phrase Trigger(Site site)
         {
             string hazard = site.kind == "hazard" ? site.name : "Collection needle";
-            if (Best("Detection") >= site.trap) return F("{0} / detected and bypassed.",hazard);
-            int loss = Math.Min(Lead.hp - 1, site.loss > 0 ? site.loss : 5);
+            if (HazardLoss(site) is not int loss) return F("{0} / detected and bypassed.",hazard);
             Lead.hp -= loss;
             S.taken += loss;
             return F("{0} / -{1} HP",hazard,loss);

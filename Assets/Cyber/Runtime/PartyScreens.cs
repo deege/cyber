@@ -114,6 +114,12 @@ namespace Cyber
             var site=game.Here;
             Frame(F("{0}     /     {1} cr      {2} / {3} kg",shop?site.name:"Shared inventory",S.credits,game.Weight,game.Capacity));
             Members();
+            if (ShowingHints && !shop && note.Empty)
+            {
+                Phrase tip=game.Fighting?"Choose a recipient above. Using a supply costs the active character one action.":
+                    "Choose a crew member above. Select gear to compare and equip it. Your starting kit is already equipped.";
+                ui.Text(26,645,W-52,54,tip,21,Mint,true,true);
+            }
             if (shop && site.id=="care")
             {
                 bool can=Person.hp>0 && Person.hp<game.Sheet(Person)["Health"] && S.credits>=game.Deductible;

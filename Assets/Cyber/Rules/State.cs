@@ -12,6 +12,8 @@ namespace Cyber
         public uint combat, patrol, checks;
         public string area = "city", failure;
         public bool success;
+        // Older saves enter the HUD without opening orientation.
+        public bool guided;
         public List<string> flags = new(), seen = new(), bag = new(), packs = new();
         public List<Member> party = new(), reserve = new();
         public List<Mutant> enemies = new();

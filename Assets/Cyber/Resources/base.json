@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.10",
+  "revision": "1.8.11",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -715,7 +715,8 @@
       "id": "bill",
       "name": "Life™ billing",
       "kind": "talk",
-      "text": "VESTIGE CIVIC   /   Invoice 000001\nExistence renewal   980 cr     •     Balance   1 cr\nYour first breath constituted consent.",
+      "fee": 980,
+      "text": "Your first breath constituted consent.",
       "choices": [
         {
           "label": "Cancel Life™",

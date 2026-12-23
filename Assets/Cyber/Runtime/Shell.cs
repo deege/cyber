@@ -76,7 +76,7 @@ namespace Cyber
 
         void Update()
         {
-            if (ui.Resized) Draw(false);
+            if (ui.Resized || (hintTouch!=controls.Touch || hintPad!=controls.Pad) && ShowingHints) Draw();
             controls.Poll(this, ui, world, screen == "HUD");
             world.Tick();
             score.Tick();
@@ -115,6 +115,8 @@ namespace Cyber
 
         void Draw(bool reset = false)
         {
+            hintTouch=controls.Touch;
+            hintPad=controls.Pad;
             score.Mix(game,screen=="Menu" || screen=="Settings");
             ui.Begin(reset);
             SyncTarget();
@@ -122,9 +124,10 @@ namespace Cyber
             kit.HideScan();
             if (screen == "Menu" || screen == "Pause" || screen == "Settings" || screen=="Result") Menu();
             else if (screen == "Create") Creation();
-            else if (screen == "HUD") Hud();
+            else if (screen == "HUD") { Hud(); Orientation(); }
             else if (screen == "Loot") LootScreen();
             else if (screen == "Inspect") Inspect();
+            else if (screen == "Talk" && game.Here.id=="bill") Invoice();
             else if (screen == "Talk") Conversation();
             else if (screen == "Guide") Guide();
             else if (screen == "Log") History();
@@ -172,7 +175,7 @@ namespace Cyber
             if (screen=="Talk" && game.Fighting) { Open("HUD"); return; }
             if (screen=="Talk" || screen=="Contact" || screen=="Coverage")
             {
-                note = game.LastLine;
+                if (game.Here?.id!="bill" || screen!="Talk") note = game.LastLine;
                 Draw();
             }
             else if (!game.Fighting && (screen == "Inventory" || screen == "Shop" || screen == "Sheet" || screen == "Formation")
@@ -221,11 +224,12 @@ namespace Cyber
             ui.Text(88,68,470,36,header,21,Mint,true);
             ui.Text(84,101,480,110,title,94,ui.Accent,true);
             ui.Text(90,218,463,78,text,25);
-            int y = settings && Language.Multiple ? 284 : 313;
+            bool tight=settings && Language.Multiple || screen=="Pause" && Opening;
+            int y = tight ? 284 : 313;
             void Option(Phrase label, Action fn)
             {
-                ui.Button(86,y,470,settings && Language.Multiple?55:61,label,fn,y == 313);
-                y += settings && Language.Multiple?60:67;
+                ui.Button(86,y,470,tight?55:61,label,fn,y == (tight?284:313));
+                y += tight?60:67;
             }
             if (settings)
             {
@@ -257,6 +261,7 @@ namespace Cyber
             else if (!result)
             {
                 Option("Resume",Back);
+                if (Opening) Option(TipsLabel(S.guided),()=>{ S.guided=!S.guided; Draw(); });
                 Option("Save game",game.Fighting ? null : () => Save("manual"));
             }
             if (!(result && S.success))
@@ -311,15 +316,17 @@ namespace Cyber
                 ui.Text(W-165,y,65,59,(j.stats[k]+extra[k]).ToString(),26,White,true,true);
                 ui.Button(W-97,y,66,59,"+",remaining==0 ? null : () => { extra[n]++; Draw(); });
             }
-            ui.Button(32,623,W-64,72,remaining==0 ? "Enter Arrears Row" : "Allocate remaining points",remaining==0 ? () =>
+            ui.Button(32,623,300,72,TipsLabel(guideNewGame),()=>{ guideNewGame=!guideNewGame; Draw(); });
+            ui.Button(344,623,W-376,72,remaining==0 ? "Enter Arrears Row" : "Allocate remaining points",remaining==0 ? () =>
             {
                 int seed = Environment.TickCount;
 #if CYBER_SMOKE
                 if (folder != null) seed = 1;
 #endif
                 game = Game.Start(data,seed,names[nameIndex],j.id,extra);
+                S.guided=guideNewGame;
                 world.Sync(game);
-                Open("HUD");
+                Open(S.guided?"Talk":"HUD");
                 Save("auto");
             } : null,true);
         }
