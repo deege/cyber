@@ -8,7 +8,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.0";
+        internal const string Revision = "1.1";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -62,6 +62,7 @@ namespace Cyber
 
         internal bool Act(string command)
         {
+            Strikes.Clear();
             if (Over) return false;
             var parts = (command + "   ").Split(' ');
             string op = parts[0], id = parts[1], arg = parts[2];
@@ -122,19 +123,20 @@ namespace Cyber
             S.cell = dest;
             bool visited = S.seen.Contains(S.area + "/" + dest);
             Discover();
-            string line = Here?.name ?? Data.Areas[S.area].name;
-            if (!visited && Here?.trap > 0)
-            {
-                if (Best("Detection") >= Here.trap) line = "Detected a collection needle. Disarmed.";
-                else
-                {
-                    int loss = Math.Min(5, Lead.hp - 1);
-                    Lead.hp -= loss;
-                    S.taken += loss;
-                    line = $"Blood tax collected. Lost {loss} HP.";
-                }
-            }
-            return Advance(line);
+            var site = Here;
+            if (!visited && site?.trap > 0) return Advance(Trigger(site));
+            return Advance(site?.name ?? Data.Areas[S.area].name);
+        }
+
+        /// <summary>Visited cells stay safe across retreats and schema 1 save reloads.</summary>
+        string Trigger(Site site)
+        {
+            string hazard = site.kind == "hazard" ? site.name : "Collection needle";
+            if (Best("Detection") >= site.trap) return hazard + " / detected and bypassed.";
+            int loss = Math.Min(Lead.hp - 1, site.loss > 0 ? site.loss : 5);
+            Lead.hp -= loss;
+            S.taken += loss;
+            return $"{hazard} / -{loss} HP";
         }
 
         void Discover()

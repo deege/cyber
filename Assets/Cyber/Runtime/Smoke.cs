@@ -15,10 +15,10 @@ namespace Cyber
         string folder;
         readonly HashSet<string> captured = new();
 
-        IEnumerator Capture(string label)
+        IEnumerator Capture(string label, float delay=.48f)
         {
             if (!captured.Add(label)) yield break;
-            yield return new WaitForSecondsRealtime(.48f);
+            yield return new WaitForSecondsRealtime(delay);
             yield return new WaitForEndOfFrame();
             var shot=ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
@@ -27,8 +27,9 @@ namespace Cyber
         }
 
         /// <summary>Capture the actual eye position with the HUD hidden and a free-look offset.</summary>
-        IEnumerator StreetView(string label, float yaw, float pitch)
+        IEnumerator WorldView(string label, float yaw, float pitch)
         {
+            if (!captured.Add(label)) yield break;
             var canvas = GameObject.Find("Vestige").GetComponent<Canvas>();
             canvas.enabled = false;
             float until = Time.realtimeSinceStartup + .6f;
@@ -95,9 +96,9 @@ namespace Cyber
                 world.Sync(game);
                 Open("HUD");
                 yield return Capture("city");
-                yield return StreetView("skyline", 0, 27);
-                yield return StreetView("promenade", -26, 6);
-                yield return StreetView("crossing", 0, 0);
+                yield return WorldView("skyline", 0, 27);
+                yield return WorldView("promenade", -26, 6);
+                yield return WorldView("crossing", 0, 0);
                 foreach (var panel in new[]{"Sheet","Inventory","Formation"})
                 {
                     Open(panel);
@@ -130,14 +131,22 @@ namespace Cyber
                 if (game.Events.Count==count) throw new Exception("Rejected "+cmd+" / "+index+" / "+note);
                 if (screen=="Talk") Open("HUD");
                 yield return null;
-                if (game.Fighting) yield return Capture("combat");
+                if (game.Fighting && !resume) yield return Capture("combat");
+                if (S.area=="1A" && S.cell==42 && !game.Fighting) yield return Capture("hazard");
+                if (game.Strikes.Count>0 && game.Fighting) yield return Capture(resume?"slam":"swipe",.16f);
                 if (cmd=="travel" && !S.success) yield return Capture(S.area=="3"?"3A":S.area);
+                if (cmd=="travel" && !S.success) yield return WorldView("bay-"+S.area,0,5);
+                if (game.Foes.Any(game.WindingUp)) yield return Capture("windup");
+                if (S.area=="1A" && S.cell==42 && !game.Fighting) yield return WorldView("purge",90,-9);
+                if (S.area=="2A" && S.cell==22) yield return WorldView("lab",58,0);
+                if (S.area=="3" && S.cell==44 && !game.Has("rescued")) yield return WorldView("cage",0,0);
                 if (S.area=="3" && S.cell==47)
                 {
-                    world.Look=new Vector2(90,0);
-                    yield return Capture("3B");
+                    yield return WorldView("return",180,3);
+                    yield return Capture("3B",.75f);
                     world.Look=Vector2.zero;
                 }
+                if (S.area=="3" && S.cell==27) yield return WorldView("rise",-146,7);
                 if (!resume && S.area=="2A" && game.Has("open") && S.cell==54)
                 {
                     Save("manual");

@@ -43,6 +43,38 @@ namespace Cyber
             Check(g.Over && g.S.party[1].hp > 0 && !g.Act("defend"), "lead death with living companion");
         }
 
+        static void CheckSewer(Catalog data, JsonSerializerOptions json)
+        {
+            Game AtValve(int points)
+            {
+                var g = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points-points,0,0,points,0});
+                g.S.area="1A";
+                g.S.cell=42;
+                g.Local.Single().hp=0;
+                return g;
+            }
+            var low = AtValve(0);
+            Check(low.Act("move 1") && low.S.taken==4,"first steam purge");
+            var state = JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(low.S,json),json);
+            var loaded = new Game(data,state);
+            Check(loaded.Act("move 3") && loaded.Act("move 1") && loaded.S.taken==4,"valve stays vented");
+            var scout = AtValve(data.Points);
+            Check(scout.Act("move 1") && scout.S.taken==0,"spot steam purge");
+            var weak = AtValve(0);
+            weak.Lead.hp=1;
+            Check(weak.Act("move 1") && weak.Lead.hp==1,"nonlethal hazard");
+            var battle = AtValve(0);
+            battle.S.area="3";
+            battle.S.cell=22;
+            var husk = battle.Local.Single(e=>e.id=="batch3");
+            husk.cell=32;
+            husk.waypoint=1;
+            Check(battle.Act("turn 1") && battle.Fighting,"husk contact");
+            if (!battle.WindingUp(husk)) Check(battle.Act("defend"),"approach");
+            Check(battle.WindingUp(husk) && battle.S.taken==0,"warning before damage");
+            Check(battle.Act("defend") && battle.Strikes.Contains(husk.id) && !battle.WindingUp(husk),"sweep resolves");
+        }
+
         internal static void ValidateManifest(Pack pack, JsonSerializerOptions json)
         {
             void Reject(Action<Pack> mutation)
@@ -56,6 +88,7 @@ namespace Cyber
             Reject(p => p.jobs[1].id = p.jobs[0].id);
             Reject(p => p.jobs[0].kit[0] = "unlisted");
             Reject(p => p.areas.Single(x=>x.id=="3").rows[4] = "#...#...#");
+            Reject(p => p.sites.Single(x=>x.id=="wash").trap=0);
         }
 
         internal static void Run(Catalog data, JsonSerializerOptions json)
@@ -112,6 +145,7 @@ namespace Cyber
             Check(g.Act("choose 0"),"gate remains usable");
             CheckRoute(data);
             CheckDefeat(data);
+            CheckSewer(data,json);
             Console.Error.WriteLine("Focused rules checks passed");
         }
     }

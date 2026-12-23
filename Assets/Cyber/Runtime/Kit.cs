@@ -15,6 +15,7 @@ namespace Cyber
         internal readonly Dictionary<string, Texture2D> Portraits = new();
         readonly Dictionary<string, Material> surfaces = new();
         readonly Material metal = Resources.Load<Material>("LocalArt/PolygonCyberCity_01_A");
+        readonly Material industrial = Resources.Load<Material>("LocalArt/PolygonSciFiHorror_01_A");
         readonly Material ladder = new(Resources.Load<Shader>("Spill"));
         readonly Material ink = new(Resources.Load<Shader>("Sign"));
         readonly Mesh quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -31,6 +32,7 @@ namespace Cyber
 
         internal Kit()
         {
+            industrial.SetFloat("_Wear",1);
             ladder.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/PolygonConstruction_Texture_01_A"));
             ink.mainTexture = Face.material.mainTexture;
             int i = 0;
@@ -38,6 +40,7 @@ namespace Cyber
             {
                 var material = new Material(Resources.Load<Shader>("Spill"));
                 material.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/" + surface));
+                material.SetFloat("_Wear",1);
                 material.SetColor("_Tint", ColorOf("#64717c"));
                 grate[i++] = material;
             }
@@ -72,6 +75,7 @@ namespace Cyber
             {
                 mat = new Material(Resources.Load<Shader>("Spill"));
                 mat.SetColor("_Tint", ColorOf(tone));
+                mat.SetFloat("_Wear",1);
                 mat.SetFloat("_Glow", Mathf.Max(0, glow));
                 mat.SetFloat("_Wet", glow < 0 ? 1 : 0);
                 surfaces.Add(key, mat);
@@ -104,15 +108,20 @@ namespace Cyber
 
         internal Transform Prop(Transform parent, string id, Vector3 pos, Vector3 size, float yaw = 0)
         {
-            var asset = Resources.Load<GameObject>("LocalArt/SM_" + (id.EndsWith("03") || id.EndsWith("04") || id.EndsWith("02") ? id : id + "_01"));
+            bool sewer = id.StartsWith("Sewer/");
+            string file = sewer ? id : "SM_" + (id.EndsWith("03") || id.EndsWith("04") || id.EndsWith("02") ? id : id + "_01");
+            var asset = Resources.Load<GameObject>("LocalArt/" + file);
             var t = Instantiate(asset, parent).transform;
             t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var renderers = t.GetComponentsInChildren<Renderer>();
             foreach (var r in renderers)
-                r.sharedMaterials = Enumerable.Repeat(id == "Prop_Ladder" ? ladder : metal, r.sharedMaterials.Length).ToArray();
+                r.sharedMaterials = Enumerable.Repeat(sewer ? industrial : id == "Prop_Ladder" ? ladder : metal, r.sharedMaterials.Length).ToArray();
             if (id == "Bld_Floor_Grating")
                 foreach (var r in renderers)
                     r.sharedMaterials = r.sharedMaterials.Length == 1 ? new[] { grate[2] } : new[] { metal, grate[0], grate[1] };
+            if (sewer)
+                foreach (var r in renderers)
+                    if (r.name.Contains("_Glass")) r.enabled = false;
             var bounds = BoundsOf(renderers);
             var b = Vector3.Max(Vector3.one * .001f, bounds.size);
             var scale = new Vector3(size.x / b.x, size.y / b.y, size.z / b.z);

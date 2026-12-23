@@ -7,6 +7,9 @@ namespace Cyber
     internal sealed partial class Game
     {
         readonly List<string> order = new();
+        readonly HashSet<string> winding = new();
+        internal readonly List<string> Strikes = new();
+        internal bool WindingUp(Mutant e) => winding.Contains(e.id);
         internal readonly List<Mutant> Foes = new();
         internal bool Fighting => Foes.Count > 0;
         internal Member Actor => Fighting && !Over ? S.party.Find(m => m.id == order[0]) : Lead;
@@ -162,6 +165,7 @@ namespace Cyber
             foreach (var dead in Foes.Where(e => e.hp <= 0).ToList())
             {
                 order.Remove(dead.id);
+                winding.Remove(dead.id);
                 Foes.Remove(dead);
                 Reward(Type(dead));
             }
@@ -170,6 +174,7 @@ namespace Cyber
             {
                 if (Foes.Any()) Say("Contact broken.");
                 Foes.Clear();
+                winding.Clear();
                 order.Clear();
                 foreach (var m in S.party) m.statuses.Clear();
                 return true;
@@ -217,6 +222,13 @@ namespace Cyber
                 Say(b.name + " advances.");
                 return;
             }
+            if (b.windupBonus > 0 && winding.Add(e.id))
+            {
+                Say(b.name + " winds up a row sweep. Defend or move away.");
+                return;
+            }
+            winding.Remove(e.id);
+            Strikes.Add(e.id);
             var candidates = Targets(e).ToList();
             var victim = b.behavior == "hunt" ? candidates.OrderBy(x => x.hp).First()
                 : candidates[Roll(ref S.combat, candidates.Count)];
@@ -232,7 +244,7 @@ namespace Cyber
         {
             var stats = Sheet(m);
             if (Roll(ref S.combat) < stats["Evasion"]) { Say(m.name + " dodged."); return; }
-            int raw = b.damage + Roll(ref S.combat, 3) - stats["Defense"];
+            int raw = b.damage + b.windupBonus + Roll(ref S.combat, 3) - stats["Defense"];
             int damage = Math.Min(m.hp, Math.Max(1, raw * (100 - stats["Physical"]) / 100));
             m.hp -= damage;
             S.taken += damage;

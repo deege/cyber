@@ -45,7 +45,7 @@ namespace Cyber
     [Serializable] internal sealed class Beast
     {
         public string id, name, behavior, status, model;
-        public int hp, initiative, range, damage, armor, reward, xp;
+        public int hp, initiative, range, damage, armor, reward, xp, windupBonus;
     }
 
     [Serializable] internal sealed class Spawn
@@ -77,7 +77,7 @@ namespace Cyber
     [Serializable] internal sealed class Site
     {
         public string id, area, name, kind, text, requires, to, job, model;
-        public int cell, arrival, facing, recovery, trap;
+        public int cell, arrival, facing, recovery, trap, loss;
         public string[] stock;
         public Choice[] choices;
     }
@@ -162,6 +162,8 @@ namespace Cyber
                     (string.IsNullOrEmpty(e.key) || Quests.ContainsKey(e.key)), e.area);
             foreach (var s in Sites.Values)
             {
+                if (s.kind == "hazard")
+                    Require(s.trap > 0 && s.loss > 0 && s.choices?.Length > 0, s.id);
                 Require(Sites.Values.Count(x => x.area == s.area && x.cell == s.cell) == 1 &&
                     Areas[s.area].Walk(s.cell) && (string.IsNullOrEmpty(s.to) || Areas[s.to].Walk(s.arrival))
                     && (string.IsNullOrEmpty(s.requires) || Quests.ContainsKey(s.requires))

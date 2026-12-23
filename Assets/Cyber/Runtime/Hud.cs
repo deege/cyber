@@ -13,6 +13,13 @@ namespace Cyber
                 if (!game.Has("refused")) return data.Quests["refused"].hint;
                 return !game.Has("flyer") ? "Courier  /  north of billing" : "Intake 01  /  north of courier";
             }
+            var danger = data.Sites.Values.FirstOrDefault(s=>s.area==S.area && s.kind=="hazard"
+                && Game.Distance(S.cell,s.cell)==1 && !S.seen.Contains(S.area+"/"+s.cell));
+            if (danger!=null)
+            {
+                string side = "NESW"[Array.IndexOf(Catalog.Steps,danger.cell-S.cell)].ToString();
+                return side+" / "+danger.name+(game.Best("Detection")>=danger.trap ? " · safe" : $" · -{danger.loss} HP");
+            }
             if (S.area == "3" && !game.Has("rescued")) return data.Quests["rescued"].hint;
             if (S.area == "2A" && !game.Has("open")) return data.Quests["open"].hint;
             return "Find ladder  /  " + data.Sites.Values.First(s => s.area == S.area && s.kind == "ladder").name;
@@ -100,7 +107,8 @@ namespace Cyber
                 var site = data.Sites.Values.FirstOrDefault(s=>s.area==S.area && s.cell==p);
                 bool enemy = game.Local.Any(e=>e.revealed && e.cell==p);
                 bool seen = S.seen.Contains(S.area+"/"+p);
-                string tone = enemy ? Red : site!=null ? site.kind=="ladder" ? Gold : Mint : seen ? "#7B95A1" : "#344959";
+                if (site?.kind=="hazard" && seen) site=null;
+                string tone = enemy ? Red : site!=null ? site.kind=="ladder" || site.kind=="hazard" ? Gold : Mint : seen ? "#7B95A1" : "#344959";
                 ui.Box(x,y,18,19,p==S.cell ? White : tone);
                 if (p==S.cell) ui.Text(x,y,18,19,"^>v<"[S.facing].ToString(),18,Ink,true,true);
                 else if (site!=null) ui.Text(x,y,18,19,site.kind=="ladder" ? "H" : site.kind=="shop" ? "$" : "!",17,Ink,true,true);
@@ -133,7 +141,9 @@ namespace Cyber
             var e = game.Foes[target % game.Foes.Count];
             float w = W-528;
             ui.Box(257,99,w,90,Ink);
-            ui.Text(269,103,w-24,41,"ACTIVE   /   "+a.name,25,ui.Accent,true,true);
+            bool sweep = game.Foes.Any(game.WindingUp);
+            string active = a.name + (sweep ? "   /   INCOMING SWEEP" : "   /   ACTIVE");
+            ui.Text(269,103,w-24,41,active,25,sweep ? Red : ui.Accent,true,true);
             ui.Text(269,145,w-24,35,string.Join("  >  ",game.Queue),21,White,true,true);
             string bearing = "";
             for (int d=0;d<4;d++)

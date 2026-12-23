@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.0.0",
+  "revision": "1.1.0",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -434,7 +434,8 @@
     {
       "id": "debt",
       "name": "Repo husk",
-      "hp": 22,
+      "hp": 30,
+      "windupBonus": 4,
       "initiative": 6,
       "range": 1,
       "damage": 6,
@@ -597,6 +598,24 @@
     }
   ],
   "sites": [
+    {
+      "area": "1A", "cell": 43, "id": "scald", "name": "Steam purge",
+      "kind": "hazard", "trap": 7, "loss": 4,
+      "text": "Vestige Heat Recovery   /   The valves vent once per shift. A repair ticket has been open for 914 shifts.",
+      "choices": [{ "label": "Read the work order", "reply": "Parts denied. Replacement staff approved." }]
+    },
+    {
+      "area": "2A", "cell": 44, "id": "thaw", "name": "Cryo leak",
+      "kind": "hazard", "trap": 8, "loss": 3,
+      "text": "TRIAL 17   /   Cooling ended when the patients missed a payment. The freezer is still billing them.",
+      "choices": [{ "label": "Check the thaw log", "reply": "All twelve pods opened from inside." }]
+    },
+    {
+      "area": "3", "cell": 45, "id": "wash", "name": "Caustic rinse",
+      "kind": "hazard", "trap": 9, "loss": 5,
+      "text": "Vestige Disposal   /   Enzyme rinse removes proprietary tissue. The label lists memory as proprietary.",
+      "choices": [{ "label": "Read the graffiti", "reply": "THE WALKOUTS WERE HERE. Nobody owns your lungs." }]
+    },
     {
       "area": "city",
       "cell": 12,

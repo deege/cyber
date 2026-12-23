@@ -8,6 +8,14 @@ Open the project in Unity **6000.7.0f1** with URP 17.7, Input System 6.7 and uGU
 
 For a fresh checkout, restore the licensed Easy Save 3 plugin under `Assets/Plugins` and run `python3 Tools/import-art.py` from the root before opening Unity. It reads the licensed pack subset from `../synty-assets-library/Assets/Synty` (or pass that directory as the first argument), preserves prefab GUIDs and adapts local materials for the lightweight URP shader. Keep plugins and generated `LocalArt` out of version control.
 
+## 0.3 · The Spill
+
+Follow the grated walks over the flooded bays. Orange squares vent once. The HUD shows the direction and potential damage from an adjacent hazard. High Detection lets the party bypass it. Check the controls on the cleared square for Vestige's incident reports. When a Repo husk raises its arm, defend, move out of reach or finish it before its next attack.
+
+`Runtime/Sewer` builds the catwalks and machinery bays around each existing grid. `SewerDetails` places section landmarks, `Resources/Sewer.hlsl` shades runoff and corroded surfaces, and `MutantMotion` animates turn results. The import script also uses PolygonSciFiHorror, AnimationGoblinLocomotion and the AnimationEmotesAndTaunts sample avatar. Rerun it when upgrading from 0.2.
+
+Hazard sites use `trap` for the Detection threshold and `loss` for first-entry damage. A creature's `windupBonus` gives the party a warning turn before its stronger strike. Schema 1 saves retain their original party, enemies and discoveries. Previously visited cells stay clear.
+
 ## 0.2 · Arrears Row
 
 Look up from billing for the FareWell express. Follow the lights past Clot Co and Pink Slip toward the courier. Street traffic and pedestrians are scenery. The guard and the train cannot block a turn. Settings controls sound and portal color. Civic PA notices stay readable with sound off.
