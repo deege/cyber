@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.1.0",
+  "revision": "1.7.0",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -8,7 +8,7 @@
     {
       "id": "Fighter",
       "ability": "Breach",
-      "brief": "Strike and take cover",
+      "brief": "Interrupt a windup and guard",
       "stats": [5,3,5,1,2,2,2],
       "kit": ["bar","vest","plate"],
       "programs": [],
@@ -19,7 +19,7 @@
     {
       "id": "Medic",
       "ability": "Reboot",
-      "brief": "Heal, purge or revive",
+      "brief": "Purge, revive and shield",
       "stats": [2,3,4,3,4,2,3],
       "kit": ["gun","coat"],
       "programs": [],
@@ -30,7 +30,7 @@
     {
       "id": "Tech",
       "ability": "Override",
-      "brief": "Hit and skip a pending enemy turn",
+      "brief": "Interrupt once per machine",
       "stats": [2,4,3,5,2,3,2],
       "kit": ["gun","coat"],
       "programs": ["spark"],
@@ -41,7 +41,7 @@
     {
       "id": "Caster",
       "ability": "Surge",
-      "brief": "Low-cost nano strike",
+      "brief": "Arc through two targets",
       "stats": [2,3,3,4,5,2,2],
       "kit": ["bar","coat"],
       "programs": ["spark","shell"],
@@ -51,6 +51,11 @@
     }
   ],
   "products": [
+    {"id": "where", "name": "WhereAmI™", "kind": "Service", "cost": 5, "note": "Restore the full minimap after Intake. Valid through this demo run."},
+    {"id": "plus", "name": "ClotCo Plus™", "kind": "Service", "cost": 6, "note": "Cut the clinic deductible from 9 to 2 cr per treatment."},
+    {"id": "rail", "name": "FareWell Premium", "kind": "Service", "cost": 10, "note": "Express to Hollow Mile after rescue. Walking is still legal."},
+    {"id": "recall", "name": "Recall™", "kind": "Service", "cost": 8, "note": "Revive the next downed companion at 18 HP. One claim."},
+    {"id": "spark3", "name": "BurnRate v3", "kind": "Program", "cost": 15, "note": "Now 20% less heat. Same retail price. Uses just 2 NE.", "revision": "3", "power": 11, "range": 3, "energy": 2, "weight": 1, "percent": 80},
     {
       "id": "bar",
       "name": "Union pry bar",
@@ -317,6 +322,19 @@
     }
   ],
   "effects": [
+    {"id": "Ram", "parent": "Brawl", "stat": "Strength", "amount": 3, "stacking": "refresh"},
+    {"id": "Bunker", "parent": "Brawl", "stat": "Defense", "amount": 3, "stacking": "refresh"},
+    {"id": "Refit", "parent": "Optics", "stat": "Ranged", "amount": 5, "stacking": "refresh"},
+    {"id": "Quickdraw", "parent": "Optics", "stat": "Initiative", "amount": 4, "stacking": "refresh"},
+    {"id": "Cache", "parent": "Circuit", "stat": "Energy", "amount": 9, "stacking": "refresh"},
+    {"id": "Firewall", "parent": "Circuit", "stat": "Neural", "amount": 28, "stacking": "refresh"},
+    {"id": "Stamina", "parent": "Triage", "stat": "Vitality", "amount": 3, "stacking": "refresh"},
+    {"id": "Dodge", "parent": "Triage", "stat": "Evasion", "amount": 12, "stacking": "refresh"},
+    {"id": "Rounds", "stat": "Health", "amount": 12, "stacking": "refresh"},
+    {"id": "Witness", "stat": "Detection", "amount": 4, "stacking": "refresh"},
+    {"id": "Rally", "stat": "Melee", "amount": 5, "stacking": "refresh"},
+    {"id": "Echo", "stat": "Nano", "amount": 4, "stacking": "refresh"},
+    {"id": "Current", "stat": "Energy", "amount": 8, "stacking": "refresh"},
     {
       "id": "Padded",
       "stat": "Defense",
@@ -417,6 +435,19 @@
     }
   ],
   "beasts": [
+    {"id": "clerk", "name": "Repo clerk", "ammo": 4, "model": "Porter", "hp": 37, "range": 2, "damage": 9, "initiative": 7, "reward": 9, "xp": 15, "behavior": "hunt", "status": "Lag", "resist": 6},
+    {"id": "copy", "name": "Spare citizen", "model": "Brute", "hp": 45, "range": 1, "damage": 11, "initiative": 6, "reward": 9, "xp": 16, "behavior": "random", "armor": 3},
+    {"id": "trustee", "name": "The Trustee", "model": "Surgeon", "hp": 108, "range": 2, "damage": 12, "initiative": 10, "reward": 28, "xp": 28, "behavior": "sweep", "status": "Lag", "windupBonus": 9, "resist": 7, "armor": 3},
+    {
+      "id": "orderly", "name": "Claims aide", "ammo": 3, "model": "Porter",
+      "behavior": "ward", "hp": 19, "initiative": 4, "range": 2, "damage": 5,
+      "armor": 1, "reward": 6, "xp": 12
+    },
+    {
+      "id": "surgeon", "name": "ClotCo OR-9", "model": "Surgeon",
+      "behavior": "sweep", "hp": 84, "initiative": 7, "range": 2, "damage": 9,
+      "windupBonus": 7, "status": "Rust", "armor": 2, "resist": 5, "reward": 24, "xp": 24
+    },
     {
       "id": "rat",
       "name": "Trial host",
@@ -448,7 +479,8 @@
     },
     {
       "id": "leak",
-      "name": "Ad vector",
+      "name": "Ad vector", "ammo": 2,
+      "resist": 6,
       "hp": 17,
       "initiative": 5,
       "range": 3,
@@ -462,6 +494,13 @@
     }
   ],
   "spawns": [
+    {"area": "mile", "id": "collector", "beast": "clerk", "path": [42], "surprise": 0},
+    {"area": "mile", "id": "lien", "beast": "orderly", "path": [32], "surprise": 0},
+    {"area": "mile", "id": "debtor", "beast": "copy", "path": [44], "surprise": 0},
+    {"area": "vault", "id": "heir", "beast": "copy", "path": [32], "surprise": 0},
+    {"area": "vault", "id": "replica", "beast": "clerk", "path": [41], "surprise": 11},
+    {"area": "vault", "id": "guardian", "beast": "orderly", "path": [52], "surprise": 0},
+    {"area": "vault", "id": "owner", "beast": "trustee", "path": [53], "surprise": 0},
     {
       "area": "1A",
       "id": "batch0",
@@ -514,19 +553,21 @@
     {
       "id": "sponsor",
       "area": "1B",
-      "beast": "rat",
+      "beast": "orderly",
       "path": [37],
       "surprise": 0
     },
     {
       "area": "1B",
       "id": "batch7",
-      "beast": "debt",
+      "beast": "surgeon",
       "path": [47],
       "surprise": 0
     }
   ],
   "areas": [
+    {"id": "mile", "name": "Hollow Mile", "color": "#ffaf69", "scene": "SampleScene", "rows": ["#######", "#..##.#", "#.....#", "##.##.#", "#.....#", "#..#..#", "##....#", "#######"]},
+    {"id": "vault", "name": "The Birth Vault", "parent": "mile", "color": "#8bf4ff", "scene": "SampleScene", "rows": ["#######", "#..##.#", "##.##.#", "#.....#", "#.###.#", "#.....#", "###.###", "#######"]},
     {
       "id": "city",
       "name": "Arrears Row",
@@ -585,6 +626,8 @@
     }
   ],
   "edges": [
+    {"area": "vault", "a": 31, "b": 41, "key": "unseal"},
+    {"area": "vault", "a": 35, "b": 45, "key": "unseal"},
     {
       "area": "2A",
       "a": 34,
@@ -598,6 +641,24 @@
     }
   ],
   "sites": [
+    {"id": "Rue", "job": "Caster", "name": "Rue", "area": "mile", "kind": "talk", "cell": 21, "model": "Rue", "destination": "deed", "errand": "They copied my sister for a lab trial. Find her release code at the birth registry.", "thanks": "She can wake up under her own name.", "perk": "Echo", "reaction": "Cover is how they get the next sample. Never give them blood.", "partner": "Sol", "exchange": "Rue   “You wrote that flyer?”    Sol   “I stole your last line.”", "text": "“I used to cross the lab picket line to see my sister. Then one day there were six of her. I want the original back.”", "choices": [{"label": "Join the crew", "recruit": true, "reply": "Good. I know what their swarms can do."},{"label": "Wait here", "reply": "I’ll be right here."}]},
+    {"id": "Ada", "job": "Medic", "name": "Ada", "area": "mile", "kind": "talk", "cell": 25, "model": "Ada", "destination": "breaker", "errand": "I signed the blackout order. Help me reconnect the dialysis ward at the breaker.", "thanks": "The ward lights are on. I can hear the pumps again.", "perk": "Current", "reaction": "I used to price those plans. We charged extra for hope.", "partner": "Rue", "exchange": "Ada   “I owe this block an apology.”    Rue   “Start with the lights.”", "text": "“Chief of cost containment. That used to sound impressive. Now I carry this bag and knock on doors.”", "choices": [{"label": "Join the crew", "recruit": true, "reply": "One last house call."},{"label": "Wait here", "reply": "I’ll be right here."}]},
+    {"id": "SolCity", "cell": 74, "area": "city", "name": "Sol", "text": "“I told you I’d make it. My old printer is still under the tracks.”", "kind": "talk", "requires": "rescued", "job": "Fighter", "model": "Sol", "contact": "Sol", "choices": [{"label": "Join the crew", "reply": "I’ll carry the paper.", "recruit": true},{"label": "Where next?", "reply": "Walk west to the north gate at 1,7. Or take FareWell from 5,5."}]},
+    {"id": "foot", "cell": 71, "area": "city", "name": "Hollow Mile", "text": "Rook & Rook bought the city, sold its power lines and defaulted on the people.", "kind": "gate", "to": "mile", "arrival": 12, "requires": "rescued", "recovery": 70},
+    {"id": "walkHome", "cell": 11, "area": "mile", "name": "Arrears Row", "text": "Back under Vestige jurisdiction.", "kind": "gate", "to": "city", "arrival": 71, "requires": "rescued", "recovery": 70},
+    {"id": "platform", "cell": 15, "area": "mile", "name": "FareWell Rail", "text": "Express to Arrears Row.", "kind": "rail", "to": "city", "arrival": 55, "requires": "rescued", "recovery": 70},
+    {"id": "breaker", "cell": 45, "area": "mile", "name": "Ward breaker", "text": "The lights went to auction. The meter stayed. Restore power to open the Birth Vault.", "kind": "talk", "choices": [{"label": "Pedal the backup generator", "reply": "The lift wakes up.", "flag": "power"},{"label": "Tech / Route the meter to management", "reply": "A refund in stored energy.", "flag": "power", "gift": "cell", "job": "Tech"},{"label": "Medic / Prioritize intensive care", "reply": "A nurse hands you her last Rehire kit.", "flag": "power", "gift": "shock", "job": "Medic"}]},
+    {"id": "relay", "cell": 52, "area": "mile", "name": "Free radio", "text": "A Walkout receiver. Bring the original registration records from the vault to broadcast proof.", "kind": "talk", "requires": "proof", "choices": [{"label": "Broadcast the originals", "reply": "No contract at birth. A thousand people hear their own names.", "flag": "broadcast"}]},
+    {"id": "kiosk", "cell": 54, "area": "mile", "name": "Estate sale", "text": "Final inventory. All sales survive bankruptcy.", "kind": "shop", "stock": ["spark3", "spark", "patch", "cell", "round", "rifle", "shock", "jack", "lung"]},
+    {"id": "mill", "cell": 41, "area": "mile", "name": "Rook & Rook", "text": "We bought a city for one credit. The labor force has been converted to a fixed asset.", "kind": "talk", "choices": [{"label": "Open the severance locker", "reply": "Unclaimed payroll.", "flag": "", "gift": "wage"}]},
+    {"id": "vaultLift", "cell": 62, "area": "mile", "name": "Birth Vault", "text": "The registrar stored citizens before they could sign a Life™ contract.", "kind": "ladder", "to": "vault", "arrival": 12, "requires": "power", "recovery": 70},
+    {"id": "foyer", "cell": 11, "area": "vault", "name": "Street lift", "text": "Return to the power station.", "kind": "ladder", "to": "mile", "arrival": 62, "requires": "power", "recovery": 70},
+    {"id": "delivery", "cell": 15, "area": "vault", "name": "Radio lift", "text": "A private lift delivers the originals to Free Radio.", "kind": "ladder", "to": "mile", "arrival": 52, "requires": "proof", "recovery": 70},
+    {"id": "release", "cell": 31, "area": "vault", "name": "Copy control", "text": "Rejected clones are filed as stationery. Unlock the west archive aisle.", "kind": "talk", "choices": [{"label": "Unseal the aisle", "reply": "A drawer slides open.", "flag": "unseal"},{"label": "Fighter / Pull out the drawer", "reply": "A weapon seized at birth.", "flag": "unseal", "gift": "rifle", "job": "Fighter"},{"label": "Caster / Wake the archived swarm", "reply": "You decode their defensive firmware.", "flag": "unseal", "gift": "shell", "job": "Caster"}]},
+    {"id": "cold", "cell": 35, "area": "vault", "name": "Parts shelf", "text": "Research budget, returned to donors.", "kind": "talk", "choices": [{"label": "Take a patch", "reply": "Patch recovered.", "flag": "", "gift": "patch"},{"label": "Take a power cell", "reply": "Cell recovered.", "flag": "", "gift": "cell"},{"label": "Take a round", "reply": "Round recovered.", "flag": "", "gift": "round"}]},
+    {"id": "vaultAid", "cell": 51, "area": "vault", "name": "Emergency kit", "text": "Do not resuscitate until payment clears.", "kind": "talk", "choices": [{"label": "Take a patch", "reply": "Patch recovered.", "flag": "", "gift": "patch"},{"label": "Take a power cell", "reply": "Cell recovered.", "flag": "", "gift": "cell"},{"label": "Take a round", "reply": "Round recovered.", "flag": "", "gift": "round"}]},
+    {"id": "ozone", "cell": 55, "area": "vault", "name": "Ozone flush", "text": "Air quality compliance was sold separately.", "kind": "hazard", "trap": 11, "loss": 7, "choices": [{"label": "Check log", "reply": "Accepted exposure limit raised to match exposure."}]},
+    {"id": "deed", "cell": 63, "area": "vault", "name": "Birth registry", "text": "Births predate the first Life™ invoice by decades. The consent field was bulk-filled by Vestige. A Walkout note points to a cancellation key in the original deed.", "kind": "talk", "choices": [{"label": "Copy the signatures", "reply": "Broadcast these at Free Radio. Take the east aisle south to 5,1.", "flag": "proof"}]},
     {
       "area": "1A", "cell": 43, "id": "scald", "name": "Steam purge",
       "kind": "hazard", "trap": 7, "loss": 4,
@@ -657,6 +718,14 @@
       "area": "city",
       "cell": 31,
       "id": "Ivy",
+      "model": "Ivy",
+      "destination": "care",
+      "errand": "I wrote the triage algorithm. Help me remove the credit check at ClotCo.",
+      "thanks": "Uninsured patients first. I finally get to tell them yes.",
+      "perk": "Rounds",
+      "reaction": "You bought coverage? Those forms take longer than the surgery.",
+      "partner": "Hex",
+      "exchange": "Ivy   “Can we print a cornea?”    Hex   “Only if we lie about the serial number.”",
       "name": "Ivy",
       "kind": "talk",
       "text": "“Twelve years in triage. They automated the care and kept the billing staff. Need a medic?”",
@@ -680,13 +749,20 @@
           "gift": "shock"
         }
       ],
-      "job": "Medic",
-      "model": "Medic"
+      "job": "Medic"
     },
     {
       "area": "city",
       "cell": 45,
       "id": "Hex",
+      "model": "Hex",
+      "destination": "escrow",
+      "errand": "My repossessions paid out in company scrip. Restore the names in Lost wages.",
+      "thanks": "Every missing eye now has an owner. A person, this time.",
+      "perk": "Witness",
+      "reaction": "Every time we subscribe, a salesman earns another eye.",
+      "partner": "Ivy",
+      "exchange": "Hex   “I could erase your medical debt.”    Ivy   “Start with the waiting room.”",
       "name": "Hex",
       "kind": "talk",
       "text": "“I repossess artificial eyes. Tell me there’s a better way to use a screwdriver.”",
@@ -702,8 +778,7 @@
           "reply": "I'll be here, east of the main strip."
         }
       ],
-      "job": "Tech",
-      "model": "Tech"
+      "job": "Tech"
     },
     {
       "area": "city",
@@ -721,7 +796,7 @@
       "name": "Pink Slip",
       "kind": "shop",
       "text": "Workplace safety. Now in .45.",
-      "stock": ["gun","rifle","round","plate","vest","spark"]
+      "stock": ["gun","rifle","round","plate","vest","spark","spark3"]
     },
     {
       "area": "city",
@@ -741,15 +816,9 @@
       "area": "city",
       "cell": 55,
       "id": "FareWell Rail",
-      "name": "FareWell Rail",
-      "kind": "talk",
-      "text": "CLOSED  /  Local assets liquidated. Thank you for your loyalty.",
-      "choices": [
-        {
-          "label": "Read notice",
-          "reply": "Next service after restructuring."
-        }
-      ]
+      "name": "FareWell Rail", "kind": "rail", "requires": "rescued",
+      "text": "Premium carriage. No refunds for destinations in receivership.",
+      "to": "mile", "arrival": 15, "recovery": 70
     },
     {
       "area": "city",
@@ -809,7 +878,7 @@
       "id": "lift",
       "name": "Up to 01 B",
       "kind": "ladder",
-      "text": "Outfall ahead. Breathe at your own expense.",
+      "text": "ClotCo OR-9 missed quota. Stop the aide protecting it, then interrupt surgery.",
       "to": "1B",
       "arrival": 17,
       "facing": 0,
@@ -832,6 +901,14 @@
       "area": "3",
       "cell": 44,
       "id": "Sol",
+      "model": "Sol",
+      "destination": "relay",
+      "errand": "I printed the first Walkout flyers. Find a transmitter in Hollow Mile to get our people back.",
+      "thanks": "Three clicks on the line. Someone heard us.",
+      "perk": "Rally",
+      "reaction": "Paid navigation keeps a list of every address we visit.",
+      "partner": "Ivy",
+      "exchange": "Sol   “Do you remember my number?”    Ivy   “I remember your name.”",
       "name": "Sol",
       "kind": "talk",
       "text": "A man in a pump cage whispers, “The Walkouts are real. They moved before Vestige flushed the camp. I have their next address. Cut me loose.”",
@@ -848,7 +925,6 @@
           "flag": "rescued"
         }
       ],
-      "model": "Fighter",
       "job": "Fighter"
     },
     {
@@ -1081,6 +1157,10 @@
     }
   ],
   "quests": [
+    {"id": "power", "target": "breaker", "hint": "Power the ward · 5,4"},
+    {"id": "unseal", "target": "release", "hint": "Open the archive · 1,3"},
+    {"id": "proof", "target": "deed", "hint": "Birth registry · 3,6"},
+    {"id": "broadcast", "target": "relay", "hint": "Free radio · 2,5"},
     {
       "id": "refused",
       "target": "bill",

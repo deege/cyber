@@ -2,13 +2,27 @@
 
 A single-player first-person grid crawler. Vestige charges 980 credits to renew your existence. You have one. All transactions are fictional and offline.
 
+## Created
+- Created on 2026-12-22 17:54:53 -0700.
+
 ## Run
 
 Open the project in Unity **6000.7.0f1** with URP 17.7, Input System 6.7 and uGUI. Play `Assets/Scenes/SampleScene.unity`. The scene supplies the camera and pipeline. The hand-authored maps and building assemblies appear at runtime. Local Mac validation output lives under `Builds/Mac`. No store configuration is needed.
 
 For a fresh checkout, restore the licensed Easy Save 3 plugin under `Assets/Plugins` and run `python3 Tools/import-art.py` from the root before opening Unity. It reads the licensed pack subset from `../synty-assets-library/Assets/Synty` (or pass that directory as the first argument), preserves prefab GUIDs and adapts local materials for the lightweight URP shader. Keep plugins and generated `LocalArt` out of version control.
 
-## 0.3 · The Spill
+## 0.7 · Local demo
+
+Run both chapters from New game. At the first Success, select **Follow Sol** to keep your party and begin the next chapter. Open **Field guide** for routes and controls. Save manually before replacing a run. The last broadcast ends the demo.
+
+- **0.3 Combat** — Claims aides halve damage to allies. Cycle targets by selecting the enemy name. Interrupt a charged sweep with Breach, spend Override once per enemy per fight, or vent a live pipe. Defend restores 2 NE. Ad vectors resist nano damage and drop ammo. ClotCo OR-9 guards the outfall.
+- **0.4 Party** — Formation → Talk shows personal requests, reactions and paired conversations. Take a companion to the named site and use Help there to earn a permanent perk. Learn a foundation on the Training tab, then choose one permanent specialization per row on Branches. Equipment previews weapons, shields and selected accessories.
+- **0.5 Economy** — Life™ withholds 1 cr per kill. Coverage sells WhereAmI™ after the city and Intake map trial, ClotCo Plus™ treatment discounts, FareWell Premium transit and single-claim Recall™ for companions. The other passes last one run. BurnRate v3 does 80% of v1 damage before resistance, rounded down, at the same price for one less NE.
+- **0.6 Expansion** — Sol waits at 4,7 after rescue. Walk from 1,7 or take FareWell at 5,5. Rue (1,2) and Ada (5,2) live in Hollow Mile. Power the ward at 5,4. Enter the Birth Vault at 2,6, unseal the aisles at 1,3, collect the registry at 3,6 and take the radio lift at 5,1. Broadcast at 2,5.
+
+The local Mac demo uses `-executeMethod Cyber.LocalBuild.Demo` in place of Smoke below. It excludes the test harness and temporarily sets the Mac bundle ID to `games.deege.cyber.demo` for the build. No distribution signing, notarization, store upload or paid integration is configured.
+
+## The Spill
 
 Follow the grated walks over the flooded bays. Orange squares vent once. The HUD shows the direction and potential damage from an adjacent hazard. High Detection lets the party bypass it. Check the controls on the cleared square for Vestige's incident reports. When a Repo husk raises its arm, defend, move out of reach or finish it before its next attack.
 
@@ -24,7 +38,7 @@ The Cyber City demo informed the 2.5 m facade modules, 3 m storeys, layered balc
 
 ## Play
 
-Pick an alias and class, spend four points, then open the Life™ bill on your starting square. Cancel, meet the courier two squares north, take the flyer and go three more squares north. The hatch seals. Look for mint contact squares, shops ($) and amber ladders (H). Step onto a marked square to interact. Red marks revealed enemies. Ivy waits west of the courier and Hex northeast of Pink Slip. Dismissed companions wait at their original contact.
+Pick an alias and class, spend four points, then open the Life™ bill on your starting square. Cancel, meet the courier two squares north, take the flyer and go three more squares north. The hatch seals. Look for mint contact squares, shops ($) and amber ladders (H). Step onto a marked square to interact. Red marks revealed enemies. Ivy waits west of the courier and Hex northeast of Pink Slip. Dismissed companions wait at their original contact, except Sol who returns to Arrears Row after rescue.
 
 | Action | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
@@ -40,7 +54,7 @@ In combat the active character spends one action. Select the enemy name to cycle
 ## World
 
 ```text
-             Arrears Row
+             Arrears Row ←→ Hollow Mile ←→ Birth Vault
         Intake ↓         ↑ Outfall
                1A        1B
                ↓         ↑
@@ -56,12 +70,15 @@ The city contains The Spill. Its upper shafts have disjoint grids. The wash is o
 - `Assets/Cyber/Rules` contains engine-independent C#. Content merges manifests and checks IDs, references and route reachability. State holds versioned snapshots and derived stats. Game and Combat process the same commands for both hosts.
 - `Assets/Cyber/Resources/base.json` contains the base manifest and definitions. Rows run south to north. A cell is defined by `10*y+x`, with # for walls. A site can hold dialogue, a shop or a transition with a destination and arrival facing. An edge may require a quest flag. Spawn paths list patrol cells. Use stable IDs and additive manifests of the same schema under `Resources/Packs`. Include every collection, even empty ones. Scene IDs register separately from delivery. Only the base scene is shipped.
 - `Runtime/Shell`, `Portal`, `Hud` and `PartyScreens` present the game. Controls shares project input actions. District builds the current area and dresses the sewer sections. Kit handles vendor pivots and portraits. Saves stores JSON through Easy Save under the persistent data path.
+- `Rules/Benefits` and `Crew` handle plans and progression. Service product IDs, quest flags and learned effect IDs persist in schema 1. A companion site defines a destination, reward effect, conversation partner and optional return contact. A skill effect can specify a training parent. `Runtime/CrewScreens`, `Loadout` and `HollowMile` present the new systems and places.
 - `Tools/Sim` compiles the same rules and manifest with .NET 9. Policies follow an authored itinerary and choose builds, companions, rows, supplies, progression and combat. Paired seeds start at 1 with separate combat, patrol and check streams.
 
 ## Reproduce
 
 ```sh
-dotnet run --project Tools/Sim -- 50 test replay
+dotnet run --project Tools/Sim -- 100 demo test replay
+dotnet run --project Tools/Sim -- 100 demo alloc
+dotnet run --project Tools/Sim -- 100 demo fixed
 dotnet run --project Tools/Sim -- 50 trace > Builds/comparison.jsonl
 dotnet run --project Tools/Sim -- 50 fixed trace > Builds/fixed.jsonl
 dotnet run --project Tools/Sim -- 50 encounter
@@ -69,6 +86,6 @@ dotnet run --project Tools/Sim -- 50 dungeon
 dotnet run --project Tools/Sim -- 1 test trace > Builds/traces.jsonl
 ```
 
-Default runs compare tank and nano. Fixed gives both the same Tech start. Encounter stops after the first fight. Dungeon skips optional city stops. Test exercises focused assertions, solo classes, deliberate defeat and a full crew. Replay exports seed 1 commands and expected events. JSONL includes revisions, actions, events and end state. Simulation measures policy outcomes only.
+Default runs compare tank and nano to the first rescue. Add `demo` for the full two chapters, and `alloc` to measure managed allocations per run without trace output. Fixed gives both the same Tech start. Encounter stops after the first fight. Dungeon skips optional city stops. Test exercises focused assertions, solo classes, deliberate defeat and a full crew. Replay exports seed 1 commands and expected events. JSONL includes revisions, actions, events and end state. Simulation measures policy outcomes only.
 
 For the local Mac smoke build, close the editor and run Unity with `-batchmode -quit -disableAudio -projectPath "$PWD" -executeMethod Cyber.LocalBuild.Smoke`. Run the resulting executable with `CYBER_CAPTURE="$PWD/Builds"` and `-disableAudio`, then again with the same environment plus `CYBER_RESUME=1`. The second process checks the saved snapshot and compares events before exercising defeat and recruitment. Alternatively set `CYBER_INPUT` to `touch`, `pad` or `keyboard` to drive the UI. Automated runs use separate test slots. The smoke harness is excluded from ordinary builds.

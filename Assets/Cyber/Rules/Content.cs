@@ -32,20 +32,20 @@ namespace Cyber
     [Serializable] internal sealed class Product
     {
         public string id, name, kind, slot, effect, note, revision, service;
-        public int cost, range, power, energy, weight;
+        public int cost, range, power, energy, weight, percent;
         public bool twoHands, ammo;
     }
 
     [Serializable] internal sealed class Effect
     {
-        public string id, stat, stacking;
+        public string id, stat, stacking, parent;
         public int amount, duration;
     }
 
     [Serializable] internal sealed class Beast
     {
         public string id, name, behavior, status, model;
-        public int hp, initiative, range, damage, armor, reward, xp, windupBonus;
+        public int hp, initiative, range, damage, armor, reward, xp, windupBonus, resist, ammo;
     }
 
     [Serializable] internal sealed class Spawn
@@ -76,7 +76,9 @@ namespace Cyber
 
     [Serializable] internal sealed class Site
     {
-        public string id, area, name, kind, text, requires, to, job, model;
+        public string id, area, name, kind, text, requires, to, job, model, contact;
+        public string errand, destination, perk, thanks, reaction, partner, exchange;
+        internal string Person => string.IsNullOrEmpty(contact) ? id : contact;
         public int cell, arrival, facing, recovery, trap, loss;
         public string[] stock;
         public Choice[] choices;
@@ -84,7 +86,7 @@ namespace Cyber
 
     [Serializable] internal sealed class Choice
     {
-        public string label, reply, flag, check, gift, fail;
+        public string label, reply, flag, check, gift, fail, job;
         public int threshold;
         public bool recruit;
     }
@@ -98,6 +100,8 @@ namespace Cyber
         internal readonly Dictionary<string, Beast> Beasts = new();
         internal readonly Dictionary<string, Area> Areas = new();
         internal readonly Dictionary<string, Site> Sites = new();
+        readonly Dictionary<(string,int), Site> locations = new();
+        internal Site At(string area,int cell) => locations.TryGetValue((area,cell),out var site) ? site : null;
         internal readonly Dictionary<string, Spawn> Spawns = new();
         internal readonly Dictionary<string, Quest> Quests = new();
         internal readonly List<Edge> Edges = new();
@@ -143,7 +147,8 @@ namespace Cyber
         void Validate()
         {
             foreach (var effect in Effects.Values)
-                Require(effect.stacking == "refresh" || effect.stacking == "add", effect.id);
+                Require((effect.stacking == "refresh" || effect.stacking == "add")
+                    && (string.IsNullOrEmpty(effect.parent) || Stats.Training.Contains(effect.parent)), effect.id);
             foreach (var skill in Stats.Training) Require(Effects.ContainsKey(skill), skill);
             foreach (var j in Jobs.Values)
                 Require(j.stats.Length == 7 && j.step > 0 && j.kit.Concat(j.programs).All(Items.ContainsKey), j.id);
@@ -162,15 +167,19 @@ namespace Cyber
                     (string.IsNullOrEmpty(e.key) || Quests.ContainsKey(e.key)), e.area);
             foreach (var s in Sites.Values)
             {
+                if (!string.IsNullOrEmpty(s.destination))
+                    Require(Sites.ContainsKey(s.destination) && Effects.ContainsKey(s.perk) && Sites.ContainsKey(s.partner), s.id);
+                if (!string.IsNullOrEmpty(s.contact)) Require(Sites[s.contact].job==s.job, s.id);
                 if (s.kind == "hazard")
                     Require(s.trap > 0 && s.loss > 0 && s.choices?.Length > 0, s.id);
-                Require(Sites.Values.Count(x => x.area == s.area && x.cell == s.cell) == 1 &&
+                Require(locations.TryAdd((s.area,s.cell),s) &&
                     Areas[s.area].Walk(s.cell) && (string.IsNullOrEmpty(s.to) || Areas[s.to].Walk(s.arrival))
                     && (string.IsNullOrEmpty(s.requires) || Quests.ContainsKey(s.requires))
                     && (string.IsNullOrEmpty(s.job) || Jobs.ContainsKey(s.job))
                     && (s.stock == null || s.stock.All(Items.ContainsKey)), s.id);
                 foreach (var c in s.choices ?? Array.Empty<Choice>())
-                    Require((!c.recruit || Jobs.ContainsKey(s.job)) && (string.IsNullOrEmpty(c.flag) || Quests.ContainsKey(c.flag))
+                    Require((string.IsNullOrEmpty(c.job) || Jobs.ContainsKey(c.job))
+                        && (!c.recruit || Jobs.ContainsKey(s.job)) && (string.IsNullOrEmpty(c.flag) || Quests.ContainsKey(c.flag))
                         && (string.IsNullOrEmpty(c.gift) || Items.ContainsKey(c.gift))
                         && (string.IsNullOrEmpty(c.check) || Stats.Names.Contains(c.check)), s.id);
             }

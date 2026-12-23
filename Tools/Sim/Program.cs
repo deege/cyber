@@ -13,19 +13,20 @@ if (args.Contains("test"))
     Checks.Run(data, options);
 }
 int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
-string scope = args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
+string scope = args.Contains("demo") ? "demo" : args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
 bool same = args.Contains("fixed");
 var profiles = args.Contains("test") ? new[]{"Fighter","Medic","Tech","Caster","failure","crew"} : new[]{"tank","nano"};
 foreach (string policy in profiles)
 {
     int wins = 0, turns = 0, damage = 0;
+    long startBytes = GC.GetAllocatedBytesForCurrentThread();
     foreach (int seed in Enumerable.Range(1, count))
     {
         var run = new Policy(data, seed, policy, same, scope);
         run.Run();
         var g = run.G;
         var s = g.S;
-        bool complete = scope == "encounter" ? s.won > 0 : s.success;
+        bool complete = scope == "encounter" ? s.won > 0 : s.success && (scope!="demo" || g.Has("broadcast"));
         if (complete) wins++;
         if (args.Contains("test") && complete == (policy == "failure")) throw new Exception(policy + " " + seed);
         turns += s.turns;
@@ -43,5 +44,6 @@ foreach (string policy in profiles)
             File.WriteAllLines("Builds/expected.txt",g.Events);
         }
     }
+    if (args.Contains("alloc")) Console.Error.WriteLine($"{policy} managed bytes/run {(GC.GetAllocatedBytesForCurrentThread()-startBytes)/count}");
     Console.Error.WriteLine($"{policy} / {scope} / fixed={same}  {wins}/{count}  mean turns {turns/(float)count:F1}  taken {damage/(float)count:F1}");
 }

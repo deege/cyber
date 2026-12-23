@@ -8,14 +8,14 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.1";
+        internal const string Revision = "1.7";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
         internal string Message { get; private set; }
         internal Member Lead => S.party[0];
         internal bool Over => S.success || Lead.hp <= 0;
-        internal Site Here => Data.Sites.Values.FirstOrDefault(s => s.area == S.area && s.cell == S.cell);
+        internal Site Here => Data.At(S.area,S.cell);
         internal IEnumerable<Mutant> Local => S.enemies.Where(e => e.hp > 0 && Data.Spawns[e.id].area == S.area);
         internal Stats Sheet(Member m) => new(Data, m);
         internal int Best(string stat) => S.party.Where(m => m.hp > 0).Max(m => Sheet(m)[stat]);
@@ -63,6 +63,12 @@ namespace Cyber
         internal bool Act(string command)
         {
             Strikes.Clear();
+            if (command=="continue" && S.success && S.area=="city" && Has("rescued") && !Has("second"))
+            {
+                S.success=false;
+                S.flags.Add("second");
+                return Say("Sol marked Hollow Mile. Walk from 1,7 or take FareWell at 5,5.");
+            }
             if (Over) return false;
             var parts = (command + "   ").Split(' ');
             string op = parts[0], id = parts[1], arg = parts[2];
@@ -72,13 +78,16 @@ namespace Cyber
             if (op == "use") return Use(member, arg);
             if (op == "row") return Row(member);
             if (Fighting) return Combat(op, id, arg);
+            if (op == "subscribe") return Subscribe(id);
+            if (op == "clinic") return Treat(member);
             if (op == "choose") return Choose(int.Parse(id));
             if (op == "travel") return Travel();
             if (op == "buy" || op == "sell") return Trade(op, id);
             if (member == null) return false;
             if (op == "dismiss") return Dismiss(member);
+            if (op == "favor") return Favor(member);
             if (op == "equip" || op == "remove") return Wear(member, arg, op == "equip");
-            if (op == "train" && member.skills > 0 && Stats.Training.Contains(arg) && !member.learned.Contains(arg))
+            if (op == "train" && CanTrain(member,arg))
             {
                 member.learned.Add(arg);
                 member.skills--;
@@ -177,13 +186,13 @@ namespace Cyber
         bool Travel()
         {
             var site = Here;
-            if (site == null || string.IsNullOrEmpty(site.to) || !Has(site.requires)) return false;
+            if (site == null || string.IsNullOrEmpty(site.to) || !Available(site)) return false;
             S.area = site.to;
             S.cell = site.arrival;
             S.facing = site.facing;
             S.turns++;
             Discover();
-            if (S.area == "city" && Has("rescued")) S.success = true;
+            if (site.id=="exit" && Has("rescued")) S.success = true;
             // Landing stations keep a low-health autosave recoverable without a purchase.
             bool treated = false;
             foreach (var m in S.party.Where(m => m.hp > 0))
@@ -201,9 +210,11 @@ namespace Cyber
             var site = Here;
             if (site?.choices == null || index < 0 || index >= site.choices.Length || !Has(site.requires)) return false;
             var c = site.choices[index];
-            if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.id))) return false;
+            if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.Person))) return false;
+            if (!string.IsNullOrEmpty(c.job) && !S.party.Any(m=>m.job==c.job && m.hp>0)) return false;
             if (!string.IsNullOrEmpty(c.check) && Best(c.check) < c.threshold) return Say(c.fail);
             if (!Has(c.flag)) S.flags.Add(c.flag);
+            if (c.flag=="broadcast") S.success=true;
             string key = site.id + "/" + index;
             if (!string.IsNullOrEmpty(c.gift) && !Has(key))
             {
@@ -212,15 +223,17 @@ namespace Cyber
             }
             if (c.recruit)
             {
-                var m = S.reserve.Find(x => x.id == site.id);
+                var m = S.reserve.Find(x => x.id == site.Person);
                 if (m == null)
                 {
-                    m = Create(site.id, site.name, site.job, new int[7]);
+                    m = Create(site.Person, Data.Sites[site.Person].name, site.job, new int[7]);
                     if (Sheet(m).Weapon?.ammo == true) Give("round", 6);
                 }
                 S.reserve.Remove(m);
                 S.party.Add(m);
             }
+            if (!string.IsNullOrEmpty(c.flag) && Data.Edges.Any(edge=>edge.key==c.flag &&
+                Local.Any(e=>e.cell==edge.b && S.cell==edge.a || e.cell==edge.a && S.cell==edge.b))) return Advance(c.reply);
             return Say(c.reply);
         }
 
@@ -229,14 +242,14 @@ namespace Cyber
             if (member == Lead) return false;
             S.party.Remove(member);
             S.reserve.Add(member);
-            return Say(member.name + " returned to " + Data.Areas[Data.Sites[member.id].area].name + ".");
+            return Say(member.name + " returned to " + Data.Areas[member.id=="Sol" ? "city" : Data.Sites[member.id].area].name + ".");
         }
 
         void Give(string id, int count = 1) => S.bag.AddRange(Enumerable.Repeat(id, count));
 
         bool Trade(string op, string id)
         {
-            if (Here?.kind != "shop" || !Data.Items.TryGetValue(id, out var p)) return false;
+            if (Here?.kind != "shop" || !Data.Items.TryGetValue(id, out var p) || p.kind=="Service") return false;
             if (op == "buy")
             {
                 if (!Here.stock.Contains(id) || S.credits < p.cost || Weight + p.weight > Capacity) return false;

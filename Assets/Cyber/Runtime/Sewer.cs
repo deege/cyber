@@ -110,7 +110,7 @@ namespace Cyber
             var edge=p+n*1.13f;
             kit.Panel(root,edge+up*.019f,new(2.38f,.04f,.13f),"#EBAD3D",.23f,yaw);
             // Leave access only on the edge occupied by a ladder, bin or the holding cage.
-            var site=game.Data.Sites.Values.FirstOrDefault(s=>s.area==area && s.cell==cell);
+            var site=game.Data.At(area,cell);
             bool access=site!=null && site.kind!="hazard" &&
                 dir==System.Array.FindIndex(Catalog.Steps,d=>!game.Open(cell,cell+d));
             if (!access)

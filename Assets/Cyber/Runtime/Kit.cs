@@ -8,7 +8,7 @@ namespace Cyber
     internal enum AirEffect { Contact, Exhaust, Leak, Halo }
 
     /// <summary>Place licensed modules by their visible bounds, independent of vendor pivots.</summary>
-    internal sealed class Kit
+    internal sealed partial class Kit
     {
         internal static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
         internal static Font Face => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -23,6 +23,8 @@ namespace Cyber
         readonly Dictionary<string, string> heads = new()
         {
             ["Fighter"] = "Mercenary_Male", ["Medic"] = "Cyborg_Female", ["Tech"] = "Street_Male",
+            ["Ivy"] = "Mercenary_Female", ["Hex"] = "Cyborg_Male", ["Sol"] = "Rich_Male",
+            ["Rue"] = "Racer_Female", ["Ada"] = "Rich_Female", ["Surgeon"] = "Robot_Mercenary",
             ["Guard"] = "Male_Soldier", ["Racer"] = "Racer_Female", ["Porter"] = "Robot_Damaged",
             ["Caster"] = "Female_Soldier", ["Wretch"] = "ZombieBoss_Wretch", ["Brute"] = "ZombieBoss_Brute"
         };
@@ -44,10 +46,10 @@ namespace Cyber
                 material.SetColor("_Tint", ColorOf("#64717c"));
                 grate[i++] = material;
             }
-            foreach (var job in new[] { "Fighter","Medic","Tech","Caster" }) Portrait(job);
+            foreach (var job in new[] { "Fighter","Medic","Tech","Caster","Ivy","Hex","Sol","Rue","Ada" }) Portrait(job);
         }
 
-        /// <summary>Retain small stills after URP finishes rendering the four ID cameras.</summary>
+        /// <summary>Retain small stills after URP finishes rendering the ID cameras.</summary>
         internal System.Collections.IEnumerator FinishPortraits()
         {
             yield return null;
@@ -109,8 +111,9 @@ namespace Cyber
         internal Transform Prop(Transform parent, string id, Vector3 pos, Vector3 size, float yaw = 0)
         {
             bool sewer = id.StartsWith("Sewer/");
-            string file = sewer ? id : "SM_" + (id.EndsWith("03") || id.EndsWith("04") || id.EndsWith("02") ? id : id + "_01");
+            string file = sewer ? id : "SM_" + (id.Length>=3 && id[^3]=='_' && char.IsDigit(id[^2]) && char.IsDigit(id[^1]) ? id : id + "_01");
             var asset = Resources.Load<GameObject>("LocalArt/" + file);
+            if (!asset) throw new System.InvalidOperationException("Missing local art: "+file);
             var t = Instantiate(asset, parent).transform;
             t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var renderers = t.GetComponentsInChildren<Renderer>();
@@ -141,6 +144,7 @@ namespace Cyber
         internal Transform Person(Transform parent, string role, Vector3 pos, float yaw, float height)
         {
             var asset = Resources.Load<GameObject>("LocalArt/SM_Chr_" + heads[role] + "_01");
+            if (!asset) throw new System.InvalidOperationException("Missing portrait: "+role);
             var t = Instantiate(asset, parent).transform;
             t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             foreach (var animator in t.GetComponentsInChildren<Animator>()) animator.enabled = false;
@@ -159,6 +163,15 @@ namespace Cyber
             t.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
             if (parent) Air(t,pos+Vector3.up*.032f,new Vector2(height*.79f,height*.51f),"#020311ED",AirEffect.Contact);
             return t;
+        }
+
+        internal string Role(Member member) => Portraits.ContainsKey(member.id) ? member.id : member.job;
+
+        /// <summary>Dress the clinical robot and equipment scan with licensed prop meshes.</summary>
+        internal void Attach(Transform body,string part,Vector3 offset,Vector3 size,float yaw=0)
+        {
+            var item=Prop(null,part,body.position + body.rotation*offset,size,body.eulerAngles.y+yaw);
+            item.SetParent(body,true);
         }
 
         void Portrait(string job)

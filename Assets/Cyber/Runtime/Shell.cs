@@ -64,6 +64,7 @@ namespace Cyber
         void OnDestroy()
         {
             world?.Release();
+            kit?.ReleaseScan();
             controls?.Dispose();
         }
 
@@ -95,6 +96,7 @@ namespace Cyber
         internal void Back()
         {
             if (screen == "Menu") return;
+            if (screen == "Contact") { Open("Formation"); return; }
             if (screen == "HUD") Open("Pause");
             else if (screen == "Settings" || screen == "Create" || game.Over) Open("Menu");
             else Open("HUD");
@@ -103,10 +105,14 @@ namespace Cyber
         void Draw(bool reset = false)
         {
             ui.Begin(reset);
-            if (screen == "Menu" || screen == "Pause" || screen == "Settings" || game.Over) Menu();
+            kit.HideScan();
+            if (screen == "Menu" || screen == "Pause" || screen == "Settings" || screen=="Result") Menu();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") Hud();
             else if (screen == "Talk") Conversation();
+            else if (screen == "Guide") Guide();
+            else if (screen == "Coverage") Coverage();
+            else if (screen == "Contact") Contact(Person);
             else if (screen == "Sheet") Sheet();
             else if (screen == "Formation") Formation();
             else if (screen == "Inventory" || screen == "Shop") Inventory();
@@ -132,13 +138,14 @@ namespace Cyber
             }
             world.Sync(game);
             if (game.Over) { Open("Result"); return; }
-            if (S.area != area)
+            if (S.area != area || command=="continue")
             {
                 Open("HUD");
                 Save("auto");
                 return;
             }
-            if (screen == "Talk" && command.StartsWith("choose"))
+            if (screen=="Talk" && game.Fighting) { Open("HUD"); return; }
+            if (screen=="Talk" || screen=="Contact" || screen=="Coverage")
             {
                 note = game.Message;
                 Draw();
@@ -174,16 +181,18 @@ namespace Cyber
         void Menu()
         {
             bool main = screen == "Menu", settings = screen == "Settings", result = screen == "Result";
-            string title = main ? "LIFE™" : settings ? "Settings" : !result ? "Paused" : S.success ? "Success" : "Failure";
+            bool done = game.Has("broadcast");
+            string title = main ? "LIFE™" : settings ? "Settings" : !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
             string text = main ? "Your right to exist renews automatically." : settings ? "Set your portal accent and sound." :
                 !result ? "Your debt continues to accrue." : S.success ?
-                "Sol is safe. The Walkouts live. Your cancellation remains pending." : S.failure;
+                done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
+                "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : S.failure;
             ui.Box(0,0,W,720,"#07101A74");
             ui.Box(48,44,550,627,"#081420F7");
             ui.Box(48,44,10,627,ui.Accent);
             ui.Barcode(476,72);
             ui.Box(90,210,466,2,"#315369");
-            ui.Text(88,68,470,36,"V E S T I G E    /    C I V I C     01",21,Mint,true);
+            ui.Text(88,68,470,36,"V E S T I G E    /    DEMO    0.7",21,Mint,true);
             ui.Text(84,101,480,110,title,94,ui.Accent,true);
             ui.Text(90,218,463,78,text,25);
             int y = 313;
@@ -210,6 +219,8 @@ namespace Cyber
                 Option("Main menu",Back);
                 return;
             }
+            if (result && S.success && !done) Option("Follow Sol to Hollow Mile",()=>Play("continue"));
+            if (result && done) ui.Text(92,409,446,100,$"{S.turns} turns    /    {S.won} wins    /    {S.credits} cr",24,Mint,true);
             if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
             else if (!result)
             {

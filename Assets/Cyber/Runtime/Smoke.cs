@@ -30,6 +30,7 @@ namespace Cyber
         IEnumerator WorldView(string label, float yaw, float pitch)
         {
             if (!captured.Add(label)) yield break;
+            while (world.Moving) yield return null;
             var canvas = GameObject.Find("Vestige").GetComponent<Canvas>();
             canvas.enabled = false;
             float until = Time.realtimeSinceStartup + .6f;
@@ -51,6 +52,7 @@ namespace Cyber
             folder=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
             bool resume=Environment.GetEnvironmentVariable("CYBER_RESUME")=="1";
             Directory.CreateDirectory(folder);
+            controls.Isolate();
             AudioListener.volume=0;
             Application.runInBackground=true;
             yield return new WaitForSecondsRealtime(1);
@@ -77,6 +79,7 @@ namespace Cyber
                 yield return Capture("settings");
                 Back();
                 var keyboard=InputSystem.AddDevice<Keyboard>();
+                controls.Isolate(keyboard);
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Enter));
                 yield return null;
                 InputSystem.QueueStateEvent(keyboard,new KeyboardState());
@@ -84,18 +87,23 @@ namespace Cyber
                 if (screen!="Create") throw new Exception("Keyboard submit failed");
                 yield return Capture("creation");
                 var controller=InputSystem.AddDevice<Gamepad>();
+                controls.Isolate(controller);
                 InputSystem.QueueStateEvent(controller,new GamepadState().WithButton(GamepadButton.DpadRight));
                 yield return null;
                 InputSystem.QueueStateEvent(controller,new GamepadState());
                 yield return null;
                 if (ui.Focused=="Fighter") throw new Exception("Focus failed");
                 Debug.Log("Gamepad focus / "+ui.Focused);
+                controls.Isolate();
                 InputSystem.RemoveDevice(controller);
                 InputSystem.RemoveDevice(keyboard);
                 game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
                 world.Sync(game);
                 Open("HUD");
                 yield return Capture("city");
+                Open("Guide");
+                yield return Capture("guide");
+                Back();
                 yield return WorldView("skyline", 0, 27);
                 yield return WorldView("promenade", -26, 6);
                 yield return WorldView("crossing", 0, 0);
@@ -132,6 +140,42 @@ namespace Cyber
                 if (screen=="Talk") Open("HUD");
                 yield return null;
                 if (game.Fighting && !resume) yield return Capture("combat");
+                if (S.area=="vault" && S.cell==41 && !game.Fighting)
+                    yield return WorldView("specimens",90,0);
+                if (game.Foes.Any(e=>e.id=="batch7"))
+                {
+                    yield return Capture("surgeon");
+                    if (game.Foes.Count==1 && S.cell==37) yield return WorldView("OR-9",0,0);
+                }
+                if (S.success && !game.Has("second")) yield return Capture("rescue-success");
+                if (S.area=="vault" && S.cell==63 && screen=="HUD" && !game.Has("proof"))
+                {
+                    Open("Talk");
+                    yield return Capture("registry");
+                    Back();
+                }
+                if (S.area=="mile" && S.cell==45)
+                {
+                    Open("Talk");
+                    yield return Capture("breaker");
+                    Back();
+                }
+                if (S.area=="mile" && S.cell==42) yield return WorldView("liquidation",90,5);
+                if (S.area=="vault" && game.Foes.Any(e=>e.id=="owner"))
+                {
+                    yield return WorldView(game.Foes.Count>1?"originals":"trustee-unit",90,0);
+                    yield return Capture("trustee");
+                }
+                if (cmd=="continue")
+                {
+                    Open("Coverage");
+                    yield return Capture("coverage");
+                    Open("Sheet");
+                    page=3;
+                    Draw();
+                    yield return Capture("branches");
+                    Open("HUD");
+                }
                 if (S.area=="1A" && S.cell==42 && !game.Fighting) yield return Capture("hazard");
                 if (game.Strikes.Count>0 && game.Fighting) yield return Capture(resume?"slam":"swipe",.16f);
                 if (cmd=="travel" && !S.success) yield return Capture(S.area=="3"?"3A":S.area);
@@ -176,6 +220,12 @@ namespace Cyber
                     {
                         Open("Formation");
                         yield return Capture("crew");
+                        Contact(S.party[1]);
+                        yield return Capture("favor");
+                        Open("Sheet");
+                        page=1;
+                        Draw();
+                        yield return Capture("gear");
                         Back();
                     }
                     if (game.Here?.kind=="shop" && !captured.Contains("shop"))

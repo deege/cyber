@@ -31,7 +31,7 @@ namespace Cyber
             Do("choose 0");
             Walk("NN");
             Do("choose 0");
-            if (!solo && scope == "campaign")
+            if (!solo && (scope == "campaign" || scope == "demo"))
             {
                 Walk(nano ? "EEEN" : "W");
                 Do("choose 0");
@@ -74,6 +74,40 @@ namespace Cyber
             Do("travel");
             Walk("NNNWWNN");
             Do("travel");
+            if (scope=="demo" && G.S.success) SecondDistrict();
+        }
+
+        void SecondDistrict()
+        {
+            Do("continue");
+            if (!solo)
+            {
+                Do("subscribe where");
+                Do("subscribe recall");
+                if (nano) Do("subscribe rail");
+            }
+            Walk(nano?"SS":"SSWWWWNN");
+            Do("travel");
+            Walk("N");
+            if (!solo && !crew)
+            {
+                if (!nano) Walk("W");
+                Do("choose 0");
+                if (nano) Do("row Ada");
+                else Walk("E");
+            }
+            Walk(nano?"NN":"NNEEE");
+            Do("choose 0");
+            Walk("WWWNN");
+            Do("travel");
+            Walk("NNW");
+            Do("choose 0");
+            while (G.Fighting && !G.Over) Fight();
+            Walk("NNEEN");
+            Do("choose 0");
+            Walk("SEESSSS");
+            Do("travel");
+            Do("choose 0");
         }
 
         void Walk(string route)
@@ -85,13 +119,19 @@ namespace Cyber
                 Do("move " + dir);
                 int stop = G.S.cell;
                 while (G.Fighting && !G.Over) Fight();
-                if (!G.Over && G.S.cell != stop) Do("move " + Array.FindIndex(new[]{0,1,2,3}, d => G.Next(d) == stop));
+                while (!G.Over && G.S.cell!=stop)
+                {
+                    int back=Array.FindIndex(new[]{0,1,2,3},d=>G.Open(G.S.cell,G.Next(d)) &&
+                        Game.Distance(G.Next(d),stop)<Game.Distance(G.S.cell,stop));
+                    Do("move "+back);
+                    while (G.Fighting && !G.Over) Fight();
+                }
                 if (G.Over) return;
-                if (G.Here?.kind == "cache")
+                if (G.Here?.kind == "cache" && G.S.area!="city" || G.Here?.id=="vaultAid")
                 {
                     Do("choose 0");
                     if (nano || solo) Do("choose 1");
-                    if (G.Best("Perception") >= 3)
+                    if (G.Best("Perception") >= 3 && G.Here.kind=="cache")
                     {
                         Do("choose 2");
                         if (!G.Lead.gear.Contains("optic")) Do("equip lead optic");
@@ -100,7 +140,12 @@ namespace Cyber
                 foreach (var m in G.S.party)
                 {
                     if (m.points > 0) Do($"raise {m.id} " + (nano ? "Tech" : "Strength"));
-                    if (m.skills > 0)
+                    if (m.skills>0 && G.Has("second"))
+                    {
+                        var branch=G.Data.Effects.Values.FirstOrDefault(x=>!string.IsNullOrEmpty(x.parent) && G.CanTrain(m,x.id));
+                        if (branch!=null) Do($"train {m.id} {branch.id}");
+                    }
+                    if (m.skills > 0 && Stats.Training.Any(x=>!m.learned.Contains(x)))
                         Do($"train {m.id} " + (nano ? new[]{"Circuit","Optics","Triage","Brawl"} : Stats.Training)
                             .First(x => !m.learned.Contains(x)));
                 }
@@ -112,12 +157,15 @@ namespace Cyber
         void Fight()
         {
             var a = G.Actor;
-            var e = G.Foes.OrderBy(x => Game.Distance(G.S.cell, x.cell)).First();
+            var e = G.Foes.Where(x=>G.Sight(G.S.cell,x.cell)).OrderBy(x => Game.Distance(G.S.cell, x.cell)).First();
             if (lose) Do("defend");
             else if (G.Lead.hp < 13 && G.S.bag.Contains("patch")) Do("use lead patch");
             else if (a.job == "Medic" && a.nano >= 2 && G.Lead.hp < 24) Do("medic lead");
+            else if (a.job=="Tech" && a.nano>=2 && G.CanOverride(e) && (G.WindingUp(e) || G.Type(e).resist>0))
+                Do("ability "+e.id);
+            else if (G.WindingUp(e) && !G.CanAttack(e) && G.Vent!=null) Do("vent");
             else if (a.programs.Contains("spark") && a.nano >= 3) Do("cast spark " + e.id);
-            else if (a.nano >= 2 && a.job != "Medic" && (a.job != "Fighter" || G.CanAttack(e)))
+            else if (a.nano >= 2 && a.job != "Medic" && (a.job != "Tech" || G.CanOverride(e)) && (a.job != "Fighter" || G.CanAttack(e)))
                 Do("ability " + e.id);
             else if (G.CanAttack(e)) Do("attack " + e.id);
             else if (G.Protected(a)) Do("row " + a.id);
@@ -128,7 +176,7 @@ namespace Cyber
 
         void Do(string action)
         {
-            if (G.Over) return;
+            if (G.Over && action!="continue") return;
             if (Commands.Count >= 500 || !G.Act(action))
                 throw new InvalidOperationException($"{G.S.area}/{G.S.cell}: {action} after {Last} / {G.Message}");
             Commands.Add(action);

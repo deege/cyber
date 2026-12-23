@@ -13,7 +13,7 @@ namespace Cyber
 
         static void CheckRoute(Catalog data)
         {
-            var links = data.Sites.Values.Where(x => !string.IsNullOrEmpty(x.to)).ToArray();
+            var links = data.Sites.Values.Where(x => x.kind=="ladder" && x.area!="vault" && x.area!="mile").ToArray();
             Check(links.Length == 6,"one-way connections");
             var expected = new[] { "city", "1A", "2A", "3", "2B", "1B", "city" };
             for (int i = 1; i < expected.Length; i++)
@@ -89,6 +89,8 @@ namespace Cyber
             Reject(p => p.jobs[0].kit[0] = "unlisted");
             Reject(p => p.areas.Single(x=>x.id=="3").rows[4] = "#...#...#");
             Reject(p => p.sites.Single(x=>x.id=="wash").trap=0);
+            Reject(p => p.sites.Single(x=>x.id=="Ada").destination="bad");
+            Reject(p => p.areas.Single(x=>x.id=="vault").rows[6]="#######");
         }
 
         internal static void Run(Catalog data, JsonSerializerOptions json)
@@ -143,6 +145,7 @@ namespace Cyber
             b.Run();
             Check(a.G.Events.SequenceEqual(b.G.Events) && a.Commands.SequenceEqual(b.Commands),"reproducible");
             Check(g.Act("choose 0"),"gate remains usable");
+            DemoChecks.Run(data,json);
             CheckRoute(data);
             CheckDefeat(data);
             CheckSewer(data,json);

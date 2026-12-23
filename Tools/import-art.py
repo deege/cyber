@@ -56,13 +56,15 @@ for variant, suffix in (("Masculine", "Masc"), ("Feminine", "Femn")):
     copy(clips / f"Locomotion/Walk/A_Walk_F_{suffix}.fbx")
     copy(clips / f"Idle/A_Idle_Standing_{suffix}.fbx")
 for name in ("Mercenary_Male", "Cyborg_Female", "Street_Male", "Female_Soldier",
-             "Male_Soldier", "Racer_Female", "Robot_Damaged"):
+             "Male_Soldier", "Racer_Female", "Robot_Damaged", "Robot_Mercenary",
+             "Rich_Female", "Cyborg_Male", "Mercenary_Female", "Rich_Male"):
     copy(city / f"Prefabs/Characters/SM_Chr_{name}_01.prefab")
 for name in ("Brute", "Wretch"):
     copy(boss / f"Prefabs/SM_Chr_ZombieBoss_{name}_01.prefab")
 for part in ("Bld_Wall_Shop_01 Bld_Wall_Shop_03 Bld_Wall_Window_Old_01 Bld_Background_Building_02 "
              "Bld_Floor_Grating_01 Bld_Pipe_Large_Group_01 Bld_Pipe_Large_Hatch_01 "
-             "Prop_Robot_Posed_Pile_01 "
+             "Prop_Robot_Posed_Pile_01 Prop_Barricade_Military_01 Env_Junk_Pile_05 "
+             "Wep_Pistol_01 Wep_Rifle_01 Wep_Shock_Stick_01 Prop_Shield_01 Chr_Attach_Backpack_01 Chr_Attach_Headset_01 "
              "Bld_Door_Double_01 Prop_Street_Light_04 Prop_Vending_Machine_01 "
              "Prop_Street_Console_01 Prop_Crate_01 Env_Junk_Pile_03 Prop_Trash_Bin_01 "
              "Prop_Hospital_Bed_01 Prop_Propane_Tank_01 Prop_Canopy_04 Prop_Greeble_Wall_02 Bld_Metal_Pipe_Frame_01").split():
@@ -95,6 +97,7 @@ copy(horror / "Materials/Alts/PolygonSciFiHorror_01_A.mat")
 for part in ("Bld_Pillar_01 Bld_Railing_01 Bld_Wall_Reactor_01 Prop_Extractor_Fan_01 "
              "Prop_Pipe_Large_Bundle_01 Prop_Pipe_Damaged_01 Prop_Cryopod_Broken_01 "
              "Prop_Generator_01 Prop_Barrel_01 Prop_Console_02 Prop_Cable_Pile_07 "
+             "Wep_Surgical_Tool_01 Prop_Sign_Medical_01 Prop_Specimen_Tank_01 "
              "Prop_Cage_01 Prop_Body_Bag_01 Prop_Specimen_Chamber_01 Prop_Alien_Specimen_01").split():
     copy(horror / f"Models/SM_{part}.fbx", "Sewer")
 print("Local assets:", len(seen))

@@ -15,7 +15,9 @@ namespace Cyber
         readonly Dictionary<string, MutantMotion> mutants = new();
         Transform root;
         string area, accent;
-        bool city, gate;
+        bool city, gate, archive;
+        bool Ruins => area=="mile";
+        bool Vault => area=="vault";
         Vector3 destination;
         Quaternion facing;
         float Span => city ? 5f : 3.6f;
@@ -42,7 +44,7 @@ namespace Cyber
         internal void Sync(Game game)
         {
             var s = game.S;
-            bool rebuild = s.area != area || gate != game.Has("open");
+            bool rebuild = s.area != area || gate != game.Has("open") || archive != game.Has("unseal");
             if (rebuild) Build(game);
             destination = Cell(s.cell) + up * 1.56f;
             facing = Quaternion.Euler(0, s.facing * 90, 0);
@@ -53,13 +55,18 @@ namespace Cyber
                 if (!actors.TryGetValue(e.id, out var actor))
                 {
                     actors[e.id] = actor = kit.Person(root, game.Type(e).model, Cell(e.cell), 180, 2.14f);
+                    if (game.Type(e).model=="Surgeon")
+                    {
+                        kit.Attach(actor,"Sewer/SM_Wep_Surgical_Tool_01",new(.64f,1.34f,.38f),new(.32f,1.1f,.36f));
+                        kit.Attach(actor,"Sewer/SM_Prop_Sign_Medical_01",new(0,1.42f,.42f),new(.55f,.55f,.14f));
+                    }
                     mutants.Add(e.id,actor.gameObject.AddComponent<MutantMotion>());
                     Soundscape.Source(actor,"Breath",.42f,10).pitch = e.cell%2==0 ? .85f : 1;
                 }
                 mutants[e.id].Sync(Cell(e.cell),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild);
             }
             foreach (var site in game.Data.Sites.Values.Where(x => x.area == area && !string.IsNullOrEmpty(x.model)))
-                actors[site.id].gameObject.SetActive(!s.party.Any(m => m.id == site.id));
+                if (actors.TryGetValue(site.id,out var npc)) npc.gameObject.SetActive(game.Has(site.requires) && !s.party.Any(m => m.id == site.Person));
         }
 
         internal void Tick()
@@ -81,14 +88,16 @@ namespace Cyber
             fans.Clear();
             area = g.S.area;
             gate = g.Has("open");
+            archive = g.Has("unseal");
             root = new GameObject(area).transform;
             var map = g.Data.Areas[area];
             accent = map.color;
-            city = area == "city";
+            city = area == "city" || Ruins;
             Soundscape.Source(root,city ? "Traffic" : "Pumps",.26f);
             if (city) PrepareStreet();
+            else if (Vault) PrepareVault();
             else PrepareSewer(map);
-            var sky = ColorOf(city ? "#383B82" : FogColor);
+            var sky = ColorOf(Ruins?"#A4604A":Vault?"#102944":city ? "#383B82" : FogColor);
             camera.backgroundColor = sky;
             sky = sky.linear;
             sky.a = city ? .024f : .045f;
@@ -98,6 +107,7 @@ namespace Cyber
             foreach (int cell in Enumerable.Range(0, map.rows.Length * 10).Where(map.Walk))
             {
                 if (city) Pavement(Cell(cell));
+                else if (Vault) ArchiveTile(cell);
                 else Catwalk(map,cell);
                 for (int dir = 0; dir < 4; dir++)
                 {
@@ -110,11 +120,15 @@ namespace Cyber
                         if (cell < neighbor && !city)
                             kit.Prop(root, "Bld_Door_Double", p + n * (Span/2) + up * 1.8f, new(Span,3.6f,.32f), dir * 90);
                     }
+                    else if (Ruins) Foreclosure(cell,dir,p,n);
+                    else if (Vault) ArchiveWall(cell,dir,p,n);
                     else if (city) Frontage(cell, dir, p, n);
                     else GuardRail(g,cell,dir,p,n);
                 }
             }
-            if (city) { Skyline(); StreetLife(); }
+            if (Ruins) Auction();
+            else if (Vault) ArchiveDetails();
+            else if (city) { Skyline(); StreetLife(); }
             else SewerDetails();
             foreach (var site in g.Data.Sites.Values.Where(s => s.area == area)) Landmark(site, g);
             lighting.Finish();
@@ -123,11 +137,13 @@ namespace Cyber
         void Landmark(Site s, Game g)
         {
             var p = Cell(s.cell);
+            if (s.id=="SolCity" && !g.Has("rescued")) return;
             if (s.kind == "hazard") { Warning(s,p); return; }
             int dir = Enumerable.Range(0,4).FirstOrDefault(d => !g.Open(s.cell, s.cell + Catalog.Steps[d]));
             var n = Quaternion.Euler(0, 90 * dir, 0) * forward;
             var edge = p + n * (city ? 1.62f : 1.17f);
             if (s.id == "Sol") edge = p + n*1.58f;
+            if (s.id=="relay") { dir=1; n=right; edge=p+n*1.56f; }
             if (!city && s.kind=="cache") edge=p+n*1.27f;
             if (s.id=="lock" && gate) { dir=1; n=right; edge=p+n*1.16f; }
             if (s.id == "bill") { dir=1; n=right; edge=p+right*1.95f; }
@@ -143,6 +159,8 @@ namespace Cyber
                     lighting.Lamp(edge - n*.74f, 3.48f, "#73ffec", .85f);
                 }
             }
+            else if (s.kind=="rail" || s.kind=="gate")
+                kit.Prop(root,"Prop_Vending_Machine",edge+up*1.15f,new(1.12f,2.3f,.76f),dir*90+180);
             else if (!string.IsNullOrEmpty(s.to))
             {
                 kit.Prop(root, "Bld_Metal_Pipe_Frame", edge + up * 1.73f, new(2.16f,3.48f,.26f), dir * 90);
@@ -161,7 +179,7 @@ namespace Cyber
                 kit.Panel(root, p + right * sign * .81f + up * .015f, new(.04f,.02f,1.64f), hue, 1);
                 kit.Panel(root, p + forward * sign * .81f + up * .015f, new(1.64f,.02f,.04f), hue, 1);
             }
-            if (s.kind == "shop" || s.id == "bill") return;
+            if (s.kind == "shop" && !Ruins || s.id == "bill") return;
             if (s.kind=="cache" && !city)
             {
                 var plate = edge+up*.71f-n*.47f;

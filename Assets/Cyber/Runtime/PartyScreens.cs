@@ -26,28 +26,30 @@ namespace Cyber
             {
                 int y=177+i++*114;
                 ui.Box(28,y,W-56,104);
-                ui.Portrait(37,y+8,88,kit.Portraits[m.job]);
-                ui.Text(142,y+7,251,45,m.name+"   /   "+m.job,25,White,true);
-                ui.Text(142,y+53,251,41,m.hp<=0 ? "DOWN" : !m.rear ? "FRONT" : game.Protected(m) ? "REAR   /   covered" : "REAR   /   exposed",21,Mint);
+                ui.Portrait(37,y+8,88,kit.Portraits[kit.Role(m)]);
+                ui.Text(138,y+7,W-762,45,m.name+"   /   "+m.job,25,White,true);
+                ui.Text(138,y+53,W-762,41,m.hp<=0 ? "DOWN" : !m.rear ? "FRONT" : game.Protected(m) ? "REAR   /   covered" : "REAR   /   exposed",21,Mint);
                 bool valid=m.hp>0 && (!game.Fighting || game.Actor==m);
-                ui.Button(W-521,y+17,221,70,m.rear?"Move forward":"Move back",valid?()=>Play("row "+m.id):null);
-                ui.Button(W-288,y+17,239,70,m==game.Lead?"Protagonist":"Dismiss",game.Fighting || m==game.Lead ? null : ()=>Play("dismiss "+m.id));
+                if (m!=game.Lead) ui.Button(W-619,y+17,174,70,game.AtErrand(m)?"Favor ready":"Talk",()=>Contact(m));
+                ui.Button(W-437,y+17,192,70,m.rear?"Move forward":"Move back",valid?()=>Play("row "+m.id):null);
+                ui.Button(W-235,y+17,192,70,m==game.Lead?"Protagonist":"Dismiss",game.Fighting || m==game.Lead ? null : ()=>Play("dismiss "+m.id));
             }
         }
 
         void Sheet()
         {
             var m=Person;
-            var stats=game.Sheet(m);
+            var stats=new Stats(data,m,true);
             Frame($"Personnel    /    LV {m.level}     {m.xp} XP     {m.points} AP     {m.skills} SP");
             Members();
             int i=0;
-            foreach (string tab in new[]{"Attributes","Equipment","Training"})
+            foreach (string tab in new[]{"Attributes","Equipment","Training","Branches"})
             {
                 int n=i++;
-                float w=(W-48)/3;
+                float w=(W-48)/4;
                 ui.Button(24+n*w,177,w-6,59,tab,()=> { page=n; Draw(); },page==n);
             }
+            if (page==3) { Branches(m); return; }
             if (page==1) { Gear(m); return; }
             if (page==2) { Training(m,stats); return; }
             float split=M-70;
@@ -79,11 +81,13 @@ namespace Cyber
             {
                 var p = m.gear.Select(id=>data.Items[id]).FirstOrDefault(p=>p.slot==slot || slot=="Off" && p.twoHands);
                 int y=251+i%6*65;
-                float w=M-24,x=24+w*(i/6);
+                float w=(W-325)*.5f,x=300+w*(i/6);
                 ui.Button(x,y,w-8,59,slot+"    /    "+(p?.name ?? "Empty"),
                     game.Fighting || p==null?null:()=>Play("remove "+m.id+" "+p.id));
                 i++;
             }
+            ui.Portrait(24,282,264,kit.Loadout(m));
+            ui.Text(24,557,264,54,m.name + "   /   " + m.job,22,Mint,true,true);
             ui.Text(32,652,W-60,45,"Select a slot to remove gear. Install replacements in Inventory.",22,Muted);
         }
 
@@ -109,6 +113,11 @@ namespace Cyber
             var site=game.Here;
             Frame((shop?site.name:"Shared inventory")+$"     /     {S.credits} cr      {game.Weight} / {game.Capacity} kg");
             Members();
+            if (shop && site.id=="care")
+            {
+                bool can=Person.hp>0 && Person.hp<game.Sheet(Person)["Health"] && S.credits>=game.Deductible;
+                ui.Button(M,575,M-28,61,"Clinic / "+Person.name+" · "+game.Deductible+" cr",can?()=>Play("clinic "+Person.id):null);
+            }
             var filters=shop?new[]{"All","Sell"}:new[]{"All","Gear","Implant","Supply","Program"};
             int i=0;
             foreach (string f in filters)
@@ -180,14 +189,15 @@ namespace Cyber
             else if (p.id=="patch" && (m.hp<=0 || m.hp>=game.Sheet(m)["Health"]) ||
                 p.id=="shock" && m.hp>0 || p.id=="cell" && (m.hp<=0 || m.nano>=game.Sheet(m)["Energy"]))
             { valid=false; label="No effect on "+m.name; }
-            ui.Box(M,257,M-28,378);
+            bool clinic=shop && game.Here.id=="care";
+            ui.Box(M,257,M-28,clinic?312:378);
             ui.Text(M+18,270,M-72,43,type.ToUpperInvariant()+"    /    "+p.weight+" kg",20,Mint,true);
             ui.Text(M+18,315,M-72,56,Description(p),25,White,true);
             ui.Text(M+18,372,M-72,61,p.note,22,Muted);
             string compare=gear ? "On "+m.name+"   /   "+string.Join(", ",game.Replaced(m,p).Select(id=>Description(data.Items[id])).DefaultIfEmpty("Empty")) :
                 shop?game.Here.text:$"{m.name}    {m.hp} HP   /   {m.nano} NE";
-            ui.Text(M+18,447,M-72,80,compare,21);
-            ui.Button(M+15,546,M-58,72,label,valid?()=>Play(command):null,true);
+            ui.Text(M+18,434,M-72,clinic?60:80,compare,21);
+            ui.Button(M+15,clinic?498:546,M-58,clinic?62:72,label,valid?()=>Play(command):null,true);
         }
     }
 }

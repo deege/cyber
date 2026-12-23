@@ -46,13 +46,14 @@ namespace Cyber
         internal static readonly string[] Names = { "Strength", "Reflexes", "Vitality", "Tech", "Focus", "Perception", "Presence" };
         internal static readonly string[] Slots = { "Head", "Body", "Hands", "Legs", "Feet", "Main", "Off", "Neural", "Ocular", "Dermal", "Internal" };
         internal static readonly string[] Training = { "Brawl", "Optics", "Circuit", "Triage" };
-        internal readonly Dictionary<string, int> Values = new();
+        internal readonly Dictionary<string, int> Values = new(23);
         internal int this[string key] => Values.TryGetValue(key, out var v) ? v : 0;
         internal readonly Product Weapon;
-        internal readonly List<string> Sources = new();
+        internal readonly List<string> Sources;
 
-        internal Stats(Catalog data, Member m)
+        internal Stats(Catalog data, Member m, bool inspect=false)
         {
+            if (inspect) Sources=new List<string>();
             for (int i = 0; i < Names.Length; i++) Values.Add(Names[i], m.stats[i]);
             foreach (var id in m.gear)
             {
@@ -84,7 +85,7 @@ namespace Cyber
         void Add(Effect e, string source)
         {
             Increase(e.stat, e.amount);
-            Sources.Add($"{source}  {e.amount:+#;-#} {e.stat}");
+            Sources?.Add($"{source}  {e.amount:+#;-#} {e.stat}");
         }
 
         void Increase(string key, int amount) => Values[key] = this[key] + amount;

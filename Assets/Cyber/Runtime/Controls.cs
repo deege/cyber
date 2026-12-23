@@ -36,6 +36,16 @@ namespace Cyber
             return a;
         }
 
+#if CYBER_SMOKE
+        /// <summary>Only injected test devices should submit during an unattended local replay.</summary>
+        internal void Isolate(params InputDevice[] devices)
+        {
+            InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            actions.devices=devices;
+            keys.devices=devices;
+        }
+#endif
+
         internal void Poll(Shell shell, Portal ui, District world, bool hud)
         {
             Vector2 pos = actions["UI/Point"].ReadValue<Vector2>();
