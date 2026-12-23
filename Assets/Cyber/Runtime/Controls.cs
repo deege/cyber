@@ -11,7 +11,7 @@ namespace Cyber
         readonly InputActionMap keys = new("Cyber");
         readonly InputAction left, right, pause, press, accept, bag, sheet, rows, pad, cycle, toggle, enemy;
         readonly InputAction[] combat = new InputAction[6];
-        readonly InputAction flick;
+        readonly InputAction flick, screenshot;
         Vector2 last, pressOrigin, flickDirection;
         Mutant pressedEnemy;
         bool looking, moved, navigated, swiping;
@@ -30,6 +30,7 @@ namespace Cyber
             cycle = Bind("Cycle","tab","rightTrigger");
             toggle = Bind("HUD","h","leftStickPress");
             enemy = Bind("Target","t","leftTrigger");
+            screenshot=keys.AddAction("Capture",InputActionType.Button,"<Keyboard>/p");
             flick=actions["Player/TargetFlick"];
             for (int i=0;i<combat.Length;i++)
                 combat[i]=keys.AddAction("Combat"+i,InputActionType.Button,"<Keyboard>/"+(i+1));
@@ -75,6 +76,11 @@ namespace Cyber
 
         internal void Poll(Shell shell, Portal ui, District world, bool hud)
         {
+            if (screenshot.WasPressedThisFrame() || !hud && bag.WasPressedThisFrame() && bag.activeControl?.device is Gamepad)
+            {
+                shell.Screenshot();
+                return;
+            }
             bool targeting=hud && shell.CanSwitchTarget;
             if (!targeting)
             {

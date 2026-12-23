@@ -435,6 +435,9 @@ namespace Cyber
             yield return Press("Cancel Life™");
             if (!game.Has("refused")) throw new Exception("Skipped opening blocked progression");
             Debug.Log("Verified unguided opening");
+            if (screen=="Talk") yield return Press("Back");
+            yield return CheckScreenshot();
+            yield return CheckSlots();
             Debug.Log("Verified full input route / "+method);
             Application.Quit();
         }

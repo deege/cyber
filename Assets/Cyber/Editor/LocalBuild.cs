@@ -23,6 +23,20 @@ namespace Cyber
             finally { PlayerSettings.SetApplicationIdentifier(target,original); }
         }
 
+#if UNITY_IOS
+        /// <summary>Only request permission to add a player-initiated capture, never to read the library.</summary>
+        [UnityEditor.Callbacks.PostProcessBuild]
+        static void ConfigureScreenshots(BuildTarget target,string path)
+        {
+            if (target!=BuildTarget.iOS) return;
+            string file=System.IO.Path.Combine(path,"Info.plist");
+            var plist=new UnityEditor.iOS.Xcode.PlistDocument();
+            plist.ReadFromFile(file);
+            plist.root.SetString("NSPhotoLibraryAddUsageDescription","Save screenshots you take in Cyber to Photos.");
+            plist.WriteToFile(file);
+        }
+#endif
+
         static void Build(bool smoke)
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

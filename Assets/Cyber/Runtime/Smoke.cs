@@ -140,6 +140,14 @@ namespace Cyber
             int index=0;
             if (resume)
             {
+                var files=Saves.List(data);
+                if (files[1].state==null || files[2].state==null || !files[3].occupied || files[3].state!=null)
+                    throw new Exception("Legacy or damaged slot handling failed");
+                Open("Menu");
+                BrowseSlots(false);
+                yield return Capture("recovery-slots");
+                if (ui.Labels.Contains("Load 3")) throw new Exception("Damaged save selectable");
+                Debug.Log("Verified original manual filename, second slot and isolated invalid snapshot");
                 Load("manual");
                 if (JsonUtility.ToJson(S)!=File.ReadAllText(Path.Combine(folder,"saved.json")))
                     throw new Exception("Restart mismatch");
@@ -351,7 +359,10 @@ namespace Cyber
                 if (S.area=="3" && S.cell==27) yield return WorldView("rise",-146,7);
                 if (!resume && S.area=="2A" && game.Has("open") && S.cell==54)
                 {
-                    Save("manual");
+                    // Match the original 0.8.12 filename and snapshot key with the test prefix only.
+                    ES3.Save("snapshot",JsonUtility.ToJson(S),"test-0813-manual.es3");
+                    Saves.Write(game,"manual2");
+                    ES3.Save("snapshot","{}","test-0813-manual3.es3");
                     File.WriteAllText(Path.Combine(folder,"saved.json"),JsonUtility.ToJson(S));
                     File.WriteAllText(Path.Combine(folder,"index.txt"),index.ToString());
                     File.AppendAllLines(path,game.Events);

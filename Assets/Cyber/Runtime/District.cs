@@ -62,11 +62,11 @@ namespace Cyber
             Sync(game);
         }
 
-        internal void Sync(Game game)
+        internal void Sync(Game game,bool restore=false)
         {
             var s = game.S;
             int doors=game.Data.Edges.Count(e=>e.area==s.area && game.Has(e.key));
-            bool rebuild = s.area != area || doors!=unlocked;
+            bool rebuild = restore || s.area != area || doors!=unlocked;
             unlocked=doors;
             if (rebuild) Build(game);
             destination = Cell(s.cell) + up * 1.56f;

@@ -62,6 +62,7 @@ namespace Cyber
             game = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
             world.Sync(game);
             nextNotice = Time.unscaledTime + 24;
+            slots=Saves.List(data);
             Draw(true);
 #if CYBER_SMOKE
             if (Environment.GetEnvironmentVariable("CYBER_CAPTURE") != null) StartCoroutine(Smoke());
@@ -82,6 +83,7 @@ namespace Cyber
             world.Tick();
             score.Tick();
             ui.AnimateFaces(Time.unscaledTime);
+            ExpireScreenshot();
             if (screen == "HUD" && S.area == "city" && Time.unscaledTime >= nextNotice)
             {
                 nextNotice = Time.unscaledTime + 24;
@@ -94,7 +96,9 @@ namespace Cyber
         internal void Open(string panel)
         {
             note = "";
+            shotNotice="";
             screen = panel;
+            if (panel is "Menu" or "Pause" or "Result" or "Slots") slots=Saves.List(data);
             if (screen!="HUD") world.Effects.Clear();
             page = 0;
             journalTab=0;
@@ -109,6 +113,7 @@ namespace Cyber
         {
             if (screen == "Menu") return;
             if (screen == "Contact") { Open("Formation"); return; }
+            if (screen == "Slots") { CloseSlots(); return; }
             if (screen == "Settings") Open(settingsParent);
             else if (screen == "HUD") Open("Pause");
             else if (screen == "Create" || game.Over) Open("Menu");
@@ -126,6 +131,7 @@ namespace Cyber
             kit.HideScan();
             if (screen == "Menu" || screen == "Pause" || screen=="Result") Menu();
             else if (screen == "Settings") Settings();
+            else if (screen == "Slots") SlotScreen();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") { Hud(); Orientation(); }
             else if (screen == "Loot") LootScreen();
@@ -152,6 +158,7 @@ namespace Cyber
                 ui.Box(12,646,W-24,66,Ink);
                 ui.Text(28,648,W-56,62,note,23,Mint,true,true);
             }
+            ScreenshotNotice();
             ui.End();
         }
 
@@ -172,7 +179,7 @@ namespace Cyber
             if (S.area != area || command=="continue")
             {
                 Open("HUD");
-                Save("auto");
+                Autosave();
                 return;
             }
             if (screen=="Talk" && game.Fighting) { Open("HUD"); return; }
@@ -189,24 +196,6 @@ namespace Cyber
                 Draw();
             }
             else Open("HUD");
-        }
-
-        void Save(string slot)
-        {
-            try { Saves.Write(game, slot); note = slot == "manual" ? "Saved  /  manual" : ""; }
-            catch (Exception ex) { note = "Save failed."; Debug.LogException(ex); }
-            Draw();
-        }
-
-        void Load(string slot)
-        {
-            try
-            {
-                game = Saves.Read(data, slot);
-                world.Sync(game);
-                Open("HUD");
-            }
-            catch (Exception ex) { note = "Cannot load."; Debug.LogWarning(ex.Message); Draw(); }
         }
 
         void Menu()
@@ -243,12 +232,17 @@ namespace Cyber
                 ui.Button(326,y,230,tight?55:61,"Settings",OpenSettings);
                 y+=tight?60:67;
                 if (Opening) Option(TipsLabel(S.guided),()=>{ S.guided=!S.guided; Draw(); });
-                Option("Save game",game.Fighting ? null : () => Save("manual"));
+                Option("Save game",game.Fighting ? null : ()=>BrowseSlots(true));
+                Option("Screenshot",Screenshot);
             }
             if (!(result && S.success))
             {
-                Option(result ? "Retry area" : "Continue  /  autosave", Saves.Exists("auto") ? () => Load("auto") : null);
-                Option("Load manual", Saves.Exists("manual") ? () => Load("manual") : null);
+                if (main || result)
+                {
+                    var checkpoint=result?slots.FirstOrDefault(s=>s.id==retrySlot && s.state!=null):Latest;
+                    Option(result?"Retry checkpoint":"Continue",checkpoint==null?null:()=>Load(checkpoint.id));
+                }
+                Option("Load game",()=>BrowseSlots(false));
             }
             if (main)
             {
@@ -308,7 +302,7 @@ namespace Cyber
                 S.guided=guideNewGame;
                 world.Sync(game);
                 Open(S.guided?"Talk":"HUD");
-                Save("auto");
+                Autosave();
             } : null,true);
         }
     }
