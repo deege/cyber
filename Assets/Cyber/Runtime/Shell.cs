@@ -22,6 +22,7 @@ namespace Cyber
             "FareWell Rail thanks you for travelling on foot."
         };
         AudioSource chime;
+        Score score;
         int bulletin;
         float nextNotice;
         Portal ui;
@@ -53,6 +54,8 @@ namespace Cyber
             kit = new Kit();
             StartCoroutine(kit.FinishPortraits());
             ui = new Portal { Accent = PlayerPrefs.GetString("accent",Mint) };
+            score=new Score(transform);
+            ui.Clicked=score.Click;
             controls = new Controls();
             world = new District(Camera.main, kit);
             game = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
@@ -76,6 +79,8 @@ namespace Cyber
             if (ui.Resized) Draw(false);
             controls.Poll(this, ui, world, screen == "HUD");
             world.Tick();
+            score.Tick();
+            ui.AnimateFaces(Time.unscaledTime);
             if (screen == "HUD" && S.area == "city" && Time.unscaledTime >= nextNotice)
             {
                 nextNotice = Time.unscaledTime + 24;
@@ -91,6 +96,7 @@ namespace Cyber
             screen = panel;
             if (screen!="HUD") world.Effects.Clear();
             page = 0;
+            journalTab=0;
             tray=false;
             itemId = null;
             filter = "All";
@@ -109,6 +115,7 @@ namespace Cyber
 
         void Draw(bool reset = false)
         {
+            score.Mix(game,screen=="Menu" || screen=="Settings");
             ui.Begin(reset);
             SyncTarget();
             world.SetView(screen=="HUD" && !Compact ? ui.WorldFraction(Dock) : 1);
@@ -116,6 +123,8 @@ namespace Cyber
             if (screen == "Menu" || screen == "Pause" || screen == "Settings" || screen=="Result") Menu();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") Hud();
+            else if (screen == "Loot") LootScreen();
+            else if (screen == "Inspect") Inspect();
             else if (screen == "Talk") Conversation();
             else if (screen == "Guide") Guide();
             else if (screen == "Log") History();
@@ -152,6 +161,7 @@ namespace Cyber
             }
             world.Sync(game);
             world.Feedback(game);
+            score.Respond(game,command);
             if (game.Over) { Open("Result"); return; }
             if (S.area != area || command=="continue")
             {

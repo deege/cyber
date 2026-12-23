@@ -16,7 +16,8 @@ namespace Cyber
         readonly Dictionary<string, MutantMotion> mutants = new();
         Transform root;
         string area, accent;
-        bool city, gate, archive;
+        bool city, gate;
+        int unlocked;
         bool Ruins => area=="mile";
         bool Vault => area=="vault";
         Vector3 destination;
@@ -27,6 +28,7 @@ namespace Cyber
         internal float Metres(int steps) => Mathf.Round(steps*Span*10)/10f;
         internal Vector2 Look;
         internal float TargetYaw;
+        float impactYaw;
         internal bool Moving => Distance(camera.transform.position, destination) > .03f;
         Vector3 Cell(int cell) => new Vector3(cell % 10, 0, cell / 10) * Span;
 
@@ -63,7 +65,9 @@ namespace Cyber
         internal void Sync(Game game)
         {
             var s = game.S;
-            bool rebuild = s.area != area || gate != game.Has("open") || archive != game.Has("unseal");
+            int doors=game.Data.Edges.Count(e=>e.area==s.area && game.Has(e.key));
+            bool rebuild = s.area != area || doors!=unlocked;
+            unlocked=doors;
             if (rebuild) Build(game);
             destination = Cell(s.cell) + up * 1.56f;
             facing = Quaternion.Euler(0, s.facing * 90, 0);
@@ -74,7 +78,17 @@ namespace Cyber
                 if (!actors.TryGetValue(e.id, out var actor))
                 {
                     actors[e.id] = actor = kit.Person(root, game.Type(e).model, Cell(e.cell), 180, 2.14f);
-                    if (game.Type(e).model=="Surgeon")
+                    if (game.Type(e).id=="trustee")
+                    {
+                        kit.Attach(actor,"Prop_Shield",new(-.50f,1.03f,.42f),new(.84f,1.27f,.18f));
+                        var badge=new GameObject("Badge").transform;
+                        badge.SetPositionAndRotation(actor.position+actor.rotation*new Vector3(-.5f,1.03f,.53f),Quaternion.identity);
+                        badge.SetParent(actor,true);
+                        kit.Panel(badge,badge.position,new(.56f,.29f,.024f),"#160A06");
+                        kit.Sign(badge,"Seized",badge.position+back*.017f,0,.48f,Portal.Gold,true,.25f);
+                        kit.Attach(actor,"Wep_Shock_Stick",new(.55f,1.08f,.36f),new(.12f,1.7f,.12f));
+                    }
+                    else if (game.Type(e).model=="Surgeon")
                     {
                         kit.Attach(actor,"Sewer/SM_Wep_Surgical_Tool_01",new(.64f,1.34f,.38f),new(.32f,1.1f,.36f));
                         kit.Attach(actor,"Sewer/SM_Prop_Sign_Medical_01",new(0,1.42f,.42f),new(.55f,.55f,.14f));
@@ -82,10 +96,29 @@ namespace Cyber
                     mutants.Add(e.id,actor.gameObject.AddComponent<MutantMotion>());
                     Soundscape.Source(actor,"Breath",.42f,10).pitch = e.cell%2==0 ? .85f : 1;
                 }
-                mutants[e.id].Sync(CombatPosition(game,e),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild);
+                var hit=game.Impacts.Find(h=>h.enemy==e.id && h.victim==null && h.amount>0);
+                var motion=mutants[e.id];
+                if (e.unclaimed && !motion.Case) RecoveryCase(motion);
+                motion.Sync(CombatPosition(game,e),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild,hit.source);
             }
             foreach (var site in game.Data.Sites.Values.Where(x => x.area == area && !string.IsNullOrEmpty(x.model)))
                 if (actors.TryGetValue(site.id,out var npc)) npc.gameObject.SetActive(game.Has(site.requires) && !s.party.Any(m => m.id == site.Person));
+        }
+
+        void RecoveryCase(MutantMotion motion)
+        {
+            var box=new GameObject("Salvage").transform;
+            box.SetParent(root,false);
+            kit.Prop(box,"Prop_Crate",up*.22f,new(.66f,.44f,.49f));
+            foreach (int side in new[]{-1,1})
+                kit.Panel(box,up*.22f+right*(side*.21f),new(.038f,.46f,.51f),Portal.Gold,1);
+            motion.Case=box;
+            motion.Tag=new GameObject("Label").transform;
+            motion.Tag.SetParent(box,false);
+            motion.Tag.localPosition=up*.76f;
+            kit.Panel(motion.Tag,up*.76f,new(.94f,.26f,.03f),"#120E08");
+            kit.Sign(motion.Tag,"Recovery",up*.76f-forward*.024f,0,.79f,Portal.Gold,true,.22f);
+            kit.Air(box,up*.035f,new(1.25f,.98f),"#050406EB",AirEffect.Contact);
         }
 
         /// <summary>Stagger collinear opponents inside their squares so the front model cannot hide the rear target.</summary>
@@ -111,12 +144,13 @@ namespace Cyber
         internal void Feedback(Game game)
         {
             Effects.Clear();
+            impactYaw=TargetYaw;
+            Effects.Support(game.SupportPulse);
             foreach (var hit in game.Impacts)
             {
-                var victim=game.S.enemies.FirstOrDefault(e=>e.cell==hit.cell && game.Data.Spawns[e.id].area==area
-                    && actors.TryGetValue(e.id,out var model) && model.gameObject.activeSelf);
-                var point=victim==null?Cell(hit.cell):actors[victim.id].position;
+                var point=actors[hit.enemy].position;
                 Effects.Add(point+up*1.34f,hit.source,hit.amount,hit.critical,hit.victim);
+                if (hit.victim==null && game.S.enemies.Find(e=>e.id==hit.enemy).unclaimed) Effects.HoldAim=true;
             }
         }
 
@@ -125,7 +159,7 @@ namespace Cyber
             float dt = Time.unscaledDeltaTime;
             var t = camera.transform;
             t.position = MoveTowards(t.position, destination, dt * 16);
-            var rot = facing * Quaternion.Euler(-Look.y, TargetYaw+Look.x, 0);
+            var rot = facing * Quaternion.Euler(-Look.y, (Effects.HoldAim?impactYaw:TargetYaw)+Look.x, 0);
             t.rotation = Quaternion.RotateTowards(t.rotation, rot, dt * 430);
             foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
             foreach (var mutant in mutants.Values) mutant.Tick(t.position, dt);
@@ -140,7 +174,6 @@ namespace Cyber
             fans.Clear();
             area = g.S.area;
             gate = g.Has("open");
-            archive = g.Has("unseal");
             root = new GameObject(area).transform;
             var map = g.Data.Areas[area];
             accent = map.color;
@@ -186,9 +219,33 @@ namespace Cyber
             lighting.Finish();
         }
 
+        void ServiceBay(Site site,Vector3 p)
+        {
+            bool panel=site.kind=="panel";
+            if (panel)
+            {
+                Plant("Prop_Console_02",p+forward*1.07f+up*.58f,new(1.25f,1.16f,.76f),180);
+                WorkLight(p+forward*1.07f+up*1.27f,0,Portal.Gold,1.08f);
+                return;
+            }
+            var edge=p+right*1.19f;
+            kit.Prop(root,"Prop_Crate",edge+up*.54f,new(1.28f,1.08f,.68f),90);
+            kit.Panel(root,edge+up*1.54f,new(1.22f,.74f,.07f),"#061B16",0,90);
+            kit.Sign(root,site.name,edge+left*.05f+up*1.72f,90,1.02f,accent,true,.22f);
+            kit.Sign(root,site.area=="1A"?"Payroll":"Liquidation",edge+left*.05f+up*1.39f,90,.81f,Portal.Gold,true,.18f);
+            WorkLight(edge+up*1.99f,90,accent,.9f);
+            Plant("Prop_Body_Bag_01",p+forward*.9f+up*.22f,new(.64f,.44f,1.92f),90);
+            Plant("Prop_Cable_Pile_07",p+back*.75f+up*.08f,new(1.43f,.16f,.71f));
+        }
+
         void Landmark(Site s, Game g)
         {
             var p = Cell(s.cell);
+            if (s.kind=="panel" || s.kind=="memo")
+            {
+                ServiceBay(s,p);
+                return;
+            }
             if (s.id=="SolCity" && !g.Has("rescued")) return;
             if (s.kind == "hazard") { Warning(s,p); return; }
             int dir = Enumerable.Range(0,4).FirstOrDefault(d => !g.Open(s.cell, s.cell + Catalog.Steps[d]));

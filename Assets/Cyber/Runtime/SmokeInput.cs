@@ -60,7 +60,13 @@ namespace Cyber
             yield return Press(TargetName(other).Render());
             if (Mark!=other) throw new Exception("Direct selection failed");
             yield return Capture("targets",.75f);
+            yield return Press("Inspect");
+            yield return Capture("inspect");
+            yield return Press("Back");
             yield return CompactInput();
+            yield return Press("Actions");
+            yield return Press("Inspect");
+            yield return Press("Back");
             yield return Press(TargetName(first).Render());
             if (Mark!=first) throw new Exception("Compact selection failed");
             yield return Capture("targets-compact",.75f);
@@ -92,6 +98,20 @@ namespace Cyber
                 yield return Press(game.Here.choices[int.Parse(parts[1])].label);
                 if (screen=="Talk") yield return Press("Back");
             }
+            else if (command=="collect")
+            {
+                if (!captured.Contains("loot"))
+                {
+                    yield return CompactInput();
+                    yield return Press("Search");
+                    yield return Press("Back");
+                    yield return Capture("remains",.9f);
+                    yield return CompactInput();
+                }
+                yield return Press("Search");
+                yield return Capture(game.Receipt().Sources.Count>1?"loot-group":"loot");
+                yield return Press("Collect");
+            }
             else if (command=="continue") yield return Press("Follow Sol");
             else if (parts[0]=="move") yield return Press(new[]{"FWD",">","BACK","<"}[int.Parse(parts[1])]);
             else if (parts[0]=="attack") yield return Press("Attack");
@@ -113,6 +133,7 @@ namespace Cyber
                 {
                     yield return Press(Stats.Training.Contains(parts[2])?"Training":"Branches");
                     yield return Press(parts[2]);
+                    if (!Stats.Training.Contains(parts[2])) yield return Capture("tree");
                 }
                 yield return Press("Back");
             }
@@ -211,7 +232,17 @@ namespace Cyber
                     yield return CompactInput();
                 }
                 else yield return Command(command);
-                if (game.Foes.Count>1 && !captured.Contains("targets")) yield return CheckTargets();
+                if (game.Foes.Count>1 && !captured.Contains("targets"))
+                {
+                    yield return CheckTargets();
+                    yield return Press("Log");
+                    yield return Capture("objectives");
+                    yield return Press("Dialogue");
+                    yield return Capture("dialogue");
+                    yield return Press("Activity");
+                    yield return Press("Back");
+                }
+                if (game.Boss!=null && game.InFinalPhase(game.Boss)) yield return Capture(game.Type(game.Boss).id+"-phase",.7f);
                 if (game.Foes.Any(game.WindingUp)) yield return Capture("charge");
                 if (game.Fighting) yield return Capture("combat");
                 if (game.Foes.Any(e=>e.id=="batch7")) yield return Capture("surgeon");

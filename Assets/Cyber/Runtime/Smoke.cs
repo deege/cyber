@@ -82,6 +82,40 @@ namespace Cyber
             }
         }
 
+        /// <summary>Exercise each optional door and its fight without altering the two-chapter parity route.</summary>
+        IEnumerator CheckRoom(string area,int cell,int answer)
+        {
+            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+            S.area=area;
+            S.cell=cell;
+            S.facing=1;
+            world.Sync(game);
+            Open("HUD");
+            yield return Capture(area+"-seam");
+            Primary();
+            yield return Capture(area+"-puzzle");
+            Play("choose "+answer);
+            if (!game.Open(cell,cell+1)) throw new Exception("Locked service bay");
+            Back();
+            Play("move 0");
+            if (!game.Fighting) throw new Exception("Missing service encounter");
+            yield return Capture(area+"-fight",.8f);
+            while (game.Fighting && !game.Over && S.turns<40)
+            {
+                Play("attack "+game.Foes[0].id);
+                yield return null;
+            }
+            if (game.Fighting || game.Over) throw new Exception("Unresolved encounter");
+            Play("collect");
+            Play("move 0");
+            yield return Capture(area+"-locker");
+            Primary();
+            yield return Capture(area+"-memo");
+            Play("choose 0");
+            if (!S.bag.Contains(game.Here.choices[0].gift)) throw new Exception("Missing equipment");
+            Debug.Log("Verified hidden room "+area);
+        }
+
         IEnumerator Smoke()
         {
             folder=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
@@ -102,11 +136,22 @@ namespace Cyber
                 if (JsonUtility.ToJson(S)!=File.ReadAllText(Path.Combine(folder,"saved.json")))
                     throw new Exception("Restart mismatch");
                 index=int.Parse(File.ReadAllText(Path.Combine(folder,"index.txt")));
-                Debug.Log("Verified restart");
+                var restored=Saves.Read(data,"salvage");
+                if (!restored.Act("collect") || restored.Act("collect")) throw new Exception("Pending loot restart mismatch");
+                if (S.journal.Count<2) throw new Exception("Journal lost");
+                Open("Log");
+                yield return Capture("objectives");
+                journalTab=1;
+                Draw(true);
+                yield return Capture("dialogue");
+                Back();
+                Debug.Log("Verified restart, journal and pending recovery");
             }
             else
             {
                 yield return Capture("menu");
+                if (!kit.FaceChanged) throw new Exception("Static portrait");
+                Debug.Log("Verified portrait poses");
                 var stack = UnityEngine.Rendering.VolumeManager.instance.stack;
                 var bloom = stack.GetComponent<UnityEngine.Rendering.Universal.Bloom>();
                 Debug.Log("Street bloom / " + bloom.intensity.value);
@@ -178,15 +223,18 @@ namespace Cyber
                 S.facing=0;
                 world.Sync(game);
                 Open("HUD");
-                game.Local.Single().cell=32;
+                game.Local.Single(e=>e.id=="batch0").cell=32;
                 world.Sync(game);
                 yield return CheckWalk(true);
-                game.Local.Single().cell=42;
+                game.Local.Single(e=>e.id=="batch0").cell=42;
                 world.Sync(game);
                 yield return CheckWalk(true);
-                foreach (string job in new[]{"Tech","Caster","Fighter"})
+                foreach (string sample in new[]{"Tech","Rifle","Caster","BurnRate","Shield","Reboot","Fighter"})
                 {
+                    string job=sample=="Rifle"?"Tech":sample=="Reboot"?"Medic":
+                        sample=="BurnRate" || sample=="Shield"?"Caster":sample;
                     game=Game.Start(data,1,"Ash",job,new[]{0,0,4,0,0,0,0});
+                    if (sample=="Rifle") game.Lead.gear[0]="rifle";
                     S.area="1A";
                     S.cell=32;
                     S.facing=3;
@@ -194,16 +242,23 @@ namespace Cyber
                     Play("turn 1");
                     yield return new WaitForSecondsRealtime(.7f);
                     if (job=="Caster") ToggleHud();
-                    CombatKey(job=="Tech"?0:1);
-                    yield return Capture(job,.14f);
+                    if (sample=="BurnRate") Play("cast spark batch0");
+                    else if (sample=="Shield") Play("cast shell lead");
+                    else if (sample=="Reboot") Play("medic lead");
+                    else CombatKey(job=="Tech"?0:1);
+                    yield return Capture(sample,job=="Tech"?.118f:job=="Fighter"?.195f:.16f);
                     if (Compact) ToggleHud();
                     if (job=="Fighter")
                     {
                         Open("Log");
+                        journalTab=2;
+                        Draw(true);
                         yield return Capture("log");
                         Back();
                     }
                 }
+                yield return CheckRoom("1A",13,1);
+                yield return CheckRoom("vault",36,2);
                 game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
                 world.Sync(game);
                 Open("HUD");
@@ -215,6 +270,18 @@ namespace Cyber
                 string cmd=commands[index++];
                 if (cmd.StartsWith("choose")) Open("Talk");
                 if (cmd.StartsWith("choose") && game.Here.id=="Sol") yield return Capture("rescue");
+                if (!resume && cmd=="collect" && !captured.Contains("loot"))
+                {
+                    yield return Capture("fall",.51f);
+                    yield return Capture("remains",.84f);
+                    var fallen=UnityEngine.Object.FindObjectsByType<MutantMotion>().Single(m=>m.Case);
+                    if (!fallen.Case.gameObject.activeSelf || fallen.MarkerPoint.y>1.05f)
+                        throw new Exception("Enemy did not settle next to its case");
+                    Debug.Log("Verified collapse and recovery marker");
+                    Saves.Write(game,"salvage");
+                    Open("Loot");
+                    yield return Capture("loot");
+                }
                 int count=game.Events.Count;
                 Play(cmd);
                 if (game.Events.Count==count) throw new Exception("Rejected "+cmd+" / "+index+" / "+note.Render());
@@ -223,6 +290,8 @@ namespace Cyber
                 if (game.Fighting && !resume) yield return Capture("combat");
                 if (S.area=="vault" && S.cell==41 && !game.Fighting)
                     yield return WorldView("specimens",90,0);
+                if (game.Boss!=null && game.InFinalPhase(game.Boss))
+                    yield return Capture(game.Type(game.Boss).id+"-phase",.83f);
                 if (game.Foes.Any(e=>e.id=="batch7"))
                 {
                     yield return Capture("surgeon");
@@ -258,7 +327,7 @@ namespace Cyber
                     Open("HUD");
                 }
                 if (S.area=="1A" && S.cell==42 && !game.Fighting) yield return Capture("hazard");
-                if (game.Strikes.Count>0 && game.Fighting) yield return Capture(resume?"slam":"swipe",.16f);
+                if (game.Strikes.Count>0 && game.Fighting) yield return Capture(resume?"slam":"swipe",.46f);
                 if (cmd=="travel" && !S.success) yield return Capture(S.area=="3"?"3A":S.area);
                 if (cmd=="travel" && !S.success) yield return WorldView("bay-"+S.area,0,5);
                 if (game.Foes.Any(game.WindingUp)) yield return Capture("windup");

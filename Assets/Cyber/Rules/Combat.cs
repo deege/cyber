@@ -15,11 +15,23 @@ namespace Cyber
         internal Site Vent => Data.Sites.Values.FirstOrDefault(site => site.area == S.area && site.kind == "hazard"
             && !S.seen.Contains(S.area + "/" + site.cell));
         /// <summary>Resolved damage for the most recent command. Zero is a miss or dodge.</summary>
-        internal readonly List<(int cell, string source, int amount, bool critical, string victim)> Impacts = new();
+        internal readonly List<(string enemy, int cell, string source, int amount, bool critical, string victim)> Impacts = new();
+        internal string SupportPulse { get; private set; }
         internal readonly List<string> Strikes = new();
         internal bool WindingUp(Mutant e) => winding.Contains(e.id);
         internal readonly List<Mutant> Foes = new();
         internal bool Fighting => Foes.Count > 0;
+        internal Mutant Boss => Foes.Find(e=>Type(e).phaseAt>0);
+        internal bool InFinalPhase(Mutant e) => e.hp>0 && e.hp<=Type(e).phaseAt;
+        internal int Armor(Mutant e) => InFinalPhase(e) && Type(e).allRows ? 0 : Type(e).armor;
+        internal int Resistance(Mutant e) => InFinalPhase(e) && Type(e).drain>0 ? 0 : Type(e).resist;
+
+        void Engage(Mutant e)
+        {
+            Foes.Add(e);
+            var b=Type(e);
+            if (b.phaseAt>0) Say(F("{0}  /  {1}",b.name,InFinalPhase(e)?b.warning:b.intro));
+        }
         internal Member Actor => Fighting && !Over ? S.party.Find(m => m.id == order[0]) : Lead;
         internal Beast Type(Mutant e) => Data.Beasts[Data.Spawns[e.id].beast];
         internal IEnumerable<string> Queue => order.Select(id =>
@@ -41,8 +53,8 @@ namespace Cyber
 
         void Begin(Mutant first, int advantage)
         {
-            Foes.AddRange(Local.Where(Near));
             Say(F(advantage < 0 ? "Ambushed by {0}" : advantage > 0 ? "Intercepted {0}" : "Contact / {0}",Type(first).name));
+            foreach (var foe in Local.Where(Near)) Engage(foe);
             Round(advantage);
             Resolve();
         }
@@ -81,6 +93,7 @@ namespace Cyber
                 Heal(ally, 14 + Sheet(m)["Nano"]);
                 ally.statuses.RemoveAll(s => Data.Effects[s.id].amount < 0);
                 Apply(ally,"Foam");
+                SupportPulse = "medic";
                 Say(F("{0} stabilized and shielded.",ally.name));
                 return EndAction();
             }
@@ -93,13 +106,14 @@ namespace Cyber
                     var ally = S.party.Find(x => x.id == target && x.hp > 0);
                     if (ally == null) return false;
                     Apply(ally, program.effect);
+                    SupportPulse = "shield";
                     Say(F("{0} / {1}",ally.name,program.name));
                 }
                 else
                 {
                     var e = Foes.Find(x => x.id == target);
                     if (!InRange(e, program.range)) return false;
-                    Hit(e, NanoDamage(m,program) - Type(e).resist, "nano");
+                    Hit(e, NanoDamage(m,program) - Resistance(e), program.id);
                 }
                 Spend(program.energy);
                 return EndAction();
@@ -116,10 +130,10 @@ namespace Cyber
             if (critical) power *= 2;
             if (Roll(ref S.combat) >= stats["Accuracy"])
             {
-                Impacts.Add((foe.cell,source,0,false,null));
+                Impacts.Add((foe.id,foe.cell,source,0,false,null));
                 Say(F("{0} missed.",m.name));
             }
-            else Hit(foe, power - Type(foe).armor,source,critical);
+            else Hit(foe, power - Armor(foe),source,critical);
             return EndAction();
         }
 
@@ -146,7 +160,8 @@ namespace Cyber
             if (m.job == "Fighter" && !Protected(m) && InRange(foe, 1))
             {
                 Apply(m, "Cover");
-                Hit(foe, Sheet(m)["Melee"] + (winding.Remove(foe.id) ? 6 : 2),Sheet(m).Weapon?.id=="bar" ? "bar" : "strike");
+                Hit(foe,BreachPower(foe),Sheet(m).Weapon?.id=="bar" ? "bar" : "strike");
+                winding.Remove(foe.id);
             }
             else if (m.job == "Tech" && CanOverride(foe))
             {
@@ -183,13 +198,24 @@ namespace Cyber
             S.energy += cost;
         }
 
+        internal int Resolved(Mutant foe,int damage) =>
+            Math.Min(foe.hp, Math.Max(1, Shielded(foe) ? damage / 2 : damage));
+
+        internal int BreachPower(Mutant foe) => Sheet(Actor)["Melee"] + (WindingUp(foe) ? 6 : 2);
+
         void Hit(Mutant foe, int damage, string source, bool critical=false)
         {
-            int value = Math.Min(foe.hp, Math.Max(1, Shielded(foe) ? damage / 2 : damage));
-            Impacts.Add((foe.cell,source,value,critical,null));
+            int value = Resolved(foe,damage);
+            Impacts.Add((foe.id,foe.cell,source,value,critical,null));
+            bool opening=!InFinalPhase(foe);
             foe.hp -= value;
             S.dealt += value;
             Say(F("{0} hit {1} for {2}.",Actor.name,Type(foe).name,value));
+            if (!opening || !InFinalPhase(foe)) return;
+            // Never change a charged attack after the player has seen its warning.
+            winding.Remove(foe.id);
+            var b=Type(foe);
+            Say(F("{0}  /  {1}  /  {2}",b.name,b.phase,b.warning));
         }
 
         void Apply(Member m, string id)
@@ -208,9 +234,10 @@ namespace Cyber
                 order.Remove(dead.id);
                 winding.Remove(dead.id);
                 Foes.Remove(dead);
+                dead.unclaimed = true;
                 Reward(Type(dead));
             }
-            foreach (var e in Local.Where(e => Near(e) && !Foes.Contains(e))) Foes.Add(e);
+            foreach (var e in Local.Where(e => Near(e) && !Foes.Contains(e))) Engage(e);
             if (!Foes.Any() || Foes.All(e => Distance(e.cell, S.cell) > 2 || !Sight(e.cell, S.cell)))
             {
                 if (Foes.Any()) Say("Contact broken.");
@@ -266,7 +293,8 @@ namespace Cyber
             }
             if (b.windupBonus > 0 && winding.Add(e.id))
             {
-                Say(F(b.id == "surgeon" ? "{0} / Quota unmet. Scheduling elective amputation." :
+                if (InFinalPhase(e)) Say(F("{0} charges {1}. {2}",b.name,b.phase,b.warning));
+                else Say(F(b.id == "surgeon" ? "{0} / Quota unmet. Scheduling elective amputation." :
                     "{0} winds up a row sweep. Defend or move away.",b.name));
                 return;
             }
@@ -277,7 +305,8 @@ namespace Cyber
                 : candidates[Roll(ref S.combat, candidates.Count)];
             foreach (var m in candidates)
             {
-                if (m != victim && (b.behavior != "sweep" || m.rear != victim.rear)) continue;
+                bool both=b.allRows && InFinalPhase(e);
+                if (m != victim && (b.behavior != "sweep" || !both && m.rear != victim.rear)) continue;
                 Strike(e, m);
                 if (Over) return;
             }
@@ -288,14 +317,15 @@ namespace Cyber
             var b = Type(e);
             var stats = Sheet(m);
             if (Roll(ref S.combat) < stats["Evasion"]) {
-                Impacts.Add((e.cell,e.id,0,false,m.name));
+                Impacts.Add((e.id,e.cell,e.id,0,false,m.name));
                 Say(F("{0} dodged.",m.name));
                 return;
             }
             int raw = b.damage + b.windupBonus + Roll(ref S.combat, 3) - stats["Defense"];
             int damage = Math.Min(m.hp, Math.Max(1, raw * (100 - stats["Physical"]) / 100));
-            Impacts.Add((e.cell,e.id,damage,false,m.name));
+            Impacts.Add((e.id,e.cell,e.id,damage,false,m.name));
             m.hp -= damage;
+            if (b.drain>0 && InFinalPhase(e)) m.nano=Math.Max(0,m.nano-b.drain);
             S.taken += damage;
             if (!string.IsNullOrEmpty(b.status) && Roll(ref S.combat) >= stats["Neural"]) Apply(m, b.status);
             Say(F("{0} hit {1} for {2}.",b.name,m.name,damage));
@@ -312,9 +342,6 @@ namespace Cyber
 
         void Reward(Beast b)
         {
-            if (b.ammo>0) Give("round",b.ammo);
-            int fee = Math.Min(b.reward,1);
-            S.credits += b.reward-fee;
             foreach (var m in S.party)
             {
                 m.xp += b.xp;
@@ -326,8 +353,7 @@ namespace Cyber
                 Heal(m, job.growth);
             }
             if (Foes.Count == 0) S.won++;
-            var reward=F("{0} recalled / +{1} cr   +{2} XP   (Life™ took {3} cr)",b.name,b.reward-fee,b.xp,fee);
-            Say(b.ammo>0 ? F("{0}  +{1} rounds",reward,b.ammo) : reward);
+            Say(F("{0} recalled  /  +{1} XP per member",b.name,b.xp));
         }
     }
 }

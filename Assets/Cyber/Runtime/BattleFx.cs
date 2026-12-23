@@ -21,10 +21,21 @@ namespace Cyber
         readonly List<Text> labels=new();
         readonly Dictionary<string,Transform> models=new();
         readonly List<(Vector3 point,string source,Phrase label,Color tone,bool incoming,bool hit)> bursts=new();
-        float start;
+        float start, incomingDelay;
+        string support;
+        internal static float ContactTime(string source) => source=="bar" || source=="strike" ? .15f :
+            source=="gun" || source=="rifle" ? .09f : .04f;
+
+        internal void Support(string effect)
+        {
+            support=effect;
+            if (effect!=null) incomingDelay=.4f;
+            start=Time.unscaledTime;
+        }
         Transform weapon;
         readonly Image marker;
         internal MutantMotion Selected;
+        internal bool HoldAim;
 
         internal BattleFx(Camera camera,Kit kit)
         {
@@ -58,7 +69,10 @@ namespace Cyber
 
         internal void Clear()
         {
+            support=null;
+            incomingDelay=.15f;
             bursts.Clear();
+            HoldAim=false;
             streaks.Clear();
             foreach (var label in labels) label.enabled=false;
             if (weapon) weapon.gameObject.SetActive(false);
@@ -68,10 +82,11 @@ namespace Cyber
         internal void Add(Vector3 point,string source,int damage,bool critical,string victim)
         {
             bool incoming=victim!=null;
+            if (!incoming) incomingDelay=.38f;
             Phrase label=incoming ? damage==0 ? F("{0}  DODGE",victim) : F("{0}  -{1} HP",victim,damage) :
                 damage==0 ? "MISS" : F(critical?"CRIT  -{0}":"-{0}",damage);
             string color=damage==0?Portal.White:incoming?Portal.Red:critical?Portal.Gold:
-                source=="nano"?"#C88AFF":source=="override"||source=="bar"?Portal.Mint:Portal.Gold;
+                source=="spark" || source=="spark3"?"#FF8030":source=="nano"?"#C88AFF":source=="override"||source=="bar"?Portal.Mint:Portal.Gold;
             bursts.Add((point,source,label,Kit.ColorOf(color),incoming,damage>0));
             start=Time.unscaledTime;
             if (!incoming && (source=="bar" || source=="gun" || source=="rifle")) Equip(source);
@@ -113,21 +128,28 @@ namespace Cyber
         internal void Tick()
         {
             TrackMarker();
-            if (bursts.Count==0) return;
+            if (bursts.Count==0 && support==null) return;
             float age=Time.unscaledTime-start;
-            if (age>1.1f) { Clear(); return; }
+            if (age>.64f) HoldAim=false;
+            if (age>1.36f) { Clear(); return; }
             vertices.Clear();
             colors.Clear();
             triangles.Clear();
             uv.Clear();
             if (weapon) Swing(age);
+            if (support!=null && age<.62f) Shield(age/.62f);
             int row=0;
             foreach (var burst in bursts)
             {
                 var (point,source,label,tone,incoming,hit)=burst;
-                float t=age-(incoming?.15f:0);
+                float t=age-(incoming?incomingDelay:0);
                 if (t<0) continue;
-                if (t<.38f && !incoming) Trace(point,source,tone,t,hit);
+                if (!incoming)
+                {
+                    if (t<.52f) Trace(point,source,tone,t,hit);
+                    t-=ContactTime(source);
+                    if (t<0) continue;
+                }
                 if (t<.31f && incoming && hit) Incoming(point,tone,t);
                 Number(point,label,tone,row++,incoming,t);
             }
@@ -150,42 +172,124 @@ namespace Cyber
             }
             else
             {
-                float kick=Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/.22f));
-                weapon.localPosition=new(.155f,-.54f+.4f*arc,.52f-.09f*kick);
-                weapon.localRotation=Quaternion.Euler(-6-12*kick,-5,-6);
+                bool rifle=weapon.name=="rifle";
+                float lift=Mathf.SmoothStep(0,1,Mathf.Min(age/.09f,(.42f-age)/.18f));
+                float kick=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.09f,.28f,age));
+                weapon.localPosition=new(.16f,-.58f+.42f*lift,(rifle?.61f:.48f)-.1f*kick);
+                weapon.localRotation=Quaternion.Euler(-7-(rifle?17:11)*kick,-8,-6);
             }
             weapon.gameObject.SetActive(t<1);
         }
 
-        void Trace(Vector3 point,string source,Color color,float t,bool hit)
+        void Trace(Vector3 point,string source,Color color,float age,bool hit)
         {
             var eye=camera.transform;
-            var end=point+(hit?zero:eye.right*.81f);
-            var begin=eye.TransformPoint(.16f,-.12f,.62f);
-            bool arc=source=="nano" || source=="override";
-            if (source=="vent") begin=end+up*1.45f;
-            if (source=="bar" || source=="strike")
+            var end=point+(eye.position-point).normalized*.44f+(hit?zero:eye.right*.91f);
+            float t=age-ContactTime(source);
+            if (source=="bar" || source=="strike") Slash(end,color,age);
+            if (t<0) return;
+            if (source=="gun" || source=="rifle") Shot(end,source=="rifle",t);
+            else if (source=="spark" || source=="spark3") Burn(end,source=="spark3",t);
+            else if (source=="nano" || source=="override" || source=="vent") Arc(end,source,color,t);
+            if (hit) Sparks(end,color,t,source=="rifle"?24:14);
+        }
+
+        void Slash(Vector3 end,Color color,float age)
+        {
+            var eye=camera.transform;
+            Vector3 Stroke(float u) => end+eye.right*(1.18f-2.36f*u)+eye.up*(.34f-1.64f*u*u);
+            float tip=Mathf.Clamp01((age-.06f)/.2f);
+            for (int i=0;i<12;i++)
             {
-                begin=end+(eye.right+up)*.81f;
-                end-=(eye.right+up)*.57f;
+                float u=tip-i*.065f;
+                if (u<=0 || age>=.36f) break;
+                Line(Stroke(u),Stroke(u-.065f),color,(.36f-age)*(12-i)*.062f);
             }
-            float fade=1-t/.38f;
-            var previous=begin;
-            int count=arc?15:1;
-            for (int i=1;i<=count;i++)
+        }
+
+        void Shot(Vector3 end,bool rifle,float t)
+        {
+            if (t>=.105f) return;
+            float flash=1-t/.105f;
+            var muzzle=weapon.TransformPoint(0,.047f,rifle?.32f:.16f);
+            var gold=Kit.ColorOf(Portal.Gold);
+            Line(muzzle,end,gold,.046f*flash);
+            for (int i=0;i<8;i++)
             {
-                var p=Lerp(begin,end,i/(float)count);
-                if (i<count) p+=eye.right*(.085f*Mathf.Sin(i*7+t*38))+up*(.064f*Mathf.Cos(i*3+t*27));
-                Line(previous,p,color,fade*(arc?.15f:.092f));
+                var ray=Quaternion.AngleAxis(45*i,weapon.forward)*weapon.up;
+                var spike=ray*(i%2==0?.12f:.06f)+weapon.forward*.14f;
+                Line(muzzle,muzzle+spike*flash*(rifle?1.5f:1),gold,.07f*flash);
+            }
+        }
+
+        void Sparks(Vector3 center,Color color,float t,int count)
+        {
+            var eye=camera.transform;
+            for (int i=0;i<count;i++)
+            {
+                float fade=1-t/(.21f+i%6*.05f);
+                if (fade<=0) continue;
+                var dir=Quaternion.AngleAxis(i*137,eye.forward)*eye.up;
+                var speed=dir*(1.45f+i%5*.75f)-eye.forward*.7f+up*.66f;
+                var p=center+t*speed+down*4.9f*t*t;
+                Line(p,p-(speed+down*9.8f*t)*(.032f*fade),color,.062f*fade);
+            }
+        }
+
+        void Arc(Vector3 end,string source,Color color,float t)
+        {
+            if (t>.34f) return;
+            var eye=camera.transform;
+            var begin=source=="vent"?end+up*1.45f:eye.TransformPoint(.16f,-.12f,.62f);
+            var previous=begin;
+            for (int i=1;i<=16;i++)
+            {
+                var p=Lerp(begin,end,i/16f);
+                if (i<16) p+=eye.right*(.085f*Mathf.Sin(i*7+t*38))+up*(.064f*Mathf.Cos(i*3+t*27));
+                Line(previous,p,color,(1-t/.34f)*.15f);
                 previous=p;
             }
-            if (!hit) return;
-            var center=point+(eye.position-point).normalized*.44f;
-            for (int i=0;i<16;i++)
+        }
+
+        void Burn(Vector3 end,bool reduced,float t)
+        {
+            float power=reduced?.8f:1;
+            for (int i=0;i<3;i++)
             {
-                var dir=Quaternion.AngleAxis(i*137,eye.forward)*eye.up;
-                float r=t*(1.5f+i%5*.71f);
-                Line(center+dir*r*.46f,center+dir*r,color,fade*.105f);
+                float pulse=Mathf.Clamp01((t-.055f*i)/.36f);
+                if (pulse<=0 || pulse>=1) continue;
+                var center=end+up*(.92f*pulse-.54f);
+                Ring(center,power*(.24f+.8f*pulse),20,Kit.ColorOf(i==1?"#FF5416":Portal.Gold),.16f*(1-pulse),true);
+            }
+        }
+
+        void Shield(float t)
+        {
+            var eye=camera.transform;
+            var center=eye.TransformPoint(0,-.09f,.65f);
+            bool medic=support=="medic";
+            var tint=Kit.ColorOf(medic?Portal.Mint:Portal.Blue);
+            float size=.11f+.26f*t;
+            Ring(center,size,medic?28:6,tint,.04f*(1-t),false);
+            if (!medic) Ring(center,size*.78f,6,tint,.024f*(1-t),false);
+            else
+            {
+                Line(center-eye.up*.065f,center+eye.up*.065f,tint,.043f*(1-t));
+                Line(center-eye.right*.065f,center+eye.right*.065f,tint,.043f*(1-t));
+            }
+        }
+
+        void Ring(Vector3 center,float radius,int sides,Color tint,float width,bool horizontal)
+        {
+            var eye=camera.transform;
+            var axis=horizontal?eye.forward*.8f+up*.23f:eye.up;
+            var last=center+eye.right*radius;
+            for (int i=1;i<=sides;i++)
+            {
+                float angle=i*Mathf.PI*2/sides;
+                var p=center+radius*(eye.right*Mathf.Cos(angle)+axis*Mathf.Sin(angle));
+                Line(last,p,tint,width);
+                last=p;
             }
         }
 

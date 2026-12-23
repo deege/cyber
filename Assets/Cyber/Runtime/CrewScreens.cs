@@ -26,7 +26,7 @@ namespace Cyber
             Row("Current route",route);
             Row("Navigation","North increases the second coordinate. Use WASD or the left stick to step, Q/E or shoulders to turn. Stand on a contact square to interact.");
             Row("Hide HUD","H or left stick click toggles the panel. Space or X interacts or attacks. In compact view swipe low to step, swipe high to turn, drag centrally to look. Tap the eye to restore the panel.");
-            Row("Combat","Select the enemy name to switch targets. Kill shield aides first. Defend recharges 2 NE. Breach interrupts a windup. Override works once per target. Vent clears a hazard.");
+            Row("Combat","Select an enemy by name. Defend restores 2 NE. Breach interrupts. Override works once per target. Vent clears a hazard. Search remains after combat for credits and ammo.");
             Row("Party","Sheet spends points on attributes and training. Rows opens Formation so you can talk and finish favors. Coverage sells maps and insurance for game credits.");
         }
 
@@ -34,6 +34,11 @@ namespace Cyber
         {
             Frame(F("Benefits   /   {0} cr",S.credits));
             ui.Text(34,101,W-68,77,"Life™ · 980 cr due. Vestige takes 1 cr per kill. All plans use fictional credits for this run only.",23,ui.Accent,true);
+            ui.Box(30,639,W-60,51,Ink);
+            ui.Plate("SignalFull",42,647,34,34,Gold);
+            ui.Text(90,641,W-140,47,S.area=="mile" || S.area=="vault" ?
+                "ROOK & ROOK   /   We found the value in your city. We took it with us." :
+                "CLOTCO PLUS™   /   Pay us while you’re healthy. Pay less while you’re not.",21,Gold,true);
             int y=185;
             foreach (var p in data.Items.Values.Where(p=>p.kind=="Service"))
             {
@@ -78,19 +83,33 @@ namespace Cyber
 
         void Branches(Member member)
         {
-            ui.Text(32,248,W-64,51,"Learn a foundation in Training, then spend 1 SP on one permanent branch per row.",22,Mint);
+            ui.Text(32,244,W-64,48,"Spend 1 SP per node. Choose one permanent specialization per foundation.",22,Mint);
             int i=0;
+            float span=(W-46)/Stats.Training.Length;
             foreach (string root in Stats.Training)
             {
-                int y=308+80*i++;
-                int col=0;
-                float width=(W-218)/2;
-                ui.Text(32,y,151,69,root,23,member.learned.Contains(root)?White:Muted,true);
-                foreach (var skill in data.Effects.Values.Where(x=>x.parent==root))
+                float x=30+i++*span, width=span-14;
+                var skill=data.Effects[root];
+                bool known=member.learned.Contains(root);
+                bool chosen=member.learned.Any(id=>data.Effects[id].parent==root);
+                string color=known?Mint:Muted;
+                ui.Button(x,299,width,77,F("{0}  +{1} {2}",root,skill.amount,skill.stat),
+                    game.CanTrain(member,root)?()=>Play("train "+member.id+" "+root):null,size:21);
+                if (known) ui.Plate("Panel1Stroke",x,299,width,77,Mint,2);
+                ui.Box(x+15,375,3,199,color);
+                int j=0;
+                foreach (var branch in data.Effects.Values.Where(e=>e.parent==root))
                 {
-                    bool learned=member.learned.Contains(skill.id);
-                    var label=F(learned?"{0}  +{1} {2} · learned":"{0}  +{1} {2}",skill.id,skill.amount,skill.stat);
-                    ui.Button(184+col++*width,y,width-8,69,label,game.CanTrain(member,skill.id)?()=>Play("train "+member.id+" "+skill.id):null);
+                    int y=408+119*j++;
+                    bool learned=member.learned.Contains(branch.id);
+                    string status=learned?"Learned":chosen?"Locked":known?"1 SP":"Requires foundation";
+                    ui.Box(x+17,y+44,19,3,learned?Gold:color);
+                    var label=F("{0}   +{1} {2}",branch.id,branch.amount,branch.stat);
+                    ui.Button(x+36,y,width-36,93,label,game.CanTrain(member,branch.id)?
+                        ()=>Play("train "+member.id+" "+branch.id):null,caption:"");
+                    if (learned) ui.Plate("Panel1Stroke",x+36,y,width-36,93,Gold,2);
+                    ui.Text(x+42,y+6,width-48,45,label,20,chosen && !learned?Muted:White,true,true);
+                    ui.Text(x+42,y+51,width-48,32,status,18,learned?Gold:chosen || !known?Muted:Mint,true,true);
                 }
             }
         }

@@ -12,7 +12,7 @@ namespace Cyber
     {
         internal static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
         internal static Font Face => Language.Font ? Language.Font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        internal readonly Dictionary<string, Texture2D> Portraits = new();
+        internal readonly Dictionary<string, Texture2D[]> Portraits = new();
         readonly Dictionary<string, Material> surfaces = new();
         readonly Material metal = Resources.Load<Material>("LocalArt/PolygonCyberCity_01_A");
         readonly Material industrial = Resources.Load<Material>("LocalArt/PolygonSciFiHorror_01_A");
@@ -29,7 +29,7 @@ namespace Cyber
             ["Caster"] = "Female_Soldier", ["Wretch"] = "ZombieBoss_Wretch", ["Brute"] = "ZombieBoss_Brute"
         };
 
-        readonly List<(Camera camera, Transform model, Texture2D portrait)> scans = new();
+        readonly List<(Camera camera, Transform model, Texture2D[] frames)> scans = new();
         readonly Material[] grate = new Material[3];
 
         internal Kit()
@@ -49,27 +49,50 @@ namespace Cyber
             foreach (var job in new[] { "Fighter","Medic","Tech","Caster","Ivy","Hex","Sol","Rue","Ada" }) Portrait(job);
         }
 
-        /// <summary>Retain small stills after URP finishes rendering the ID cameras.</summary>
+        /// <summary>Sample short head turns once, then release the cameras and rigs even on a four-person HUD.</summary>
         internal System.Collections.IEnumerator FinishPortraits()
         {
-            yield return null;
-            yield return new WaitForEndOfFrame();
-            var previous = RenderTexture.active;
-            foreach (var (camera, model, portrait) in scans)
+#if CYBER_SMOKE
+            Color32[] initial=null;
+#endif
+            var end=new WaitForEndOfFrame();
+            for (int frame=0;frame<5;frame++)
             {
-                var rt = camera.targetTexture;
-                RenderTexture.active = rt;
-                portrait.ReadPixels(new Rect(0, 0, 256, 256), 0, 0);
-                portrait.Apply(false, true);
-                RenderTexture.active = previous;
-                camera.targetTexture = null;
+                foreach (var (_,model,_) in scans)
+                {
+                    var head=model.GetComponentsInChildren<Transform>().FirstOrDefault(b=>b.name=="Head");
+                    if (head) head.rotation=Quaternion.Euler(-1,4,0)*head.rotation;
+                }
+                yield return end;
+                var previous=RenderTexture.active;
+                foreach (var (camera,_,frames) in scans)
+                {
+                    RenderTexture.active=camera.targetTexture;
+                    var image=frames[frame];
+                    image.ReadPixels(new Rect(0,0,image.width,image.height),0,0);
+#if CYBER_SMOKE
+                    if (frames==Portraits["Fighter"])
+                    {
+                        if (frame==0) initial=image.GetPixels32();
+                        if (frame==4) FaceChanged=!initial.SequenceEqual(image.GetPixels32());
+                    }
+#endif
+                    image.Apply(false,true);
+                }
+                RenderTexture.active=previous;
+            }
+            foreach (var (camera,model,_) in scans)
+            {
+                Destroy(camera.targetTexture);
                 Destroy(camera.gameObject);
                 Destroy(model.gameObject);
-                Destroy(rt);
             }
             scans.Clear();
         }
 
+#if CYBER_SMOKE
+        internal bool FaceChanged { get; private set; }
+#endif
         internal void Panel(Transform parent, Vector3 pos, Vector3 size, string tone, float glow = 0, float yaw = 0)
         {
             string key = tone + glow;
@@ -186,9 +209,9 @@ namespace Cyber
             camera.farClipPlane = 3;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = ColorOf("#31545a");
-            var rt = new RenderTexture(256, 256, 16);
+            var rt = new RenderTexture(192, 192, 16);
             camera.targetTexture = rt;
-            var portrait = new Texture2D(256, 256, TextureFormat.RGB24, false);
+            var portrait = Enumerable.Range(0,5).Select(_=>new Texture2D(192,192,TextureFormat.RGB24,false)).ToArray();
             Portraits[job] = portrait;
             scans.Add((camera, model, portrait));
         }

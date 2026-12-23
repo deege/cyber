@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.7.1",
+  "revision": "1.8.10",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -21,7 +21,7 @@
       "ability": "Reboot",
       "brief": "Purge, revive and shield",
       "stats": [2,3,4,3,4,2,3],
-      "kit": ["gun","coat"],
+      "kit": ["gun","coat","plate"],
       "programs": [],
       "step": 22,
       "growth": 3,
@@ -51,6 +51,8 @@
     }
   ],
   "products": [
+    {"id": "waiver", "name": "Waiver gloves", "kind": "Gear", "slot": "Hands", "effect": "Grip", "note": "Insulated against liability. +2 Strength.", "weight": 1, "cost": 13},
+    {"id": "buffer", "name": "Escrow heart", "kind": "Implant", "slot": "Internal", "effect": "Reserve", "note": "Keeps a second pulse off the books. +3 Focus.", "weight": 1, "cost": 19},
     {"id": "where", "name": "WhereAmI™", "kind": "Service", "cost": 5, "note": "Restore the full minimap after Intake. Valid through this demo run."},
     {"id": "plus", "name": "ClotCo Plus™", "kind": "Service", "cost": 6, "note": "Cut the clinic deductible from 9 to 2 cr per treatment."},
     {"id": "rail", "name": "FareWell Premium", "kind": "Service", "cost": 10, "note": "Express to Hollow Mile after rescue. Walking is still legal."},
@@ -322,6 +324,8 @@
     }
   ],
   "effects": [
+    {"id": "Grip", "stat": "Strength", "amount": 2, "stacking": "refresh"},
+    {"id": "Reserve", "stat": "Focus", "amount": 3, "stacking": "refresh"},
     {"id": "Ram", "parent": "Brawl", "stat": "Strength", "amount": 3, "stacking": "refresh"},
     {"id": "Bunker", "parent": "Brawl", "stat": "Defense", "amount": 3, "stacking": "refresh"},
     {"id": "Refit", "parent": "Optics", "stat": "Ranged", "amount": 5, "stacking": "refresh"},
@@ -437,7 +441,10 @@
   "beasts": [
     {"id": "clerk", "name": "Repo clerk", "ammo": 4, "model": "Porter", "hp": 37, "range": 2, "damage": 9, "initiative": 7, "reward": 9, "xp": 15, "behavior": "hunt", "status": "Lag", "resist": 6},
     {"id": "copy", "name": "Spare citizen", "model": "Brute", "hp": 45, "range": 1, "damage": 11, "initiative": 6, "reward": 9, "xp": 16, "behavior": "random", "armor": 3},
-    {"id": "trustee", "name": "The Trustee", "model": "Surgeon", "hp": 108, "range": 2, "damage": 12, "initiative": 10, "reward": 28, "xp": 28, "behavior": "sweep", "status": "Lag", "windupBonus": 9, "resist": 7, "armor": 3},
+    {"id": "trustee", "name": "The Trustee",
+      "intro": "You own your memories. We own the originals.", "phaseAt": 54, "phase": "Asset seizure",
+      "warning": "Sweeps drain 2 NE. Nano resistance offline.", "drain": 2,
+      "model": "Surgeon", "hp": 108, "range": 2, "damage": 12, "initiative": 10, "reward": 28, "xp": 28, "behavior": "sweep", "status": "Lag", "windupBonus": 9, "resist": 7, "armor": 3},
     {
       "id": "orderly", "name": "Claims aide", "ammo": 3, "model": "Porter",
       "behavior": "ward", "hp": 19, "initiative": 4, "range": 2, "damage": 5,
@@ -445,6 +452,8 @@
     },
     {
       "id": "surgeon", "name": "ClotCo OR-9", "model": "Surgeon",
+      "intro": "Quarterly target missed. Everyone qualifies for surgery.", "phaseAt": 42,
+      "phase": "Mass admission", "warning": "Sweeps hit both rows. Armor offline.", "allRows": true,
       "behavior": "sweep", "hp": 84, "initiative": 7, "range": 2, "damage": 9,
       "windupBonus": 7, "status": "Rust", "armor": 2, "resist": 5, "reward": 24, "xp": 24
     },
@@ -494,6 +503,8 @@
     }
   ],
   "spawns": [
+    {"id": "arrears", "area": "1A", "beast": "rat", "path": [15], "surprise": 8},
+    {"id": "custodian", "area": "vault", "beast": "clerk", "path": [38], "surprise": 10},
     {"area": "mile", "id": "collector", "beast": "clerk", "path": [42], "surprise": 0},
     {"area": "mile", "id": "lien", "beast": "orderly", "path": [32], "surprise": 0},
     {"area": "mile", "id": "debtor", "beast": "copy", "path": [44], "surprise": 0},
@@ -567,7 +578,7 @@
   ],
   "areas": [
     {"id": "mile", "name": "Hollow Mile", "color": "#ffaf69", "scene": "SampleScene", "rows": ["#######", "#..##.#", "#.....#", "##.##.#", "#.....#", "#..#..#", "##....#", "#######"]},
-    {"id": "vault", "name": "The Birth Vault", "parent": "mile", "color": "#8bf4ff", "scene": "SampleScene", "rows": ["#######", "#..##.#", "##.##.#", "#.....#", "#.###.#", "#.....#", "###.###", "#######"]},
+    {"id": "vault", "name": "The Birth Vault", "parent": "mile", "color": "#8bf4ff", "scene": "SampleScene", "rows": ["#######", "#..##.#", "##.##.#", "#........#", "#.###.#", "#.....#", "###.###", "#######"]},
     {
       "id": "city",
       "name": "Arrears Row",
@@ -589,7 +600,7 @@
       "name": "01 A   /   Intake",
       "parent": "sewer",
       "color": "#30e5ce",
-      "rows": ["#..##","#...#","##.##","##..#","##...","#..#.","####."],
+      "rows": ["#..##","#.....#","##.##","##..#","##...","#..#.","####."],
       "scene": "SampleScene"
     },
     {
@@ -626,6 +637,8 @@
     }
   ],
   "edges": [
+    {"area": "1A", "a": 13, "b": 14, "key": "overflow", "hidden": [14,15]},
+    {"area": "vault", "a": 36, "b": 37, "key": "escrowed", "hidden": [37,38]},
     {"area": "vault", "a": 31, "b": 41, "key": "unseal"},
     {"area": "vault", "a": 35, "b": 45, "key": "unseal"},
     {
@@ -641,6 +654,25 @@
     }
   ],
   "sites": [
+    {"id": "gauge", "area": "1A", "cell": 13, "kind": "panel", "name": "Leaking seam",
+      "text": "Vestige maintenance. The gauge reads 90 kPa. Release enough pressure to leave 30 kPa. The first leak is free.",
+      "choices": [
+        {"label": "Vent 30 kPa", "reply": "60 kPa left. The pump refills. Try again."},
+        {"label": "Vent 60 kPa", "flag": "overflow", "reply": "A service wall slides east. Something scratches behind it."},
+        {"label": "Strength 5  /  Pull the valve", "check": "Strength", "threshold": 5, "flag": "overflow", "reply": "The handle comes away with the wall.", "fail": "Seized solid. Try venting."}]},
+    {"id": "severance", "area": "1A", "cell": 15, "kind": "memo", "name": "Shift locker", "requires": "overflow",
+      "text": "FROM   /   ClotCo Payroll    ·    We have reclassified your last shift as an autopsy. Please return the gloves before reporting for collection.",
+      "choices": [{"label": "Keep the gloves", "gift": "waiver", "reply": "Waiver gloves recovered. Your signature was already inside."}]},
+    {"id": "audit", "area": "vault", "cell": 36, "kind": "panel", "name": "Blank ledger",
+      "text": "Rook & Rook. Three newborns have two paid copies each. Enter the number of originals to open the off-book reserve.",
+      "choices": [
+        {"label": "Six", "reply": "Those are the copies. Originals are never billed twice."},
+        {"label": "Nine", "reply": "That counts every body. Only the originals own their names."},
+        {"label": "Three", "flag": "escrowed", "reply": "The shelving rotates. A collection agent is still on duty."},
+        {"label": "Tech 5  /  Trace the originals", "check": "Tech", "threshold": 5, "flag": "escrowed", "reply": "You match three unique signatures. The reserve opens.", "fail": "Records encrypted. Count the originals by hand."}]},
+    {"id": "reserve", "area": "vault", "cell": 38, "kind": "memo", "name": "Reserve drawer", "requires": "escrowed",
+      "text": "FROM   /   Rook & Rook    ·    Sell the spare hearts before liquidation. Each survivor represents an ongoing warranty obligation.",
+      "choices": [{"label": "Recover the implant", "gift": "buffer", "reply": "Escrow heart recovered. Warranty void on first beat."}]},
     {"id": "Rue", "job": "Caster", "name": "Rue", "area": "mile", "kind": "talk", "cell": 21, "model": "Rue", "destination": "deed", "errand": "They copied my sister for a lab trial. Find her release code at the birth registry.", "thanks": "She can wake up under her own name.", "perk": "Echo", "reaction": "Cover is how they get the next sample. Never give them blood.", "partner": "Sol", "exchange": "Rue   “You wrote that flyer?”    Sol   “I stole your last line.”", "text": "“I used to cross the lab picket line to see my sister. Then one day there were six of her. I want the original back.”", "choices": [{"label": "Join the crew", "recruit": true, "reply": "Good. I know what their swarms can do."},{"label": "Wait here", "reply": "I’ll be right here."}]},
     {"id": "Ada", "job": "Medic", "name": "Ada", "area": "mile", "kind": "talk", "cell": 25, "model": "Ada", "destination": "breaker", "errand": "I signed the blackout order. Help me reconnect the dialysis ward at the breaker.", "thanks": "The ward lights are on. I can hear the pumps again.", "perk": "Current", "reaction": "I used to price those plans. We charged extra for hope.", "partner": "Rue", "exchange": "Ada   “I owe this block an apology.”    Rue   “Start with the lights.”", "text": "“Chief of cost containment. That used to sound impressive. Now I carry this bag and knock on doors.”", "choices": [{"label": "Join the crew", "recruit": true, "reply": "One last house call."},{"label": "Wait here", "reply": "I’ll be right here."}]},
     {"id": "SolCity", "cell": 74, "area": "city", "name": "Sol", "text": "“I told you I’d make it. My old printer is still under the tracks.”", "kind": "talk", "requires": "rescued", "job": "Fighter", "model": "Sol", "contact": "Sol", "choices": [{"label": "Join the crew", "reply": "I’ll carry the paper.", "recruit": true},{"label": "Where next?", "reply": "Walk west to the north gate at 1,7. Or take FareWell from 5,5."}]},
@@ -1157,6 +1189,8 @@
     }
   ],
   "quests": [
+    {"id": "overflow", "target": "gauge", "hint": "Drain the overflow room"},
+    {"id": "escrowed", "target": "audit", "hint": "Open the off-book reserve"},
     {"id": "power", "target": "breaker", "hint": "Power the ward · 5,4"},
     {"id": "unseal", "target": "release", "hint": "Open the archive · 1,3"},
     {"id": "proof", "target": "deed", "hint": "Birth registry · 3,6"},

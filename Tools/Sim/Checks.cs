@@ -50,7 +50,7 @@ namespace Cyber
                 var g = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points-points,0,0,points,0});
                 g.S.area="1A";
                 g.S.cell=42;
-                g.Local.Single().hp=0;
+                g.Local.Single(e=>e.id=="batch0").hp=0;
                 return g;
             }
             var low = AtValve(0);
@@ -85,6 +85,7 @@ namespace Cyber
                 catch (ArgumentException) { return; }
                 throw new InvalidOperationException("Invalid manifest accepted");
             }
+            Reject(p => p.beasts.Single(b=>b.id=="trustee").phaseAt=200);
             Reject(p => p.jobs[1].id = p.jobs[0].id);
             Reject(p => p.jobs[0].kit[0] = "unlisted");
             Reject(p => p.areas.Single(x=>x.id=="3").rows[4] = "#...#...#");
@@ -113,7 +114,7 @@ namespace Cyber
             g.S.area="1A";
             g.S.cell=22;
             g.S.facing=0;
-            var enemy=g.Local.Single();
+            var enemy=g.Local.Single(e=>e.id=="batch0");
             enemy.cell=32;
             Check(g.Targets(enemy).SequenceEqual(new[]{g.Lead}),"protected");
             g.S.facing=2;

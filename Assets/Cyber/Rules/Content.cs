@@ -45,6 +45,9 @@ namespace Cyber
     [Serializable] internal sealed class Beast
     {
         public string id, name, behavior, status, model;
+        public string intro, phase, warning;
+        public int phaseAt, drain;
+        public bool allRows;
         public int hp, initiative, range, damage, armor, reward, xp, windupBonus, resist, ammo;
     }
 
@@ -67,6 +70,7 @@ namespace Cyber
     {
         public string area, key;
         public int a, b;
+        public int[] hidden;
     }
 
     [Serializable] internal sealed class Quest
@@ -156,7 +160,13 @@ namespace Cyber
                 Require(i.cost > 1 && (string.IsNullOrEmpty(i.slot) || Stats.Slots.Contains(i.slot))
                     && (string.IsNullOrEmpty(i.effect) || Effects.ContainsKey(i.effect)), i.id);
             foreach (var b in Beasts.Values)
+            {
                 Require(string.IsNullOrEmpty(b.status) || Effects.ContainsKey(b.status), b.id);
+                if (b.phaseAt!=0 || !string.IsNullOrEmpty(b.phase))
+                    Require(b.phaseAt>0 && b.phaseAt<b.hp && b.windupBonus>0 && b.behavior=="sweep"
+                        && !string.IsNullOrEmpty(b.intro) && !string.IsNullOrEmpty(b.phase)
+                        && !string.IsNullOrEmpty(b.warning) && b.drain>=0, b.id);
+            }
             foreach (var a in Areas.Values)
                 Require(Scenes.Contains(a.scene) && (string.IsNullOrEmpty(a.parent) || Areas.ContainsKey(a.parent)), a.id);
             foreach (var s in Spawns.Values)
@@ -164,6 +174,7 @@ namespace Cyber
             foreach (var q in Quests.Values) Require(Sites.ContainsKey(q.target), q.id);
             foreach (var e in Edges)
                 Require(Areas[e.area].Walk(e.a) && Areas[e.area].Walk(e.b) &&
+                    (e.hidden==null || e.hidden.All(Areas[e.area].Walk)) &&
                     (string.IsNullOrEmpty(e.key) || Quests.ContainsKey(e.key)), e.area);
             foreach (var s in Sites.Values)
             {

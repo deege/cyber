@@ -24,7 +24,10 @@ namespace Cyber
                 !Phrase.Compatible("{0}","{0}{") && !Phrase.Compatible("{0}","lost"),"placeholder safety");
             Benefits(data);
             Battle(data);
+            Phases(data);
+            Rooms(data,json);
             Impacts(data);
+            Recovery(data,json);
             Crew(data,json);
             var g=Fresh(data);
             g.S.cell=55;
@@ -100,6 +103,89 @@ namespace Cyber
                     (job=="Tech"?"gun":job=="Caster"?"nano":"bar"),"resolved hit "+job);
                 Check(g.Impacts.Where(c=>c.victim!=null).Sum(c=>c.amount)==g.S.taken-taken,"incoming damage");
                 Check(!g.Act("invalid") && g.Impacts.Count==0,"discard old feedback");
+            }
+        }
+
+        static void Recovery(Catalog data,JsonSerializerOptions json)
+        {
+            Game Reload(Game game) => new(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(game.S,json),json));
+            var g=Fresh(data,"Caster");
+            g.S.area="1B";
+            g.S.cell=27;
+            Check(g.Act("turn 1") && g.Foes.Count==2,"recovery encounter");
+            foreach (var foe in g.Foes) foe.hp=1;
+            Check(g.Act("cast spark sponsor") && g.Impacts.First().source=="spark","burn impact");
+            Check(!g.Act("collect") && g.Fighting,"no looting under fire");
+            Check(g.Act("ability batch7") && !g.Fighting,"finish encounter");
+            var receipt=g.Receipt();
+            Check(receipt.Sources.Count==2 && receipt.Gross==30 && receipt.Fees==2 && receipt.Rounds==3,"combined receipt");
+            Check(g.S.credits==1 && g.Lead.xp==receipt.Experience && !g.S.bag.Contains("round"),"only XP immediate");
+            g=Reload(g);
+            g.S.area="city";
+            Check(!g.Act("collect"),"different map");
+            g.S.area="1B";
+            g.S.cell=26;
+            Check(!g.Act("collect"),"no line of sight");
+            g.S.cell=37;
+            Check(g.Act("collect") && g.S.credits==29 && g.S.bag.Count(id=>id=="round")==3,"claim after load");
+            g=Reload(g);
+            Check(!g.Act("collect") && g.S.credits==29 && g.Lead.xp==receipt.Experience,"no double payment");
+            var old=JsonSerializer.Serialize(g.S,json).Replace(",\"unclaimed\":false","");
+            Check(!new Game(data,JsonSerializer.Deserialize<State>(old,json)).Act("collect"),"legacy payouts stay paid");
+        }
+
+        static void Rooms(Catalog data,JsonSerializerOptions json)
+        {
+            foreach (var (area,start,answer,bypass,gift) in new[]{("1A",13,1,2,"waiver"),("vault",36,2,3,"buffer")})
+            {
+                var g=Fresh(data,"Medic");
+                g.S.area=area;
+                g.S.cell=start;
+                Check(!g.Open(start,start+1) && g.Act("choose 0") && !g.Open(start,start+1),"incorrect code");
+                Check(g.Act("choose "+bypass) && g.S.journal.Last().failed,"failed bypass");
+                Check(g.Act("choose "+answer) && g.Open(start,start+1),"solve");
+                g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
+                Check(g.S.journal.Count==3 && g.Open(start,start+1),"journal and door persistence");
+                Check(g.Act("move 1") && g.Fighting,"optional ambush");
+                while (g.Fighting && !g.Over && g.S.turns<40) Check(g.Act("attack "+g.Foes[0].id),"optional fight");
+                Check(!g.Over && g.Act("move 1") && g.Act("choose 0") && g.Act("choose 0") &&
+                    g.S.bag.Count(id=>id==gift)==1 && g.Act("equip lead "+gift),"unique equipment");
+                var alt=Fresh(data,area=="1A"?"Fighter":"Tech");
+                alt.S.area=area;
+                alt.S.cell=start;
+                Check(alt.Act("choose "+bypass) && alt.Open(start,start+1),"attribute bypass");
+            }
+        }
+
+        static void Phases(Catalog data)
+        {
+            var duo=Fresh(data);
+            duo.S.cell=31;
+            Check(duo.Act("choose 0") && duo.Act("row Ivy"),"two occupied rows");
+            duo.S.area="1B";
+            duo.S.cell=27;
+            duo.Local.Single(e=>e.id=="sponsor").hp=0;
+            var unit=duo.Local.Single();
+            unit.hp=duo.Type(unit).phaseAt;
+            Check(duo.Act("turn 1") && duo.WindingUp(unit) && duo.Act("defend") && duo.Act("defend") &&
+                duo.Impacts.Count(hit=>hit.victim!=null)==2,"both rows receive mass admission");
+            foreach (var area in new[]{"1B","vault"})
+            {
+                var g=Fresh(data,"Caster");
+                g.S.area=area;
+                g.S.cell=area=="1B"?27:52;
+                foreach (var other in g.Local.Where(x=>g.Type(x).phaseAt==0)) other.hp=0;
+                Check(g.Act("turn 1") && g.Boss!=null && g.WindingUp(g.Boss),"boss introduction");
+                var foe=g.Boss;
+                var b=g.Type(foe);
+                Check(g.Events.Any(line=>line.Contains(b.intro)),"broadcast");
+                foe.hp=b.phaseAt+1;
+                Check(g.Act("ability "+foe.id) && g.InFinalPhase(foe) && !g.Strikes.Any()
+                    && g.WindingUp(foe) && g.Events.Any(line=>line.Contains(b.warning)),"fresh phase warning");
+                Check(area=="1B"?g.Armor(foe)==0:g.Resistance(foe)==0,"phase vulnerability");
+                int energy=g.Lead.nano;
+                g.S.combat=18;
+                Check(g.Act("defend") && g.Strikes.Contains(foe.id) && g.Lead.nano==energy+2-b.drain,"phase sweep");
             }
         }
 

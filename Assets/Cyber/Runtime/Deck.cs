@@ -26,7 +26,7 @@ namespace Cyber
             if (Compact)
             {
                 CompactVitals();
-                if (game.Fighting) QuickBattle();
+                if (game.Fighting) { QuickBattle(); EncounterTools(); }
                 else
                 {
                     ContactKey(W-264,628,246,74);
@@ -47,7 +47,7 @@ namespace Cyber
             ui.Box(Edge-10,0,2,720,"#2ED881");
             ui.Plate("BasicPanelGradient",Edge-8,0,135,720,"#00FF8812");
             ui.Plate("GlowingLineThin",Edge,50,380,32,Mint);
-            if (game.Fighting) Battle();
+            if (game.Fighting) { Battle(); EncounterTools(); }
             else Explore();
             if (game.Foes.Count!=1 || S.party.Count<=2)
             {
@@ -68,7 +68,7 @@ namespace Cyber
             Tab("Sheet","DogTag","Sheet");
             Tab("Inventory","Backpack","Pack");
             Tab("Formation","Tiles","Rows");
-            Tab("Log","Chat","Log");
+            Tab("Log","Chat","Journal");
             Tab("Pause","Pause","Pause");
             Message();
         }
@@ -97,6 +97,11 @@ namespace Cyber
         void Message()
         {
             string line=game.Message;
+            if (game.Boss!=null && note.Empty)
+            {
+                var b=game.Type(game.Boss);
+                if (line.Contains(b.intro) || line.Contains(b.warning)) return;
+            }
             float width=Math.Min(W-Dock-36,710);
             if (S.area=="city" && !game.Fighting)
             {
@@ -181,6 +186,11 @@ namespace Cyber
         {
             var here=game.Here;
             bool ready=here!=null && game.Available(here);
+            if (game.Searchable.Any())
+            {
+                if (ready) SearchKey(16,194,265,68,false);
+                else { SearchKey(x,y,w,h,true); return; }
+            }
             if (Compact && !ready) return;
             Phrase label=here==null?"No contact":ready?F("{0}   >",here.name):here.kind=="rail"?"Premium required":"Locked";
             if (!Compact)
@@ -199,7 +209,11 @@ namespace Cyber
         {
             if (game.Fighting) { CombatKey(0); return; }
             var here=game.Here;
-            if (here==null || !game.Available(here)) return;
+            if (here==null || !game.Available(here))
+            {
+                if (game.Searchable.Any()) Open("Loot");
+                return;
+            }
             if (!string.IsNullOrEmpty(here.to)) Play("travel");
             else Open(here.kind=="shop"?"Shop":"Talk");
         }
@@ -231,6 +245,7 @@ namespace Cyber
             int bottom=center+2+(cells.Min(p=>p/10)+cells.Max(p=>p/10))*10;
             foreach (int p in cells)
             {
+                if (data.Edges.Any(e=>e.area==S.area && !game.Has(e.key) && e.hidden?.Contains(p)==true)) continue;
                 float x=Edge+left+p%10*20, y=bottom-p/10*20;
                 var site=data.At(S.area,p);
                 bool enemy=game.Local.Any(e=>e.revealed && e.cell==p);
@@ -245,18 +260,21 @@ namespace Cyber
 
         void History()
         {
-            Frame("Activity   /   since start or load");
+            Frame("Journal");
+            JournalTabs();
+            if (journalTab==0) { Objectives(); return; }
+            if (journalTab==1) { Dialogue(); return; }
             int i=0;
-            foreach (var entry in game.Messages.AsEnumerable().Reverse().Skip(page*8).Take(8))
+            foreach (var entry in game.Messages.AsEnumerable().Reverse().Skip(page*7).Take(7))
             {
-                int y=102+i++*62;
+                int y=176+i++*62;
                 ui.Box(26,y,W-52,57);
                 ui.Text(44,y,155,57,F("{0}/{1}/{2}",entry.turn,entry.area,entry.cell),21,Mint,true);
                 ui.Text(206,y,W-250,57,entry.line,22);
             }
             ui.Button(26,616,195,70,"Newer",page==0?null:()=>{page--;Draw();});
-            ui.Button(230,616,195,70,"Older",game.Messages.Count<=(page+1)*8?null:()=>{page++;Draw();});
-            ui.Text(449,616,W-490,70,"Turn / area / cell     ·     Newest first",20,Muted,true);
+            ui.Button(230,616,195,70,"Older",game.Messages.Count<=(page+1)*7?null:()=>{page++;Draw();});
+            ui.Text(449,616,W-490,70,"Turn / area / cell    ·    Since load",20,Muted,true);
         }
     }
 }

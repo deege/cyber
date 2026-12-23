@@ -49,6 +49,7 @@ namespace Cyber
             W = Mathf.Min(1550, safe.width / scale-2*margin);
             root.anchoredPosition = new(safe.center.x - W * scale / 2, safe.center.y + 360 * scale - Screen.height);
             root.localScale = Vector3.one * scale;
+            portraits.Clear();
             used = 0;
             if (reset) focus = 0;
             buttons.Clear();
@@ -144,6 +145,26 @@ namespace Cyber
             }
         }
 
+        readonly List<(RawImage image,Texture2D[] frames)> portraits=new();
+
+        internal void Portrait(float x,float y,float size,Texture2D[] frames)
+        {
+            var image=Part<RawImage>(x,y,size,size,White);
+            image.texture=frames[0];
+            portraits.Add((image,frames));
+        }
+
+        /// <summary>Offset glance timing per character without redrawing the interface.</summary>
+        internal void AnimateFaces(float time)
+        {
+            foreach (var (image,frames) in portraits)
+            {
+                float t=Mathf.Repeat(time+image.rectTransform.anchoredPosition.x*.008f+image.rectTransform.anchoredPosition.y*.013f,5.7f);
+                int pose=Mathf.RoundToInt(Mathf.Clamp01(Mathf.Min(t,2.5f-t)*1.55f)*4);
+                if (image.texture!=frames[pose]) image.texture=frames[pose];
+            }
+        }
+
         internal void Portrait(float x, float y, float size, Texture texture) =>
             Part<RawImage>(x,y,size,size,White).texture = texture;
 
@@ -215,9 +236,13 @@ namespace Cyber
             return true;
         }
 
+        internal Action Clicked;
+
         internal void Submit()
         {
-            if (buttons.Count > 0) buttons[focus].click();
+            if (buttons.Count==0) return;
+            Clicked?.Invoke();
+            buttons[focus].click();
         }
 
         internal void Cycle()

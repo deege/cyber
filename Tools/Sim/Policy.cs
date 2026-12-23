@@ -7,7 +7,10 @@ namespace Cyber
     /// <summary>Authored itinerary with state-dependent party, supply and combat decisions.</summary>
     internal sealed class Policy
     {
-        readonly bool nano, solo, lose, crew;
+        readonly bool nano, solo, lose, crew, gunner, frugal, balanced;
+        internal readonly List<(string key,int turns,int taken,int energy,int ammo,bool lost)> Battles=new();
+        string encounter;
+        int start, damage, power, rounds;
         readonly string scope;
         internal readonly Game G;
         internal readonly List<string> Commands = new();
@@ -16,13 +19,17 @@ namespace Cyber
         internal Policy(Catalog data, int seed, string policy, bool fixedStart, string scope)
         {
             this.scope = scope;
+            gunner=policy=="gun-heavy";
+            frugal=policy=="frugal";
+            balanced=policy=="balanced";
             crew = policy == "crew";
             nano = policy == "nano";
             lose = policy == "failure";
             solo = data.Jobs.ContainsKey(policy) || lose;
-            string job = solo && !lose ? policy : fixedStart ? "Tech" : nano ? "Caster" : "Fighter";
+            string job = solo && !lose ? policy : fixedStart || gunner ? "Tech" : nano ? "Caster" : balanced ? "Medic" : "Fighter";
             var extra = new int[7];
-            extra[fixedStart ? 1 : nano ? 3 : 2] = data.Points;
+            extra[fixedStart || gunner ? 1 : nano ? 3 : 2] = data.Points;
+            if (balanced && !fixedStart) { extra[2]=data.Points/2; extra[1]=data.Points-extra[2]; }
             G = Game.Start(data, seed, "Ash", job, extra);
         }
 
@@ -31,15 +38,16 @@ namespace Cyber
             Do("choose 0");
             Walk("NN");
             Do("choose 0");
-            if (!solo && (scope == "campaign" || scope == "demo"))
+            if (!solo && !frugal && (scope == "campaign" || scope == "demo"))
             {
                 Walk(nano ? "EEEN" : "W");
                 Do("choose 0");
                 Do("row " + (nano ? "lead" : "Ivy"));
                 Walk(nano ? "SWW" : "E");
-                if (!nano) Walk("SW");
+                bool armory=nano || balanced || gunner;
+                if (!nano) Walk(armory?"E":"SW");
                 Do("sell patch");
-                if (!nano)
+                if (!nano && !gunner && !balanced)
                 {
                     Do("sell patch");
                     Do("remove Ivy coat");
@@ -47,8 +55,8 @@ namespace Cyber
                     Do("buy mesh");
                     Do("equip lead mesh");
                 }
-                else Do("buy round");
-                Walk(nano ? "W" : "EN");
+                else { Do("buy round"); if (gunner) Do("buy round"); }
+                Walk(armory ? "W" : "EN");
                 if (crew)
                 {
                     Walk("EEEN");
@@ -80,7 +88,7 @@ namespace Cyber
         void SecondDistrict()
         {
             Do("continue");
-            if (!solo)
+            if (!solo && !frugal)
             {
                 Do("subscribe where");
                 Do("subscribe recall");
@@ -89,7 +97,7 @@ namespace Cyber
             Walk(nano?"SS":"SSWWWWNN");
             Do("travel");
             Walk("N");
-            if (!solo && !crew)
+            if (!solo && !crew && !frugal)
             {
                 if (!nano) Walk("W");
                 Do("choose 0");
@@ -130,7 +138,7 @@ namespace Cyber
                 if (G.Here?.kind == "cache" && G.S.area!="city" || G.Here?.id=="vaultAid")
                 {
                     Do("choose 0");
-                    if (nano || solo) Do("choose 1");
+                    if (nano || solo || frugal || balanced) Do("choose 1");
                     if (G.Best("Perception") >= 3 && G.Here.kind=="cache")
                     {
                         Do("choose 2");
@@ -139,7 +147,7 @@ namespace Cyber
                 }
                 foreach (var m in G.S.party)
                 {
-                    if (m.points > 0) Do($"raise {m.id} " + (nano ? "Tech" : "Strength"));
+                    if (m.points > 0) Do($"raise {m.id} " + (nano ? "Tech" : gunner ? "Reflexes" : balanced && m.level%2==0 ? "Vitality" : "Strength"));
                     if (m.skills>0 && G.Has("second"))
                     {
                         var branch=G.Data.Effects.Values.FirstOrDefault(x=>!string.IsNullOrEmpty(x.parent) && G.CanTrain(m,x.id));
@@ -161,9 +169,11 @@ namespace Cyber
             if (lose) Do("defend");
             else if (G.Lead.hp < 13 && G.S.bag.Contains("patch")) Do("use lead patch");
             else if (a.job == "Medic" && a.nano >= 2 && G.Lead.hp < 24) Do("medic lead");
-            else if (a.job=="Tech" && a.nano>=2 && G.CanOverride(e) && (G.WindingUp(e) || G.Type(e).resist>0))
+            else if (gunner && G.Sheet(a).Weapon?.ammo==true && G.S.bag.Contains("round") && G.CanAttack(e)) Do("attack "+e.id);
+            else if (a.job=="Tech" && a.nano>=2 && G.CanOverride(e) && (G.WindingUp(e) || G.Resistance(e)>0))
                 Do("ability "+e.id);
             else if (G.WindingUp(e) && !G.CanAttack(e) && G.Vent!=null) Do("vent");
+            else if (a.programs.Contains("spark3") && a.nano>=G.Data.Items["spark3"].energy) Do("cast spark3 "+e.id);
             else if (a.programs.Contains("spark") && a.nano >= 3) Do("cast spark " + e.id);
             else if (a.nano >= 2 && a.job != "Medic" && (a.job != "Tech" || G.CanOverride(e)) && (a.job != "Fighter" || G.CanAttack(e)))
                 Do("ability " + e.id);
@@ -177,9 +187,24 @@ namespace Cyber
         void Do(string action)
         {
             if (G.Over && action!="continue") return;
+            int turn=G.S.turns, taken=G.S.taken;
             if (Commands.Count >= 500 || !G.Act(action))
                 throw new InvalidOperationException($"{G.S.area}/{G.S.cell}: {action} after {Last} / {G.Message}");
             Commands.Add(action);
+            if (encounter==null && G.Fighting)
+            {
+                encounter=G.S.area+"/"+string.Join("+",G.Foes.Select(e=>e.id));
+                start=turn;
+                damage=taken;
+                power=G.S.energy;
+                rounds=G.S.ammo;
+            }
+            if (encounter!=null && (!G.Fighting || G.Over))
+            {
+                Battles.Add((encounter,G.S.turns-start,G.S.taken-damage,G.S.energy-power,G.S.ammo-rounds,G.Over));
+                encounter=null;
+            }
+            if (G.Searchable.Any()) Do("collect");
         }
     }
 }

@@ -15,7 +15,16 @@ namespace Cyber
         public List<string> flags = new(), seen = new(), bag = new(), packs = new();
         public List<Member> party = new(), reserve = new();
         public List<Mutant> enemies = new();
+        public List<Exchange> journal = new();
         public int won, taken, dealt, downs, ammo, energy, supplies;
+    }
+
+    /// <summary>Resolve the recorded conversation through the loaded language and content pack.</summary>
+    [Serializable] internal sealed class Exchange
+    {
+        public string site;
+        public int choice, turn;
+        public bool failed;
     }
 
     [Serializable] internal sealed class Member
@@ -39,6 +48,8 @@ namespace Cyber
         public string id;
         public int cell, hp, waypoint;
         public bool revealed;
+        // Missing in earlier saves, whose defeated enemies have already paid out.
+        public bool unclaimed;
     }
 
     /// <summary>Rebuild effective values from sources so replacing gear never leaves residual bonuses.</summary>

@@ -15,6 +15,11 @@ if (args.Contains("test"))
 int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
 string scope = args.Contains("demo") ? "demo" : args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
 bool same = args.Contains("fixed");
+if (args.Contains("compare"))
+{
+    Comparison.Report(data,count,scope,same);
+    return;
+}
 var profiles = args.Contains("test") ? new[]{"Fighter","Medic","Tech","Caster","failure","crew"} : new[]{"tank","nano"};
 foreach (string policy in profiles)
 {

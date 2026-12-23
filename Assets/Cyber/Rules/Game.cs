@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.7";
+        internal const string Revision = "1.9";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -31,6 +31,7 @@ namespace Cyber
         {
             Data = data;
             S = state;
+            S.journal ??= new();
             if (S.schema != 1 || !data.Areas[S.area].Walk(S.cell) || S.packs.Any(id => !data.Versions.ContainsKey(id)))
                 throw new ArgumentException("Incompatible save or missing pack.");
             foreach (var spawn in Data.Spawns.Values)
@@ -68,6 +69,7 @@ namespace Cyber
         {
             Strikes.Clear();
             Impacts.Clear();
+            SupportPulse = null;
             if (command=="continue" && S.success && S.area=="city" && Has("rescued") && !Has("second"))
             {
                 S.success=false;
@@ -83,6 +85,7 @@ namespace Cyber
             if (op == "use") return Use(member, arg);
             if (op == "row") return Row(member);
             if (Fighting) return Combat(op, id, arg);
+            if (op == "collect") return Collect();
             if (op == "subscribe") return Subscribe(id);
             if (op == "clinic") return Treat(member);
             if (op == "choose") return Choose(int.Parse(id));
@@ -219,7 +222,9 @@ namespace Cyber
             var c = site.choices[index];
             if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.Person))) return false;
             if (!string.IsNullOrEmpty(c.job) && !S.party.Any(m=>m.job==c.job && m.hp>0)) return false;
-            if (!string.IsNullOrEmpty(c.check) && Best(c.check) < c.threshold) return Say(c.fail);
+            bool failed=!string.IsNullOrEmpty(c.check) && Best(c.check)<c.threshold;
+            S.journal.Add(new Exchange {site=site.id,choice=index,failed=failed,turn=S.turns});
+            if (failed) return Say(c.fail);
             if (!Has(c.flag)) S.flags.Add(c.flag);
             if (c.flag=="broadcast") S.success=true;
             string key = site.id + "/" + index;

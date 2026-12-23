@@ -9,11 +9,11 @@ LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"')
 FIELD = re.compile(r"\{\d+(?::0+)?\}")
 CONTENT = {
     "jobs": "id ability brief", "products": "name kind note slot",
-    "effects": "id stat", "beasts": "name", "areas": "id name",
+    "effects": "id stat", "beasts": "name intro phase warning", "areas": "id name",
     "sites": "name text errand thanks reaction exchange", "quests": "hint",
 }
 # Exclude asset IDs, internal screen routes and command constants.
-INTERNAL = set("CYBER_CAPTURE Cyber Notice Packs Menu Create HUD Guide Result Target Panel1Stroke GlowingLineThin BasicPanelGradient ArrowRight02 DogTag Backpack Tiles Chat Eye Compass SignalFull BottomLine Heart Bolt Shield HealthKit Cart Bill Chest MapMarker WarningTriangle Warning02 ArrowDown02 ArrowUp02 NESW FWD BACK SolCity Hit Impacts Pistol Rifle Streaks Trace".split())
+INTERNAL = set("CYBER_CAPTURE Cyber Notice Packs Menu Create HUD Guide Result Target Panel1Stroke GlowingLineThin BasicPanelGradient ArrowRight02 DogTag Backpack Tiles Chat Eye Compass SignalFull BottomLine Heart Bolt Shield HealthKit Cart Bill Chest MapMarker WarningTriangle Warning02 ArrowDown02 ArrowUp02 NESW FWD BACK SolCity Hit Impacts Pistol Rifle Loot Streaks Trace".split())
 INTERNAL.update(["L 90", "R 90", "Facing ", "Allocate all points.",
                  "Incompatible save or missing pack.", "Impact trails", "Target marker", "LocalArt/Portal/ArrowDown"])
 
@@ -30,15 +30,15 @@ def sources():
                 for choice in row.get("choices", []):
                     for key in ("label", "reply", "fail", "check"):
                         yield choice.get(key)
-    for folder, files in [("Runtime", "Shell Hud Deck CombatDeck PartyScreens CrewScreens BattleFx"),
-                          ("Rules", "Benefits Game Combat Crew State")]:
+    for folder, files in [("Runtime", "Shell Hud Deck CombatDeck PartyScreens CrewScreens BattleFx LootScreen Inspect Journal"),
+                          ("Rules", "Benefits Game Combat Crew State Salvage")]:
         for name in files.split():
             code = (ROOT / folder / (name + ".cs")).read_text(encoding="utf-8")
             for literal in LITERAL.findall(code):
                 word = json.loads(literal)
                 if "{0" in word or (word[:1].isupper() and "_" not in word and word not in INTERNAL):
                     yield word
-    for name in ("Street", "StreetLife", "HollowMile", "SewerDetails"):
+    for name in ("Street", "StreetLife", "HollowMile", "SewerDetails", "District"):
         for line in (ROOT / "Runtime" / (name + ".cs")).read_text(encoding="utf-8").splitlines():
             if re.search(r'kit.Sign\(|Marquee\(|Signboard\(|return "', line):
                 for literal in LITERAL.findall(line):

@@ -26,14 +26,19 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] Keep crew names and health visible in compact mode and inset the UI within the safe area.
 - [x] Support translation tables for the interface, authored content, action history and in-world signage.
 - [x] Replay both chapters in a muted local Mac player and compare events with the simulator. Check both HUD modes at phone, tablet, handheld and desktop sizes.
+- [x] 0.8.5 · Add weapon-specific reactions, muzzle flashes, impact sparks, nano effects and enemy collapses. Show searchable remains with a receipt for credits, ammunition and Life™ deductions.
+
+### 0.8.6 through 0.8.10 · implemented
+
+- [x] 0.8.6 · Introduce OR-9 and the Trustee with distinct half-health phases, vulnerabilities and attack warnings.
+- [x] 0.8.7 · Animate portraits and add a skill tree, objectives, saved dialogue, combat previews and sponsor ads.
+- [x] 0.8.8 · Hide two optional side rooms with puzzles, attribute bypasses, encounters, company mail and equipment.
+- [x] 0.8.9 · Compare five automated policies, encounters, Medic loadouts and nano revisions. Give new Medics a Strike shield.
+- [x] 0.8.10 · Add district themes, adaptive combat layers, interface and weapon sounds, creature calls and corporate jingles.
 
 ### Remaining work
 
-- **Combat** — Distinct boss introductions and phases, death reactions, visible loot and additional weapon effects.
-- **Interface** — Animated portraits, skill tree visualization, journal with objectives and dialogue history, more detailed ability previews and corporate advertising.
-- **Exploration** — Secret rooms, optional fights, puzzles, multiple ways through locks, company correspondence and hidden equipment.
-- **Balance** — Add player policies, equipment and encounter comparisons. Investigate Medic attrition and nano efficiency in human playtests.
-- **Audio** — District music, adaptive combat music, interface and weapon sounds, creature voices and corporate jingles.
+- **Playtests** — Check Medic attrition, gun and nano efficiency, and the audio mix with human players. In the 0.8.10 fixed comparison, solo Casters with all four points in Reflexes fell at OR-9 in 4 of 100 runs with BurnRate v1 and 7 with v3.
 - **Readiness** — Guided opening, accessibility options, multiple save slots, credits, feedback flow, performance profiling and physical device testing.
 
 ## Proposed milestones

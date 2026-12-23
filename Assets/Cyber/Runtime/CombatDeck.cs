@@ -34,6 +34,7 @@ namespace Cyber
 
         void SelectEnemy(Mutant enemy)
         {
+            world.Effects.HoldAim=false;
             Mark=enemy;
             Draw();
         }
@@ -50,13 +51,33 @@ namespace Cyber
             if (S.party.Count<=2)
             {
                 var b=game.Type(Mark);
-                ui.Text(Edge+5,turnY+31,370,32,F("Attack range {0} m   /   {1} nano resist",world.Metres(b.range),b.resist),19,Mint,true);
+                ui.Text(Edge+5,turnY+31,370,32,F("Attack range {0} m   /   {1} nano resist",world.Metres(b.range),game.Resistance(Mark)),19,Mint,true);
             }
             if (group) Initiative(Edge+4,turnY+35+(S.party.Count<=2?34:0),372,S.party.Count<=2?94:54);
             else if (S.party.Count<=2) Initiative(Edge+4,282,372,39);
             else Initiative(Edge+5,2,266,65);
             if (game.Vent!=null) VentKey(Edge,325);
             else ui.Text(Edge+4,324,372,57,data.Jobs[game.Actor.job].brief,20,Muted);
+        }
+
+        /// <summary>Keep targeting available during boss broadcasts.</summary>
+        void EncounterTools()
+        {
+            int y=Compact ? ListBottom+36 : game.Foes.Count>1 ? ListBottom : 14;
+            var boss=game.Boss;
+            if (boss!=null && note.Empty)
+            {
+                var b=game.Type(boss);
+                bool final=game.InFinalPhase(boss);
+                string tone=final?Red:Gold;
+                ui.Panel(16,y,340,111,"#03140DF2",tone);
+                ui.Plate(final?"WarningTriangle":"SignalFull",28,y+10,30,30,tone);
+                ui.Text(66,y+5,280,39,final?F("II   /   {0}",b.phase):F("I   /   {0}",b.name),21,tone,true);
+                ui.Text(30,y+45,314,60,final?b.warning:b.intro,20,White,true);
+                y+=119;
+            }
+            if (!Compact || tray)
+                ui.Button(16,y+(Compact && !note.Empty?68:0),174,59,"Inspect",()=>Open("Inspect"),icon:"Map_Target",size:21);
         }
 
         void Initiative(float x,int y,int width,int height) =>
@@ -100,7 +121,7 @@ namespace Cyber
         Phrase TargetName(Mutant enemy)
         {
             string name=game.Type(enemy).name;
-            var peers=S.enemies.Where(e=>data.Spawns[e.id].area==S.area && game.Type(e).name==name).ToList();
+            var peers=S.enemies.Where(e=>e.revealed && data.Spawns[e.id].area==S.area && game.Type(e).name==name).ToList();
             return peers.Count>1?F("{0} #{1}",name,peers.IndexOf(enemy)+1):name;
         }
 

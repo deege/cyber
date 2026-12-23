@@ -13,7 +13,15 @@ For a fresh checkout, restore the licensed Easy Save 3 plugin under `Assets/Plug
 
 ## 0.8 · Player experience preview
 
-The [roadmap](ROADMAP.md) separates this first pass from the remaining work. The 0.8.4 preview uses HONETi’s Blue Sci-fi GUI Kit (297446) for tinted controls, frames, navigation icons and Orbitron headings. Rerun the importer with `Honeti/ScifiBlueGUI` beside `Synty` in the shared library. It preserves the sprite borders and copies the font license into ignored `LocalArt/Portal`. The existing Synty pack supplies equipment icons. The right panel groups your party, objective or encounter, actions and movement. **Log** pages through events since starting or loading. **Settings → Cyber green** selects the default accent. The build version appears at the bottom right of the main menu. **Hide HUD** keeps names, HP bars and essential actions visible. Group encounters list each enemy’s name and health bar in the upper left. The highlighted row and overhead arrow identify the selected enemy. The active crew member’s name and nano energy appear separately. A warning triangle identifies the enemy charging a sweep. Tap the eye to restore the panel. In compact mode the heart shows HP and the bolt shows nano energy. **Actions** opens the six combat controls. From left to right the top row is weapon, class ability and nano. The bottom row is defend, use item and change row. **Hide Actions** keeps the weapon available. Controls sit inside an extra margin within the device safe area.
+The [roadmap](ROADMAP.md) separates this first pass from the remaining work. The 0.8.10 preview uses HONETi’s Blue Sci-fi GUI Kit (297446) for tinted controls, frames, navigation icons and Orbitron headings. Rerun the importer with `Honeti/ScifiBlueGUI` beside `Synty` in the shared library. It preserves the sprite borders and copies the font license into ignored `LocalArt/Portal`. The existing Synty pack supplies equipment icons. The right panel groups your party, objective or encounter, actions and movement. **Journal** tracks objectives and crew favors. Dialogue saves choices and replies. Activity shows events since starting or loading. **Settings → Cyber green** selects the default accent. The build version appears at the bottom right of the main menu. **Hide HUD** keeps names, HP bars and essential actions visible. Group encounters list each enemy’s name and health bar in the upper left. The highlighted row and overhead arrow identify the selected enemy. The active crew member’s name and nano energy appear separately. A warning triangle identifies the enemy charging a sweep. Tap the eye to restore the panel. In compact mode the heart shows HP and the bolt shows nano energy. **Actions** opens the six combat controls. From left to right the top row is weapon, class ability and nano. The bottom row is defend, use item and change row. **Hide Actions** keeps the weapon available. Controls sit inside an extra margin within the device safe area.
+
+**Search remains** after combat to recover credits and ammunition. The window groups defeats on your square and up to three unobstructed squares along each cardinal direction. Life™ deducts one credit per enemy. XP is immediate. **Collect all** transfers the net payment and rounds. **Back** leaves the loot in place, even across saves. Space or X opens the receipt when no other interaction is available.
+
+**Bosses** broadcast a warning when they enter their second phase. OR-9 sacrifices armor to sweep both rows. The Trustee gives up nano resistance and drains energy on hits. Use **Inspect** for a free preview of the selected target, costs and damage. In compact mode open **Actions** first. **Sheet → Branches** shows the four foundations and their exclusive specializations.
+
+**Exploration** has two optional detours. Try the leaking seam just east of the Intake landing or the blank ledger beyond the Birth Vault parts shelf. Each lock accepts a puzzle solution or an attribute check. The rooms hold company mail and unique equipment. A door stays open after loading. Newly created Medics carry a Strike shield.
+
+**Sound** in Settings controls all audio. Four location themes share a 96 BPM clock with the combat and boss layers. Creature calls are positional. The test harness stays muted.
 
 ## 0.7 · Local demo
 
@@ -77,10 +85,11 @@ The city contains The Spill. Its upper shafts have disjoint grids. The wash is o
 
 ## Code map and authoring
 
-- `Assets/Cyber/Rules` contains engine-independent C#. Content merges manifests and checks IDs, references and route reachability. State holds versioned snapshots and derived stats. Game and Combat process the same commands for both hosts.
+- `Assets/Cyber/Rules` contains engine-independent C#. Content merges manifests and checks IDs, references and route reachability. State holds versioned snapshots and derived stats. Game, Combat and Salvage process the same commands for both hosts.
 - `Assets/Cyber/Resources/base.json` contains the base manifest and definitions. Rows run south to north. A cell is defined by `10*y+x`, with # for walls. A site can hold dialogue, a shop or a transition with a destination and arrival facing. An edge may require a quest flag. Spawn paths list patrol cells. Use stable IDs and additive manifests of the same schema under `Resources/Packs`. Include every collection, even empty ones. Scene IDs register separately from delivery. Only the base scene is shipped.
-- `Runtime/Shell`, `Portal`, `Hud` and `PartyScreens` present the game. `Deck` and `CombatDeck` share controls between both views. `BattleFx` animates damage reported by the rules. Controls shares project input actions. District builds the current area and dresses the sewer sections. Kit handles vendor pivots and portraits. Saves stores JSON through Easy Save under the persistent data path.
+- `Runtime/Shell`, `Portal`, `Hud` and `PartyScreens` present the game. `Deck` and `CombatDeck` share controls between both views. `BattleFx` animates damage reported by the rules. `LootScreen` previews and collects the shared salvage receipt. Controls shares project input actions. District builds the current area and dresses the sewer sections. Kit handles vendor pivots and portraits. Saves stores JSON through Easy Save under the persistent data path.
 - `Rules/Benefits` and `Crew` handle plans and progression. Service product IDs, quest flags and learned effect IDs persist in schema 1. A companion site defines a destination, reward effect, conversation partner and optional return contact. A skill effect can specify a training parent. `Runtime/CrewScreens`, `Loadout` and `HollowMile` present the new systems and places.
+- `Runtime/Journal` resolves saved site and choice references. Keep existing choice order when extending a site. `Inspect` reads combat projections, `Kit` samples portrait poses and `Score` mixes original clips from `Resources/Sound`. Define boss thresholds in `phaseAt` and list concealed map cells in the door edge’s `hidden` array.
 - `Tools/Sim` compiles the same rules and manifest with .NET 9. Policies follow an authored itinerary and choose builds, companions, rows, supplies, progression and combat. Paired seeds start at 1 with separate combat, patrol and check streams.
 
 ## Localization
@@ -95,6 +104,8 @@ Use `Phrase.F` for variable text and pass complete phrases to Portal or Kit.Sign
 
 ```sh
 dotnet run --project Tools/Sim -- 100 demo test replay
+dotnet run --project Tools/Sim -- 100 demo compare > Builds/comparison.csv
+dotnet run --project Tools/Sim -- 100 demo fixed compare > Builds/fixed.csv
 dotnet run --project Tools/Sim -- 100 demo alloc
 dotnet run --project Tools/Sim -- 100 demo fixed
 dotnet run --project Tools/Sim -- 50 trace > Builds/comparison.jsonl
@@ -105,5 +116,7 @@ dotnet run --project Tools/Sim -- 1 test trace > Builds/traces.jsonl
 ```
 
 Default runs compare tank and nano to the first rescue. Add `demo` for the full two chapters, and `alloc` to measure managed allocations per run without trace output. Fixed gives both the same Tech start. Encounter stops after the first fight. Dungeon skips optional city stops. Test exercises focused assertions, solo classes, deliberate defeat and a full crew. Replay exports seed 1 commands and expected events. JSONL includes revisions, actions, events and end state. Simulation measures policy outcomes only.
+
+The CSV compares paired tank, nano, balanced, gun-heavy and frugal policies by encounter and route. Solo Medic rows compare the shielded starting kit with pistol only, rifle and pry bar. Solo Caster rows compare BurnRate versions. These controlled fixtures override starting equipment or programs for measurement. Fixed standardizes the five policy builds on Tech. Solo comparisons keep their class and move the four extra points from Vitality to Reflexes in fixed mode. Every cohort starts at seed 1. Compare losses alongside mean turns because failed routes can end early.
 
 For the local Mac smoke build, close the editor and run Unity with `-batchmode -quit -disableAudio -projectPath "$PWD" -executeMethod Cyber.LocalBuild.Smoke`. Run the resulting executable with `CYBER_CAPTURE="$PWD/Builds"` and `-disableAudio`, then again with the same environment plus `CYBER_RESUME=1`. The second process checks the saved snapshot and compares events before exercising defeat and recruitment. Alternatively set `CYBER_INPUT` to `touch`, `pad` or `keyboard` to drive the UI. Automated runs use separate test slots. The smoke harness is excluded from ordinary builds.
