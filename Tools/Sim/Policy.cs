@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Cyber
+{
+    /// <summary>Authored itinerary with state-dependent party, supply and combat decisions.</summary>
+    internal sealed class Policy
+    {
+        readonly bool nano, solo, lose, crew;
+        readonly string scope;
+        internal readonly Game G;
+        internal readonly List<string> Commands = new();
+        internal string Last => Commands.LastOrDefault();
+
+        internal Policy(Catalog data, int seed, string policy, bool fixedStart, string scope)
+        {
+            this.scope = scope;
+            crew = policy == "crew";
+            nano = policy == "nano";
+            lose = policy == "failure";
+            solo = data.Jobs.ContainsKey(policy) || lose;
+            string job = solo && !lose ? policy : fixedStart ? "Tech" : nano ? "Caster" : "Fighter";
+            var extra = new int[7];
+            extra[fixedStart ? 1 : nano ? 3 : 2] = data.Points;
+            G = Game.Start(data, seed, "Ash", job, extra);
+        }
+
+        internal void Run()
+        {
+            Do("choose 0");
+            Walk("NN");
+            Do("choose 0");
+            if (!solo && scope == "campaign")
+            {
+                Walk(nano ? "EEEN" : "W");
+                Do("choose 0");
+                Do("row " + (nano ? "lead" : "Ivy"));
+                Walk(nano ? "SWW" : "E");
+                if (!nano) Walk("SW");
+                Do("sell patch");
+                if (!nano)
+                {
+                    Do("sell patch");
+                    Do("remove Ivy coat");
+                    Do("sell coat");
+                    Do("buy mesh");
+                    Do("equip lead mesh");
+                }
+                else Do("buy round");
+                Walk(nano ? "W" : "EN");
+                if (crew)
+                {
+                    Walk("EEEN");
+                    Do("choose 0");
+                    Do("row Hex");
+                    Walk("SWWW");
+                }
+            }
+            Walk("NNN");
+            Do("travel");
+            Walk("NNNEENN");
+            if (scope == "encounter" || G.Over) return;
+            Do("travel");
+            Walk("NNEE");
+            Do("choose " + (G.Best("Tech") >= 4 ? 1 : 0));
+            Walk("NNWWNN");
+            Do("travel");
+            Walk("NNNEE");
+            Do(solo || !nano && !crew ? "choose 1" : "choose 0");
+            Walk("EEESSS");
+            Do("travel");
+            Walk("NNWWNNEENN");
+            Do("travel");
+            Walk("NNNWWNN");
+            Do("travel");
+        }
+
+        void Walk(string route)
+        {
+            foreach (char step in route)
+            {
+                if (G.Over || scope == "encounter" && G.S.won > 0) return;
+                int dir = ("NESW".IndexOf(step) - G.S.facing + 4) % 4;
+                Do("move " + dir);
+                int stop = G.S.cell;
+                while (G.Fighting && !G.Over) Fight();
+                if (!G.Over && G.S.cell != stop) Do("move " + Array.FindIndex(new[]{0,1,2,3}, d => G.Next(d) == stop));
+                if (G.Over) return;
+                if (G.Here?.kind == "cache")
+                {
+                    Do("choose 0");
+                    if (nano || solo) Do("choose 1");
+                    if (G.Best("Perception") >= 3)
+                    {
+                        Do("choose 2");
+                        if (!G.Lead.gear.Contains("optic")) Do("equip lead optic");
+                    }
+                }
+                foreach (var m in G.S.party)
+                {
+                    if (m.points > 0) Do($"raise {m.id} " + (nano ? "Tech" : "Strength"));
+                    if (m.skills > 0)
+                        Do($"train {m.id} " + (nano ? new[]{"Circuit","Optics","Triage","Brawl"} : Stats.Training)
+                            .First(x => !m.learned.Contains(x)));
+                }
+                if (G.Lead.hp < G.Sheet(G.Lead)["Health"] - 15 && G.S.bag.Contains("patch")) Do("use lead patch");
+                if (G.Lead.nano < 5 && G.S.bag.Contains("cell")) Do("use lead cell");
+            }
+        }
+
+        void Fight()
+        {
+            var a = G.Actor;
+            var e = G.Foes.OrderBy(x => Game.Distance(G.S.cell, x.cell)).First();
+            if (lose) Do("defend");
+            else if (G.Lead.hp < 13 && G.S.bag.Contains("patch")) Do("use lead patch");
+            else if (a.job == "Medic" && a.nano >= 2 && G.Lead.hp < 24) Do("medic lead");
+            else if (a.programs.Contains("spark") && a.nano >= 3) Do("cast spark " + e.id);
+            else if (a.nano >= 2 && a.job != "Medic" && (a.job != "Fighter" || G.CanAttack(e)))
+                Do("ability " + e.id);
+            else if (G.CanAttack(e)) Do("attack " + e.id);
+            else if (G.Protected(a)) Do("row " + a.id);
+            else if (a == G.Lead && Game.Distance(G.S.cell, e.cell) > 1)
+                Do("move " + Array.FindIndex(new[]{0,1,2,3}, d => Game.Distance(G.Next(d),e.cell) == 1));
+            else Do("defend");
+        }
+
+        void Do(string action)
+        {
+            if (G.Over) return;
+            if (Commands.Count >= 500 || !G.Act(action))
+                throw new InvalidOperationException($"{G.S.area}/{G.S.cell}: {action} after {Last} / {G.Message}");
+            Commands.Add(action);
+        }
+    }
+}

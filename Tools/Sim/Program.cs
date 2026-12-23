@@ -1,0 +1,47 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Cyber;
+
+var options = new JsonSerializerOptions { IncludeFields = true };
+var pack = JsonSerializer.Deserialize<Pack>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"base.json")), options);
+var data = new Catalog(pack);
+if (args.Contains("test"))
+{
+    Checks.ValidateManifest(pack, options);
+    Checks.Run(data, options);
+}
+int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
+string scope = args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
+bool same = args.Contains("fixed");
+var profiles = args.Contains("test") ? new[]{"Fighter","Medic","Tech","Caster","failure","crew"} : new[]{"tank","nano"};
+foreach (string policy in profiles)
+{
+    int wins = 0, turns = 0, damage = 0;
+    foreach (int seed in Enumerable.Range(1, count))
+    {
+        var run = new Policy(data, seed, policy, same, scope);
+        run.Run();
+        var g = run.G;
+        var s = g.S;
+        bool complete = scope == "encounter" ? s.won > 0 : s.success;
+        if (complete) wins++;
+        if (args.Contains("test") && complete == (policy == "failure")) throw new Exception(policy + " " + seed);
+        turns += s.turns;
+        damage += s.taken;
+        if (args.Contains("trace"))
+            Console.WriteLine(JsonSerializer.Serialize(new { policy, scope, same, pack.revision, rules = Game.Revision,
+                complete, lost = s.failure == null ? 0 : 1, run.Last, run.Commands, g.Events, state = s }, options));
+        if (policy=="crew" && s.party.Count!=4) throw new Exception("Expected four members");
+        if (args.Contains("replay") && seed == 1 && (policy=="failure" || policy=="crew"))
+            File.WriteAllLines("Builds/"+policy+".txt",run.Commands);
+        if (args.Contains("replay") && seed == 1 && policy == "Fighter")
+        {
+            Directory.CreateDirectory("Builds");
+            File.WriteAllLines("Builds/commands.txt",run.Commands);
+            File.WriteAllLines("Builds/expected.txt",g.Events);
+        }
+    }
+    Console.Error.WriteLine($"{policy} / {scope} / fixed={same}  {wins}/{count}  mean turns {turns/(float)count:F1}  taken {damage/(float)count:F1}");
+}

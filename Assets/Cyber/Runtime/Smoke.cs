@@ -1,0 +1,188 @@
+#if CYBER_SMOKE
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace Cyber
+{
+    internal sealed partial class Shell
+    {
+        string folder;
+        readonly HashSet<string> captured = new();
+
+        IEnumerator Capture(string label)
+        {
+            if (!captured.Add(label)) yield break;
+            yield return new WaitForSecondsRealtime(.48f);
+            yield return new WaitForEndOfFrame();
+            var shot=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
+            Debug.Log($"Captured {label} {shot.width} x {shot.height}");
+            Destroy(shot);
+        }
+
+        /// <summary>Capture the actual eye position with the HUD hidden and a free-look offset.</summary>
+        IEnumerator StreetView(string label, float yaw, float pitch)
+        {
+            var canvas = GameObject.Find("Vestige").GetComponent<Canvas>();
+            canvas.enabled = false;
+            float until = Time.realtimeSinceStartup + .6f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                world.Look = new Vector2(yaw, pitch);
+                yield return null;
+            }
+            yield return new WaitForEndOfFrame();
+            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
+            Destroy(shot);
+            canvas.enabled = true;
+            world.Look = Vector2.zero;
+        }
+
+        IEnumerator Smoke()
+        {
+            folder=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
+            bool resume=Environment.GetEnvironmentVariable("CYBER_RESUME")=="1";
+            Directory.CreateDirectory(folder);
+            AudioListener.volume=0;
+            Application.runInBackground=true;
+            yield return new WaitForSecondsRealtime(1);
+            string[] commands=File.ReadAllLines(Path.Combine(folder,"commands.txt"));
+            string path=Path.Combine(folder,"events.txt");
+            var method=Environment.GetEnvironmentVariable("CYBER_INPUT");
+            if (method!=null) { yield return InputRoute(method,commands); yield break; }
+            int index=0;
+            if (resume)
+            {
+                Load("manual");
+                if (JsonUtility.ToJson(S)!=File.ReadAllText(Path.Combine(folder,"saved.json")))
+                    throw new Exception("Restart mismatch");
+                index=int.Parse(File.ReadAllText(Path.Combine(folder,"index.txt")));
+                Debug.Log("Verified restart");
+            }
+            else
+            {
+                yield return Capture("menu");
+                var stack = UnityEngine.Rendering.VolumeManager.instance.stack;
+                var bloom = stack.GetComponent<UnityEngine.Rendering.Universal.Bloom>();
+                Debug.Log("Street bloom / " + bloom.intensity.value);
+                Open("Settings");
+                yield return Capture("settings");
+                Back();
+                var keyboard=InputSystem.AddDevice<Keyboard>();
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Enter));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState());
+                yield return null;
+                if (screen!="Create") throw new Exception("Keyboard submit failed");
+                yield return Capture("creation");
+                var controller=InputSystem.AddDevice<Gamepad>();
+                InputSystem.QueueStateEvent(controller,new GamepadState().WithButton(GamepadButton.DpadRight));
+                yield return null;
+                InputSystem.QueueStateEvent(controller,new GamepadState());
+                yield return null;
+                if (ui.Focused=="Fighter") throw new Exception("Focus failed");
+                Debug.Log("Gamepad focus / "+ui.Focused);
+                InputSystem.RemoveDevice(controller);
+                InputSystem.RemoveDevice(keyboard);
+                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                world.Sync(game);
+                Open("HUD");
+                yield return Capture("city");
+                yield return StreetView("skyline", 0, 27);
+                yield return StreetView("promenade", -26, 6);
+                yield return StreetView("crossing", 0, 0);
+                foreach (var panel in new[]{"Sheet","Inventory","Formation"})
+                {
+                    Open(panel);
+                    yield return Capture(panel);
+                }
+                Open("HUD");
+                Play("move 0");
+                Play("turn -1");
+                yield return Capture("clinic");
+                Play("turn 1");
+                Play("move 0");
+                Play("turn 1");
+                yield return Capture("market");
+                Play("move 0");
+                Play("turn -1");
+                yield return Capture("arms");
+                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                world.Sync(game);
+                Open("HUD");
+                File.WriteAllText(path,"");
+            }
+
+            while (index<commands.Length)
+            {
+                string cmd=commands[index++];
+                if (cmd.StartsWith("choose")) Open("Talk");
+                if (cmd.StartsWith("choose") && game.Here.id=="Sol") yield return Capture("rescue");
+                int count=game.Events.Count;
+                Play(cmd);
+                if (game.Events.Count==count) throw new Exception("Rejected "+cmd+" / "+index+" / "+note);
+                if (screen=="Talk") Open("HUD");
+                yield return null;
+                if (game.Fighting) yield return Capture("combat");
+                if (cmd=="travel" && !S.success) yield return Capture(S.area=="3"?"3A":S.area);
+                if (S.area=="3" && S.cell==47)
+                {
+                    world.Look=new Vector2(90,0);
+                    yield return Capture("3B");
+                    world.Look=Vector2.zero;
+                }
+                if (!resume && S.area=="2A" && game.Has("open") && S.cell==54)
+                {
+                    Save("manual");
+                    File.WriteAllText(Path.Combine(folder,"saved.json"),JsonUtility.ToJson(S));
+                    File.WriteAllText(Path.Combine(folder,"index.txt"),index.ToString());
+                    File.AppendAllLines(path,game.Events);
+                    Debug.Log("Saved midway");
+                    Application.Quit();
+                    yield break;
+                }
+            }
+            File.AppendAllLines(path,game.Events);
+            if (!S.success || !File.ReadAllLines(path).SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
+                throw new Exception("Parity failed");
+            Debug.Log("Verified gameplay parity");
+            yield return Capture("success");
+            foreach (var policy in new[]{"failure","crew"})
+            {
+                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                Open("HUD");
+                foreach (var cmd in File.ReadAllLines(Path.Combine(folder,policy+".txt")))
+                {
+                    int count=game.Events.Count;
+                    Play(cmd);
+                    if (game.Events.Count==count) throw new Exception(policy+" rejected "+cmd);
+                    if (S.party.Count==4 && !captured.Contains("crew"))
+                    {
+                        Open("Formation");
+                        yield return Capture("crew");
+                        Back();
+                    }
+                    if (game.Here?.kind=="shop" && !captured.Contains("shop"))
+                    {
+                        Open("Shop");
+                        yield return Capture("shop");
+                        Back();
+                    }
+                    yield return null;
+                }
+                if (!game.Over || S.success!=(policy=="crew")) throw new Exception("Unexpected result "+policy);
+                if (!S.success) yield return Capture("failure");
+                Debug.Log("Verified "+policy);
+            }
+            Application.Quit();
+        }
+    }
+}
+#endif

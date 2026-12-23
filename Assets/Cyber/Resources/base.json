@@ -1,0 +1,1086 @@
+{
+  "id": "base",
+  "revision": "1.0.0",
+  "schema": 1,
+  "points": 4,
+  "scenes": ["SampleScene"],
+  "jobs": [
+    {
+      "id": "Fighter",
+      "ability": "Breach",
+      "brief": "Strike and take cover",
+      "stats": [5,3,5,1,2,2,2],
+      "kit": ["bar","vest","plate"],
+      "programs": [],
+      "step": 22,
+      "growth": 5,
+      "skillPoints": 1
+    },
+    {
+      "id": "Medic",
+      "ability": "Reboot",
+      "brief": "Heal, purge or revive",
+      "stats": [2,3,4,3,4,2,3],
+      "kit": ["gun","coat"],
+      "programs": [],
+      "step": 22,
+      "growth": 3,
+      "skillPoints": 1
+    },
+    {
+      "id": "Tech",
+      "ability": "Override",
+      "brief": "Hit and skip a pending enemy turn",
+      "stats": [2,4,3,5,2,3,2],
+      "kit": ["gun","coat"],
+      "programs": ["spark"],
+      "step": 22,
+      "growth": 3,
+      "skillPoints": 1
+    },
+    {
+      "id": "Caster",
+      "ability": "Surge",
+      "brief": "Low-cost nano strike",
+      "stats": [2,3,3,4,5,2,2],
+      "kit": ["bar","coat"],
+      "programs": ["spark","shell"],
+      "step": 22,
+      "growth": 3,
+      "skillPoints": 1
+    }
+  ],
+  "products": [
+    {
+      "id": "bar",
+      "name": "Union pry bar",
+      "kind": "Gear",
+      "cost": 8,
+      "note": "Leverage for non-management.",
+      "slot": "Main",
+      "power": 4,
+      "range": 1,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "gun",
+      "name": "Exit Interview",
+      "kind": "Gear",
+      "cost": 12,
+      "note": "Uses a round. Club when empty.",
+      "slot": "Main",
+      "power": 6,
+      "range": 3,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": true,
+      "weight": 2
+    },
+    {
+      "id": "rifle",
+      "name": "Layoff XL",
+      "kind": "Gear",
+      "cost": 21,
+      "note": "Two hands. One round per shot.",
+      "slot": "Main",
+      "power": 10,
+      "range": 4,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": true,
+      "ammo": true,
+      "weight": 2
+    },
+    {
+      "id": "coat",
+      "name": "Paper scrubs",
+      "kind": "Gear",
+      "cost": 5,
+      "note": "Single-patient lifetime.",
+      "slot": "Body",
+      "power": 0,
+      "range": 0,
+      "effect": "Padded",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "plate",
+      "name": "Strike shield",
+      "kind": "Gear",
+      "cost": 9,
+      "note": "Recovered from a picket line.",
+      "slot": "Off",
+      "power": 0,
+      "range": 0,
+      "effect": "Padded",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "vest",
+      "name": "Kevlar bib",
+      "kind": "Gear",
+      "cost": 14,
+      "note": "No coverage for workplace injuries.",
+      "slot": "Body",
+      "power": 0,
+      "range": 0,
+      "effect": "Plated",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "optic",
+      "name": "FinePrint lens",
+      "kind": "Implant",
+      "cost": 12,
+      "note": "Makes exclusions visible.",
+      "slot": "Ocular",
+      "power": 0,
+      "range": 0,
+      "effect": "Glass",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "jack",
+      "name": "Root canal",
+      "kind": "Implant",
+      "cost": 16,
+      "note": "Now with administrator teeth.",
+      "slot": "Neural",
+      "power": 0,
+      "range": 0,
+      "effect": "Relay",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "mesh",
+      "name": "AdBlock graft",
+      "kind": "Implant",
+      "cost": 9,
+      "note": "Silences targeted thoughts.",
+      "slot": "Dermal",
+      "power": 0,
+      "range": 0,
+      "effect": "Buffer",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "lung",
+      "name": "Third lung",
+      "kind": "Implant",
+      "cost": 16,
+      "note": "A breath of leased air.",
+      "slot": "Internal",
+      "power": 0,
+      "range": 0,
+      "effect": "Splice",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 2
+    },
+    {
+      "id": "round",
+      "name": "Deductible",
+      "kind": "Supply",
+      "cost": 2,
+      "note": "One pistol or rifle round.",
+      "slot": "",
+      "power": 0,
+      "range": 0,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 0
+    },
+    {
+      "id": "patch",
+      "name": "ClotCo v1",
+      "kind": "Supply",
+      "cost": 7,
+      "note": "Restores 24 HP.",
+      "slot": "",
+      "power": 24,
+      "range": 0,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 1
+    },
+    {
+      "id": "cell",
+      "name": "Ampoule",
+      "kind": "Supply",
+      "cost": 6,
+      "note": "Restores 16 nano.",
+      "slot": "",
+      "power": 16,
+      "range": 0,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 1
+    },
+    {
+      "id": "shock",
+      "name": "Rehire kit",
+      "kind": "Supply",
+      "cost": 14,
+      "note": "Revives a downed ally.",
+      "slot": "",
+      "power": 18,
+      "range": 0,
+      "effect": "",
+      "energy": 0,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 1
+    },
+    {
+      "id": "spark",
+      "name": "BurnRate v1",
+      "kind": "Program",
+      "cost": 15,
+      "note": "Thermal swarm. Learn once.",
+      "slot": "",
+      "power": 11,
+      "range": 3,
+      "effect": "",
+      "energy": 3,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 1
+    },
+    {
+      "id": "shell",
+      "name": "SafeMode",
+      "kind": "Program",
+      "cost": 11,
+      "note": "Foam armor for one ally.",
+      "slot": "",
+      "power": 0,
+      "range": 0,
+      "effect": "Foam",
+      "energy": 2,
+      "revision": "1",
+      "twoHands": false,
+      "ammo": false,
+      "weight": 1
+    },
+    {
+      "id": "wage",
+      "name": "Wage voucher",
+      "cost": 32,
+      "weight": 0,
+      "kind": "Salvage",
+      "note": "Sell for 16 cr. Payroll fees already deducted."
+    }
+  ],
+  "effects": [
+    {
+      "id": "Padded",
+      "stat": "Defense",
+      "amount": 1,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Plated",
+      "stat": "Defense",
+      "amount": 2,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Glass",
+      "stat": "Perception",
+      "amount": 2,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Relay",
+      "stat": "Tech",
+      "amount": 2,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Buffer",
+      "stat": "Neural",
+      "amount": 12,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Splice",
+      "stat": "Vitality",
+      "amount": 2,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Brawl",
+      "stat": "Melee",
+      "amount": 3,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Optics",
+      "stat": "Accuracy",
+      "amount": 8,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Circuit",
+      "stat": "Nano",
+      "amount": 3,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Triage",
+      "stat": "Health",
+      "amount": 9,
+      "duration": 0,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Cover",
+      "stat": "Defense",
+      "amount": 6,
+      "duration": 1,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Foam",
+      "stat": "Defense",
+      "amount": 4,
+      "duration": 3,
+      "stacking": "refresh"
+    },
+    {
+      "id": "Lag",
+      "stat": "Reflexes",
+      "amount": -1,
+      "duration": 3,
+      "stacking": "add"
+    },
+    {
+      "id": "Rust",
+      "stat": "Defense",
+      "amount": -1,
+      "duration": 3,
+      "stacking": "refresh"
+    }
+  ],
+  "beasts": [
+    {
+      "id": "rat",
+      "name": "Trial host",
+      "hp": 16,
+      "initiative": 3,
+      "range": 1,
+      "damage": 5,
+      "armor": 0,
+      "behavior": "random",
+      "status": "",
+      "model": "Wretch",
+      "reward": 6,
+      "xp": 12
+    },
+    {
+      "id": "debt",
+      "name": "Repo husk",
+      "hp": 22,
+      "initiative": 6,
+      "range": 1,
+      "damage": 6,
+      "armor": 1,
+      "behavior": "sweep",
+      "status": "Rust",
+      "model": "Brute",
+      "reward": 6,
+      "xp": 12
+    },
+    {
+      "id": "leak",
+      "name": "Ad vector",
+      "hp": 17,
+      "initiative": 5,
+      "range": 3,
+      "damage": 5,
+      "armor": 0,
+      "behavior": "hunt",
+      "status": "Lag",
+      "model": "Wretch",
+      "reward": 6,
+      "xp": 12
+    }
+  ],
+  "spawns": [
+    {
+      "area": "1A",
+      "id": "batch0",
+      "beast": "rat",
+      "path": [42,32],
+      "surprise": 0
+    },
+    {
+      "area": "2A",
+      "id": "batch1",
+      "beast": "leak",
+      "path": [33],
+      "surprise": 9
+    },
+    {
+      "area": "2A",
+      "id": "batch2",
+      "beast": "rat",
+      "path": [62,72],
+      "surprise": 0
+    },
+    {
+      "area": "3",
+      "id": "batch3",
+      "beast": "debt",
+      "path": [42,32],
+      "surprise": 0
+    },
+    {
+      "area": "3",
+      "id": "batch4",
+      "beast": "rat",
+      "path": [46],
+      "surprise": 8
+    },
+    {
+      "area": "2B",
+      "id": "batch5",
+      "beast": "leak",
+      "path": [36,37],
+      "surprise": 0
+    },
+    {
+      "area": "2B",
+      "id": "batch6",
+      "beast": "rat",
+      "path": [57],
+      "surprise": 10
+    },
+    {
+      "id": "sponsor",
+      "area": "1B",
+      "beast": "rat",
+      "path": [37],
+      "surprise": 0
+    },
+    {
+      "area": "1B",
+      "id": "batch7",
+      "beast": "debt",
+      "path": [47],
+      "surprise": 0
+    }
+  ],
+  "areas": [
+    {
+      "id": "city",
+      "name": "Arrears Row",
+      "parent": "",
+      "color": "#FFAE46",
+      "rows": ["#..#..#","#...#.#","#...#.#","#.....#","#..#..#","#.....#","#...#.#","#.##..#"],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "sewer",
+      "name": "The Spill",
+      "parent": "city",
+      "color": "#000000",
+      "rows": [],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "1A",
+      "name": "01 A   /   Intake",
+      "parent": "sewer",
+      "color": "#30e5ce",
+      "rows": ["#..##","#...#","##.##","##..#","##...","#..#.","####."],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "2A",
+      "name": "02 A   /   Cold storage",
+      "parent": "sewer",
+      "color": "#64baff",
+      "rows": ["#..##","#..##","##.#.","##...","####.","#....","##.##","##..#"],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "3",
+      "name": "03   /   The wash",
+      "parent": "sewer",
+      "color": "#ff684c",
+      "rows": ["#..####..","#..####..","##.####.#","##..##..#","#........","###.##.##"],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "2B",
+      "name": "02 B   /   Backwash",
+      "parent": "sewer",
+      "color": "#cd83ff",
+      "rows": ["######..#","#######..","#####.#.#","#####...#","####..###","#####...#","#######.#","######..#"],
+      "scene": "SampleScene"
+    },
+    {
+      "id": "1B",
+      "name": "01 B   /   Outfall",
+      "parent": "sewer",
+      "color": "#b9eb53",
+      "rows": ["######..#","#######..","#######.#","######..#","#####...#","####..###","#####..##"],
+      "scene": "SampleScene"
+    }
+  ],
+  "edges": [
+    {
+      "area": "2A",
+      "a": 34,
+      "b": 44,
+      "key": "open"
+    },
+    {
+      "area": "city",
+      "a": 41,
+      "b": 42
+    }
+  ],
+  "sites": [
+    {
+      "area": "city",
+      "cell": 12,
+      "id": "bill",
+      "name": "Life™ billing",
+      "kind": "talk",
+      "text": "VESTIGE CIVIC   /   Invoice 000001\nExistence renewal   980 cr     •     Balance   1 cr\nYour first breath constituted consent.",
+      "choices": [
+        {
+          "label": "Cancel Life™",
+          "reply": "Denied. Only nonliving customers may opt out. A courier waves from two blocks north.",
+          "flag": "refused"
+        }
+      ]
+    },
+    {
+      "area": "city",
+      "cell": 32,
+      "id": "courier",
+      "name": "Courier",
+      "kind": "talk",
+      "text": "A gloved hand slips you a flyer. “You were alive before Life™. Keep breathing. Meet the Walkouts below Intake 01.”",
+      "choices": [
+        {
+          "label": "Pocket flyer",
+          "reply": "The sewer hatch is three blocks north. Take this patch before they invoice the blood.",
+          "flag": "flyer",
+          "gift": "patch"
+        },
+        {
+          "label": "Ask who paid",
+          "reply": "Nobody. That’s the part they find subversive."
+        }
+      ],
+      "requires": "refused",
+      "model": "Tech"
+    },
+    {
+      "area": "city",
+      "cell": 31,
+      "id": "Ivy",
+      "name": "Ivy",
+      "kind": "talk",
+      "text": "“Twelve years in triage. They automated the care and kept the billing staff. Need a medic?”",
+      "choices": [
+        {
+          "label": "Join my crew",
+          "reply": "Contract waived. Count me in.",
+          "flag": "",
+          "recruit": true
+        },
+        {
+          "label": "Maybe later",
+          "reply": "Find me here, west of the courier."
+        },
+        {
+          "label": "Charm  /  Presence 4",
+          "reply": "A complimentary defibrillator. One per citizen.",
+          "check": "Presence",
+          "threshold": 4,
+          "fail": "Ivy checks your charisma score. No waiver.",
+          "gift": "shock"
+        }
+      ],
+      "job": "Medic",
+      "model": "Medic"
+    },
+    {
+      "area": "city",
+      "cell": 45,
+      "id": "Hex",
+      "name": "Hex",
+      "kind": "talk",
+      "text": "“I repossess artificial eyes. Tell me there’s a better way to use a screwdriver.”",
+      "choices": [
+        {
+          "label": "Join my crew",
+          "reply": "Contract waived. Count me in.",
+          "flag": "",
+          "recruit": true
+        },
+        {
+          "label": "No thanks",
+          "reply": "I'll be here, east of the main strip."
+        }
+      ],
+      "job": "Tech",
+      "model": "Tech"
+    },
+    {
+      "area": "city",
+      "cell": 21,
+      "id": "care",
+      "name": "ClotCo",
+      "kind": "shop",
+      "text": "Health is a privilege. Financing is a right.",
+      "stock": ["patch","cell","shock","optic","jack","mesh","lung","shell"]
+    },
+    {
+      "area": "city",
+      "cell": 33,
+      "id": "arms",
+      "name": "Pink Slip",
+      "kind": "shop",
+      "text": "Workplace safety. Now in .45.",
+      "stock": ["gun","rifle","round","plate","vest","spark"]
+    },
+    {
+      "area": "city",
+      "cell": 51,
+      "id": "SleepBank",
+      "name": "SleepBank",
+      "kind": "talk",
+      "text": "CLOSED  /  Local assets liquidated. Thank you for your loyalty.",
+      "choices": [
+        {
+          "label": "Read notice",
+          "reply": "Next service after restructuring."
+        }
+      ]
+    },
+    {
+      "area": "city",
+      "cell": 55,
+      "id": "FareWell Rail",
+      "name": "FareWell Rail",
+      "kind": "talk",
+      "text": "CLOSED  /  Local assets liquidated. Thank you for your loyalty.",
+      "choices": [
+        {
+          "label": "Read notice",
+          "reply": "Next service after restructuring."
+        }
+      ]
+    },
+    {
+      "area": "city",
+      "cell": 62,
+      "id": "hatch",
+      "name": "Intake 01",
+      "kind": "ladder",
+      "text": "The hatch welds itself shut. Returns use Outfall 01.",
+      "to": "1A",
+      "arrival": 12,
+      "facing": 0,
+      "requires": "flyer",
+      "recovery": 60
+    },
+    {
+      "area": "1A",
+      "cell": 64,
+      "id": "drop",
+      "name": "Down to 02 A",
+      "kind": "ladder",
+      "text": "Cold storage. No refunds for thawed goods.",
+      "to": "2A",
+      "arrival": 12,
+      "facing": 0,
+      "requires": "",
+      "recovery": 60
+    },
+    {
+      "area": "2A",
+      "cell": 72,
+      "id": "sink",
+      "name": "Down to 03",
+      "kind": "ladder",
+      "text": "A voice calls through the rinse cycle.",
+      "to": "3",
+      "arrival": 12,
+      "facing": 0,
+      "requires": "",
+      "recovery": 60
+    },
+    {
+      "area": "3",
+      "cell": 17,
+      "id": "rise",
+      "name": "Up to 02 B",
+      "kind": "ladder",
+      "text": "Return shaft. The water flows uphill for shareholders.",
+      "to": "2B",
+      "arrival": 17,
+      "facing": 0,
+      "requires": "rescued",
+      "recovery": 60
+    },
+    {
+      "area": "2B",
+      "cell": 77,
+      "id": "lift",
+      "name": "Up to 01 B",
+      "kind": "ladder",
+      "text": "Outfall ahead. Breathe at your own expense.",
+      "to": "1B",
+      "arrival": 17,
+      "facing": 0,
+      "requires": "",
+      "recovery": 60
+    },
+    {
+      "area": "1B",
+      "cell": 65,
+      "id": "exit",
+      "name": "Arrears Row",
+      "kind": "ladder",
+      "text": "Sol made it out.",
+      "to": "city",
+      "arrival": 75,
+      "facing": 2,
+      "requires": "rescued"
+    },
+    {
+      "area": "3",
+      "cell": 44,
+      "id": "Sol",
+      "name": "Sol",
+      "kind": "talk",
+      "text": "A man in a pump cage whispers, “The Walkouts are real. They moved before Vestige flushed the camp. I have their next address. Cut me loose.”",
+      "choices": [
+        {
+          "label": "Join my crew",
+          "reply": "Contract waived. Count me in.",
+          "flag": "rescued",
+          "recruit": true
+        },
+        {
+          "label": "Meet in the city",
+          "reply": "Sol takes the service crawlway. Follow the east branch, then south to the return ladder.",
+          "flag": "rescued"
+        }
+      ],
+      "model": "Fighter",
+      "job": "Fighter"
+    },
+    {
+      "area": "2A",
+      "cell": 34,
+      "id": "lock",
+      "name": "Pump gate",
+      "kind": "talk",
+      "text": "A turnstile charges both ways. Someone scratched a bypass diagram on the motor.",
+      "choices": [
+        {
+          "label": "Manual release",
+          "reply": "The gate folds. No receipt.",
+          "flag": "open"
+        },
+        {
+          "label": "Tech 4  /  Override",
+          "reply": "Gate hacked. Battery recovered.",
+          "flag": "open",
+          "gift": "cell",
+          "check": "Tech",
+          "threshold": 4,
+          "fail": "Access denied. Try the lever."
+        },
+        {
+          "label": "Strength 4  /  Pry",
+          "reply": "The hinge gives. A medpack falls out.",
+          "flag": "open",
+          "gift": "patch",
+          "check": "Strength",
+          "threshold": 4,
+          "fail": "Too heavy. Try the lever."
+        }
+      ]
+    },
+    {
+      "area": "1A",
+      "cell": 42,
+      "id": "lot",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "Batch 17. Human trials terminated. Subjects still moving.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ]
+    },
+    {
+      "area": "2A",
+      "cell": 52,
+      "id": "ice",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "A severance package. The ice is still fresh.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ]
+    },
+    {
+      "area": "3",
+      "cell": 42,
+      "id": "aid",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "Walkout graffiti. BREATHE OFF THE BOOKS.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ]
+    },
+    {
+      "area": "3",
+      "cell": 47,
+      "id": "tank",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "A discarded ad server hums in your teeth.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ]
+    },
+    {
+      "area": "2B",
+      "cell": 55,
+      "id": "box",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "Recall notice. Do not feed the vector.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ],
+      "trap": 7
+    },
+    {
+      "area": "1B",
+      "cell": 47,
+      "id": "salt",
+      "name": "Relief bin",
+      "kind": "cache",
+      "text": "The pipe reads POTABLE AFTER REBRANDING.",
+      "choices": [
+        {
+          "label": "Take patch",
+          "reply": "ClotCo patch recovered.",
+          "gift": "patch"
+        },
+        {
+          "label": "Take nano",
+          "reply": "Ampoule recovered.",
+          "gift": "cell"
+        },
+        {
+          "label": "Search  /  Perception 3",
+          "reply": "A hidden lens under the seal.",
+          "gift": "optic",
+          "check": "Perception",
+          "threshold": 3,
+          "fail": "Only a warranty sticker."
+        }
+      ]
+    },
+    {
+      "id": "escrow",
+      "area": "city",
+      "cell": 53,
+      "name": "Lost wages",
+      "kind": "cache",
+      "text": "UNCLAIMED PAY  /  After two minutes all wages revert to Vestige. The payout drawer is jammed.",
+      "choices": [
+        {
+          "label": "Tech 3  /  Restore ledger",
+          "check": "Tech",
+          "threshold": 3,
+          "fail": "Login denied.",
+          "reply": "A payroll chip. Sell it at either shop.",
+          "gift": "wage"
+        },
+        {
+          "label": "Strength 3  /  Pry open",
+          "check": "Strength",
+          "threshold": 3,
+          "fail": "Use a little more leverage.",
+          "reply": "An unpaid contractor's shield.",
+          "gift": "plate"
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "refused",
+      "target": "bill",
+      "hint": "Open the Life™ invoice underfoot"
+    },
+    {
+      "id": "flyer",
+      "target": "courier",
+      "hint": "Meet the courier two blocks north"
+    },
+    {
+      "id": "open",
+      "target": "lock",
+      "hint": "Release the pump gate"
+    },
+    {
+      "id": "rescued",
+      "target": "Sol",
+      "hint": "Free Sol in the wash"
+    }
+  ]
+}

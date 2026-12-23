@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using static UnityEngine.Object;
+
+namespace Cyber
+{
+    internal enum AirEffect { Contact, Exhaust, Leak, Halo }
+
+    /// <summary>Place licensed modules by their visible bounds, independent of vendor pivots.</summary>
+    internal sealed class Kit
+    {
+        internal static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
+        internal static Font Face => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        internal readonly Dictionary<string, Texture2D> Portraits = new();
+        readonly Dictionary<string, Material> surfaces = new();
+        readonly Material metal = Resources.Load<Material>("LocalArt/PolygonCyberCity_01_A");
+        readonly Material ladder = new(Resources.Load<Shader>("Spill"));
+        readonly Material ink = new(Resources.Load<Shader>("Sign"));
+        readonly Mesh quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        readonly Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        readonly Dictionary<string, string> heads = new()
+        {
+            ["Fighter"] = "Mercenary_Male", ["Medic"] = "Cyborg_Female", ["Tech"] = "Street_Male",
+            ["Guard"] = "Male_Soldier", ["Racer"] = "Racer_Female", ["Porter"] = "Robot_Damaged",
+            ["Caster"] = "Female_Soldier", ["Wretch"] = "ZombieBoss_Wretch", ["Brute"] = "ZombieBoss_Brute"
+        };
+
+        readonly List<(Camera camera, Transform model, Texture2D portrait)> scans = new();
+        readonly Material[] grate = new Material[3];
+
+        internal Kit()
+        {
+            ladder.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/PolygonConstruction_Texture_01_A"));
+            ink.mainTexture = Face.material.mainTexture;
+            int i = 0;
+            foreach (string surface in new[] { "Wall_21", "Floor_01", "Mesh_01" })
+            {
+                var material = new Material(Resources.Load<Shader>("Spill"));
+                material.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/" + surface));
+                material.SetColor("_Tint", ColorOf("#64717c"));
+                grate[i++] = material;
+            }
+            foreach (var job in new[] { "Fighter","Medic","Tech","Caster" }) Portrait(job);
+        }
+
+        /// <summary>Retain small stills after URP finishes rendering the four ID cameras.</summary>
+        internal System.Collections.IEnumerator FinishPortraits()
+        {
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var previous = RenderTexture.active;
+            foreach (var (camera, model, portrait) in scans)
+            {
+                var rt = camera.targetTexture;
+                RenderTexture.active = rt;
+                portrait.ReadPixels(new Rect(0, 0, 256, 256), 0, 0);
+                portrait.Apply(false, true);
+                RenderTexture.active = previous;
+                camera.targetTexture = null;
+                Destroy(camera.gameObject);
+                Destroy(model.gameObject);
+                Destroy(rt);
+            }
+            scans.Clear();
+        }
+
+        internal void Panel(Transform parent, Vector3 pos, Vector3 size, string tone, float glow = 0, float yaw = 0)
+        {
+            string key = tone + glow;
+            if (!surfaces.TryGetValue(key, out var mat))
+            {
+                mat = new Material(Resources.Load<Shader>("Spill"));
+                mat.SetColor("_Tint", ColorOf(tone));
+                mat.SetFloat("_Glow", Mathf.Max(0, glow));
+                mat.SetFloat("_Wet", glow < 0 ? 1 : 0);
+                surfaces.Add(key, mat);
+            }
+            var node = new GameObject("Trim", typeof(MeshFilter), typeof(MeshRenderer));
+            node.transform.SetParent(parent, false);
+            node.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            node.transform.localScale = size;
+            node.GetComponent<MeshFilter>().sharedMesh = cube;
+            node.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        internal void Air(Transform parent, Vector3 position, Vector2 size, string color, AirEffect effect = AirEffect.Exhaust, float yaw = 0)
+        {
+            string key = "air"+color+effect;
+            if (!surfaces.TryGetValue(key, out var mat))
+            {
+                mat = new Material(Resources.Load<Shader>("Air"));
+                mat.SetColor("_Color", ColorOf(color));
+                mat.SetFloat("_Effect", (float)effect);
+                surfaces.Add(key, mat);
+            }
+            var node = new GameObject(effect.ToString(), typeof(MeshFilter), typeof(MeshRenderer));
+            node.transform.SetParent(parent, true);
+            node.transform.SetPositionAndRotation(position, Quaternion.Euler(effect==AirEffect.Contact ? 90 : 0,yaw,0));
+            node.transform.localScale = new Vector3(size.x,size.y,1)/parent.lossyScale.x;
+            node.GetComponent<MeshFilter>().sharedMesh = quad;
+            node.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        internal Transform Prop(Transform parent, string id, Vector3 pos, Vector3 size, float yaw = 0)
+        {
+            var asset = Resources.Load<GameObject>("LocalArt/SM_" + (id.EndsWith("03") || id.EndsWith("04") || id.EndsWith("02") ? id : id + "_01"));
+            var t = Instantiate(asset, parent).transform;
+            t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var renderers = t.GetComponentsInChildren<Renderer>();
+            foreach (var r in renderers)
+                r.sharedMaterials = Enumerable.Repeat(id == "Prop_Ladder" ? ladder : metal, r.sharedMaterials.Length).ToArray();
+            if (id == "Bld_Floor_Grating")
+                foreach (var r in renderers)
+                    r.sharedMaterials = r.sharedMaterials.Length == 1 ? new[] { grate[2] } : new[] { metal, grate[0], grate[1] };
+            var bounds = BoundsOf(renderers);
+            var b = Vector3.Max(Vector3.one * .001f, bounds.size);
+            var scale = new Vector3(size.x / b.x, size.y / b.y, size.z / b.z);
+            t.localScale = Vector3.Scale(t.localScale, scale);
+            t.rotation = Quaternion.Euler(0, yaw, 0);
+            t.position = pos - t.rotation * Vector3.Scale(bounds.center, scale);
+            return t;
+        }
+
+        static Bounds BoundsOf(Renderer[] renderers)
+        {
+            var bounds = renderers[0].bounds;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            return bounds;
+        }
+
+        internal Transform Person(Transform parent, string role, Vector3 pos, float yaw, float height)
+        {
+            var asset = Resources.Load<GameObject>("LocalArt/SM_Chr_" + heads[role] + "_01");
+            var t = Instantiate(asset, parent).transform;
+            t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (var animator in t.GetComponentsInChildren<Animator>()) animator.enabled = false;
+            var bones = t.GetComponentsInChildren<Transform>();
+            foreach (var arm in bones.Where(b => b.name.StartsWith("Shoulder_")))
+            {
+                var hand = bones.FirstOrDefault(b => b.name == "Hand_" + arm.name.Last());
+                if (hand == null) continue;
+                var target = new Vector3(Mathf.Sign(hand.position.x) * .22f, -.94f, role == "Wretch" ? 1.4f : .24f);
+                arm.rotation = Quaternion.FromToRotation(hand.position - arm.position, target) * arm.rotation;
+            }
+            var skull = bones.FirstOrDefault(b => b.name == "Head");
+            float h = skull != null && skull.position.y > .1f ? skull.position.y + .18f :
+                BoundsOf(t.GetComponentsInChildren<Renderer>()).size.y;
+            t.localScale *= height / h;
+            t.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            if (parent) Air(t,pos+Vector3.up*.032f,new Vector2(height*.79f,height*.51f),"#020311ED",AirEffect.Contact);
+            return t;
+        }
+
+        void Portrait(string job)
+        {
+            int i = Portraits.Count;
+            var pos = new Vector3(i * 5, 0, -80);
+            var model = Person(null, job, pos, 160, 1.92f);
+            var camera = new GameObject("ID scan").AddComponent<Camera>();
+            camera.transform.position = pos + new Vector3(0, 1.57f, -1.15f);
+            camera.fieldOfView = 38;
+            camera.nearClipPlane = .05f;
+            camera.farClipPlane = 3;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = ColorOf("#31545a");
+            var rt = new RenderTexture(256, 256, 16);
+            camera.targetTexture = rt;
+            var portrait = new Texture2D(256, 256, TextureFormat.RGB24, false);
+            Portraits[job] = portrait;
+            scans.Add((camera, model, portrait));
+        }
+
+        internal void Sign(Transform parent, string text, Vector3 p, float yaw, float width, string color)
+        {
+            var label = new GameObject("Sign").AddComponent<TextMesh>();
+            label.transform.SetParent(parent);
+            label.font = Face;
+            label.anchor = TextAnchor.MiddleCenter;
+            label.fontSize = 72;
+            label.fontStyle = FontStyle.Bold;
+            label.color = ColorOf(color);
+            label.text = text;
+            label.GetComponent<MeshRenderer>().sharedMaterial = ink;
+            label.transform.localScale = Vector3.one * width / Mathf.Max(1, label.GetComponent<Renderer>().bounds.size.x);
+            label.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+        }
+    }
+}

@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static Cyber.Catalog;
+
+namespace Cyber
+{
+    /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
+    internal sealed partial class Game
+    {
+        internal const string Revision = "1.0";
+        internal readonly Catalog Data;
+        internal readonly State S;
+        internal readonly List<string> Events = new();
+        internal string Message { get; private set; }
+        internal Member Lead => S.party[0];
+        internal bool Over => S.success || Lead.hp <= 0;
+        internal Site Here => Data.Sites.Values.FirstOrDefault(s => s.area == S.area && s.cell == S.cell);
+        internal IEnumerable<Mutant> Local => S.enemies.Where(e => e.hp > 0 && Data.Spawns[e.id].area == S.area);
+        internal Stats Sheet(Member m) => new(Data, m);
+        internal int Best(string stat) => S.party.Where(m => m.hp > 0).Max(m => Sheet(m)[stat]);
+        internal int Weight => S.bag.Sum(id => Data.Items[id].weight);
+        internal int Capacity => S.party.Sum(m => Sheet(m)["Capacity"]);
+        internal bool Has(string id) => string.IsNullOrEmpty(id) || S.flags.Contains(id);
+
+        internal Game(Catalog data, State state)
+        {
+            Data = data;
+            S = state;
+            if (S.schema != 1 || !data.Areas[S.area].Walk(S.cell) || S.packs.Any(id => !data.Versions.ContainsKey(id)))
+                throw new ArgumentException("Incompatible save or missing pack.");
+            foreach (var spawn in Data.Spawns.Values)
+                if (!S.enemies.Any(e => e.id == spawn.id))
+                    S.enemies.Add(new Mutant { id = spawn.id, cell = spawn.path[0],
+                        hp = Data.Beasts[spawn.beast].hp, revealed = spawn.surprise == 0 });
+            Discover();
+        }
+
+        internal static Game Start(Catalog data, int seed, string name, string job, int[] extra)
+        {
+            if (extra.Length != 7 || extra.Any(x => x < 0) || extra.Sum() != data.Points)
+                throw new ArgumentException("Allocate all points.");
+            uint n = (uint)seed;
+            var g = new Game(data, new State { seed = seed, combat = n ^ 17391, patrol = n ^ 8527,
+                checks = n ^ 31573, packs = data.Versions.Keys.ToList() });
+            g.S.party.Add(g.Create("lead", name, job, extra));
+            g.S.bag.AddRange(new[] { "patch", "patch", "cell" });
+            if (g.Sheet(g.Lead).Weapon.ammo) g.Give("round", 8);
+            g.Say("Life™ invoice  /  980 cr due. Select the billing kiosk.");
+            return g;
+        }
+
+        Member Create(string id, string name, string job, int[] extra)
+        {
+            var j = Data.Jobs[job];
+            var m = new Member { id = id, name = name, job = job, gear = j.kit.ToList(),
+                programs = j.programs.ToList(), stats = j.stats.Zip(extra, (a, b) => a + b).ToArray() };
+            m.hp = Sheet(m)["Health"];
+            m.nano = Sheet(m)["Energy"];
+            return m;
+        }
+
+        internal bool Act(string command)
+        {
+            if (Over) return false;
+            var parts = (command + "   ").Split(' ');
+            string op = parts[0], id = parts[1], arg = parts[2];
+            var member = S.party.FirstOrDefault(m => m.id == id);
+            if (op == "move") return Move(int.Parse(id));
+            if (op == "turn") return Turn(int.Parse(id));
+            if (op == "use") return Use(member, arg);
+            if (op == "row") return Row(member);
+            if (Fighting) return Combat(op, id, arg);
+            if (op == "choose") return Choose(int.Parse(id));
+            if (op == "travel") return Travel();
+            if (op == "buy" || op == "sell") return Trade(op, id);
+            if (member == null) return false;
+            if (op == "dismiss") return Dismiss(member);
+            if (op == "equip" || op == "remove") return Wear(member, arg, op == "equip");
+            if (op == "train" && member.skills > 0 && Stats.Training.Contains(arg) && !member.learned.Contains(arg))
+            {
+                member.learned.Add(arg);
+                member.skills--;
+                return Say(member.name + " learned " + arg);
+            }
+            if (op != "raise" || member.points <= 0 || !Stats.Names.Contains(arg)) return false;
+            member.stats[Array.IndexOf(Stats.Names, arg)]++;
+            member.points--;
+            return Say(arg + " increased.");
+        }
+
+        internal bool Say(string text)
+        {
+            Events.Add($"{S.turns}/{S.area}/{S.cell} {text}");
+            Message = text;
+            return true;
+        }
+
+        static int Roll(ref uint stream, int max = 100)
+        {
+            stream = unchecked(stream * 1664525u + 1013904223u);
+            return (int)((stream >> 8) % max);
+        }
+
+        internal bool Open(int a, int b) => Data.Connected(S.area, a, b, S.flags);
+        internal static int Distance(int a, int b) => Math.Abs(a / 10 - b / 10) + Math.Abs(a % 10 - b % 10);
+
+        internal int Next(int direction) => S.cell + Steps[(S.facing + direction + 4) % 4];
+
+        bool Turn(int delta)
+        {
+            if (Actor != Lead || Math.Abs(delta) != 1) return false;
+            S.facing = (S.facing + delta + 4) % 4;
+            return Advance("Facing " + "NESW"[S.facing]);
+        }
+
+        bool Move(int direction)
+        {
+            if (Actor != Lead || direction < 0 || direction > 3) return false;
+            int dest = Next(direction);
+            if (!Open(S.cell, dest) || Local.Any(e => e.cell == dest)) return false;
+            S.cell = dest;
+            bool visited = S.seen.Contains(S.area + "/" + dest);
+            Discover();
+            string line = Here?.name ?? Data.Areas[S.area].name;
+            if (!visited && Here?.trap > 0)
+            {
+                if (Best("Detection") >= Here.trap) line = "Detected a collection needle. Disarmed.";
+                else
+                {
+                    int loss = Math.Min(5, Lead.hp - 1);
+                    Lead.hp -= loss;
+                    S.taken += loss;
+                    line = $"Blood tax collected. Lost {loss} HP.";
+                }
+            }
+            return Advance(line);
+        }
+
+        void Discover()
+        {
+            var key = S.area + "/" + S.cell;
+            if (!S.seen.Contains(key)) S.seen.Add(key);
+        }
+
+        bool Advance(string line)
+        {
+            Say(line);
+            if (Fighting) return EndAction();
+            S.turns++;
+            foreach (var e in Local)
+            {
+                var spawn = Data.Spawns[e.id];
+                if (!e.revealed && Distance(e.cell, S.cell) <= 2 && Sight(e.cell, S.cell))
+                {
+                    e.revealed = true;
+                    bool spotted = Best("Detection") + Roll(ref S.checks, 6) >= spawn.surprise;
+                    Begin(e, spotted ? 20 : -20);
+                    return true;
+                }
+                if (!e.revealed || spawn.path.Length < 2 || Roll(ref S.patrol, 3) == 0) continue;
+                int i = (e.waypoint + 1) % spawn.path.Length;
+                int next = spawn.path[i];
+                if (Open(e.cell, next) && next != S.cell && !Local.Any(x => x.cell == next))
+                {
+                    e.waypoint = i;
+                    e.cell = next;
+                }
+            }
+            var enemy = Local.FirstOrDefault(Near);
+            if (enemy != null) Begin(enemy, 0);
+            return true;
+        }
+
+        bool Travel()
+        {
+            var site = Here;
+            if (site == null || string.IsNullOrEmpty(site.to) || !Has(site.requires)) return false;
+            S.area = site.to;
+            S.cell = site.arrival;
+            S.facing = site.facing;
+            S.turns++;
+            Discover();
+            if (S.area == "city" && Has("rescued")) S.success = true;
+            // Landing stations keep a low-health autosave recoverable without a purchase.
+            bool treated = false;
+            foreach (var m in S.party.Where(m => m.hp > 0))
+            {
+                int floor = Sheet(m)["Health"] * site.recovery / 100;
+                if (m.hp >= floor) continue;
+                m.hp = floor;
+                treated = true;
+            }
+            return Say(site.text + (treated ? " Emergency care applied." : ""));
+        }
+
+        bool Choose(int index)
+        {
+            var site = Here;
+            if (site?.choices == null || index < 0 || index >= site.choices.Length || !Has(site.requires)) return false;
+            var c = site.choices[index];
+            if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.id))) return false;
+            if (!string.IsNullOrEmpty(c.check) && Best(c.check) < c.threshold) return Say(c.fail);
+            if (!Has(c.flag)) S.flags.Add(c.flag);
+            string key = site.id + "/" + index;
+            if (!string.IsNullOrEmpty(c.gift) && !Has(key))
+            {
+                Give(c.gift);
+                S.flags.Add(key);
+            }
+            if (c.recruit)
+            {
+                var m = S.reserve.Find(x => x.id == site.id);
+                if (m == null)
+                {
+                    m = Create(site.id, site.name, site.job, new int[7]);
+                    if (Sheet(m).Weapon?.ammo == true) Give("round", 6);
+                }
+                S.reserve.Remove(m);
+                S.party.Add(m);
+            }
+            return Say(c.reply);
+        }
+
+        bool Dismiss(Member member)
+        {
+            if (member == Lead) return false;
+            S.party.Remove(member);
+            S.reserve.Add(member);
+            return Say(member.name + " returned to " + Data.Areas[Data.Sites[member.id].area].name + ".");
+        }
+
+        void Give(string id, int count = 1) => S.bag.AddRange(Enumerable.Repeat(id, count));
+
+        bool Trade(string op, string id)
+        {
+            if (Here?.kind != "shop" || !Data.Items.TryGetValue(id, out var p)) return false;
+            if (op == "buy")
+            {
+                if (!Here.stock.Contains(id) || S.credits < p.cost || Weight + p.weight > Capacity) return false;
+                S.credits -= p.cost;
+                Give(id);
+            }
+            else
+            {
+                if (!S.bag.Remove(id)) return false;
+                S.credits += p.cost / 2;
+            }
+            return Say(op + " / " + p.name);
+        }
+
+        internal IEnumerable<string> Replaced(Member m, Product p) => m.gear.Where(id =>
+            Data.Items[id].slot == p.slot || p.twoHands && Data.Items[id].slot == "Off" ||
+            p.slot == "Off" && Data.Items[id].twoHands);
+
+        bool Wear(Member m, string id, bool equip)
+        {
+            if (!Data.Items.TryGetValue(id, out var p) || string.IsNullOrEmpty(p.slot)) return false;
+            if (equip)
+            {
+                if (!S.bag.Remove(id)) return false;
+                foreach (var old in Replaced(m, p).ToList()) Wear(m, old, false);
+                m.gear.Add(id);
+            }
+            else if (m.gear.Remove(id)) Give(id);
+            else return false;
+            m.hp = Math.Min(m.hp, Sheet(m)["Health"]);
+            m.nano = Math.Min(m.nano, Sheet(m)["Energy"]);
+            return Say((equip ? "Installed " : "Removed ") + p.name);
+        }
+
+        bool Use(Member m, string id)
+        {
+            if (m == null || !S.bag.Contains(id)) return false;
+            var item = Data.Items[id];
+            if (item.kind == "Program" && !Fighting && !m.programs.Contains(id)) m.programs.Add(id);
+            else if (id == "patch" && m.hp > 0 && m.hp < Sheet(m)["Health"]) Heal(m, item.power);
+            else if (id == "cell" && m.hp > 0 && m.nano < Sheet(m)["Energy"])
+                m.nano = Math.Min(Sheet(m)["Energy"], m.nano + item.power);
+            else if (id == "shock" && m.hp <= 0) Heal(m, item.power);
+            else return false;
+            S.bag.Remove(id);
+            S.supplies++;
+            Say(m.name + " / " + item.name);
+            return !Fighting || EndAction();
+        }
+
+        void Heal(Member m, int points) => m.hp = Math.Min(Sheet(m)["Health"], m.hp + points);
+    }
+}
