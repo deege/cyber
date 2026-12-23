@@ -9,9 +9,10 @@ namespace Cyber
     {
         readonly InputActionAsset actions = UnityEngine.Object.Instantiate(InputSystem.actions);
         readonly InputActionMap keys = new("Cyber");
-        readonly InputAction left, right, pause, press, accept, bag, sheet, rows, pad, cycle;
+        readonly InputAction left, right, pause, press, accept, bag, sheet, rows, pad, cycle, toggle, enemy;
+        readonly InputAction[] combat = new InputAction[6];
         Vector2 last;
-        bool looking, moved, navigated;
+        bool looking, moved, navigated, swiping;
 
         internal Controls()
         {
@@ -23,6 +24,10 @@ namespace Cyber
             sheet = Bind("Sheet","c","select");
             rows = Bind("Rows","f","rightStickPress");
             cycle = Bind("Cycle","tab","rightTrigger");
+            toggle = Bind("HUD","h","leftStickPress");
+            enemy = Bind("Target","t","leftTrigger");
+            for (int i=0;i<combat.Length;i++)
+                combat[i]=keys.AddAction("Combat"+i,InputActionType.Button,"<Keyboard>/"+(i+1));
             pad = keys.AddAction("Focus",InputActionType.Value,"<Gamepad>/dpad");
             press = keys.AddAction("Press",InputActionType.Button,"<Pointer>/press");
             keys.Enable();
@@ -52,10 +57,24 @@ namespace Cyber
             if (press.WasPressedThisFrame())
             {
                 last = pos;
-                looking = !ui.Click(pos) && hud;
+                bool free=!ui.Click(pos) && hud;
+                swiping=free && shell.Compact && (pos.y<Screen.height*.34f || pos.y>Screen.height*.66f);
+                looking=free && !swiping;
                 return;
             }
-            if (!press.IsPressed()) looking = false;
+            if (!press.IsPressed()) looking=swiping=false;
+            if (swiping && hud && shell.Compact)
+            {
+                Vector2 drag=pos-last;
+                if (drag.magnitude<Screen.height*.08f) return;
+                swiping=false;
+                if (last.y>Screen.height*.66f)
+                {
+                    if (Mathf.Abs(drag.x)>Mathf.Abs(drag.y)) shell.Play(drag.x>0?"turn 1":"turn -1");
+                }
+                else shell.Play("move "+Direction(drag));
+                return;
+            }
             Vector2 look = actions["Player/Look"].activeControl?.device is Gamepad ?
                 actions["Player/Look"].ReadValue<Vector2>() : Vector2.zero;
             if (hud && (looking || look.sqrMagnitude > .01f))
@@ -78,12 +97,17 @@ namespace Cyber
                 return;
             }
             if (cycle.WasPressedThisFrame()) { ui.Cycle(); return; }
+            if (hud && toggle.WasPressedThisFrame()) { shell.ToggleHud(); return; }
+            if (hud && accept.WasPressedThisFrame()) { shell.Primary(); return; }
+            if (hud && enemy.WasPressedThisFrame()) { shell.CycleEnemy(); return; }
             if (actions["UI/Submit"].WasPressedThisFrame() || accept.WasPressedThisFrame())
             {
                 ui.Submit();
                 return;
             }
             if (!hud) return;
+            for (int i=0;i<combat.Length;i++)
+                if (combat[i].WasPressedThisFrame()) { shell.CombatKey(i); return; }
             if (left.WasPressedThisFrame()) shell.Play("turn -1");
             else if (right.WasPressedThisFrame()) shell.Play("turn 1");
             else if (bag.WasPressedThisFrame()) shell.Open("Inventory");
@@ -92,10 +116,11 @@ namespace Cyber
             else if (!moved && walk.magnitude > .6f)
             {
                 moved = true;
-                int dir = Mathf.Abs(walk.x) > Mathf.Abs(walk.y) ? (walk.x > 0 ? 1 : 3) : walk.y > 0 ? 0 : 2;
-                shell.Play("move " + dir);
+                shell.Play("move " + Direction(walk));
             }
         }
+
+        static int Direction(Vector2 v) => Mathf.Abs(v.x)>Mathf.Abs(v.y)?(v.x>0?1:3):v.y>0?0:2;
 
         /// <summary>Release action maps when the host scene unloads.</summary>
         public void Dispose()

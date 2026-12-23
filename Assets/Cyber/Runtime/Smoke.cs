@@ -33,6 +33,9 @@ namespace Cyber
             while (world.Moving) yield return null;
             var canvas = GameObject.Find("Vestige").GetComponent<Canvas>();
             canvas.enabled = false;
+            world.Track(null);
+            world.TargetYaw=0;
+            world.SetView(1);
             float until = Time.realtimeSinceStartup + .6f;
             while (Time.realtimeSinceStartup < until)
             {
@@ -44,7 +47,39 @@ namespace Cyber
             File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
             Destroy(shot);
             canvas.enabled = true;
+            Draw();
             world.Look = Vector2.zero;
+        }
+
+        /// <summary>Require both real forward travel and alternating foot poses on the retargeted rig.</summary>
+        IEnumerator CheckWalk(bool enemy)
+        {
+            var walkers=UnityEngine.Object.FindObjectsByType<WalkMotion>();
+            if (walkers.Length==0) throw new Exception("Missing walkers");
+            var start=walkers.Select(w=>w.Anchor).ToArray();
+            var min=Enumerable.Repeat(float.PositiveInfinity,walkers.Length).ToArray();
+            var max=Enumerable.Repeat(float.NegativeInfinity,walkers.Length).ToArray();
+            float until=Time.time+(enemy?4f:1.25f);
+            while (Time.time<until)
+            {
+                yield return new WaitForEndOfFrame();
+                for (int i=0;i<walkers.Length;i++)
+                {
+                    var rig=walkers[i].GetComponent<Animator>();
+                    var feet=rig.GetBoneTransform(HumanBodyBones.LeftFoot).position-rig.GetBoneTransform(HumanBodyBones.RightFoot).position;
+                    float span=Vector3.Dot(feet,rig.transform.forward);
+                    min[i]=Mathf.Min(min[i],span);
+                    max[i]=Mathf.Max(max[i],span);
+                }
+                if (enemy && !walkers[0].Moving) break;
+            }
+            for (int i=0;i<walkers.Length;i++)
+            {
+                float distance=Vector3.Distance(start[i],walkers[i].Anchor);
+                Debug.Log($"Walk sample {walkers[i].name} / {distance:F2} m / foot excursion {max[i]-min[i]:F2} m");
+                if (distance<.3f || max[i]-min[i]<.15f || enemy && walkers[i].Moving)
+                    throw new Exception("Stride or arrival failed");
+            }
         }
 
         IEnumerator Smoke()
@@ -101,6 +136,21 @@ namespace Cyber
                 world.Sync(game);
                 Open("HUD");
                 yield return Capture("city");
+                yield return CheckWalk(false);
+                ToggleHud();
+                yield return Capture("compact");
+                Language.Preview(true);
+                world.RefreshLanguage(game);
+                Draw();
+                yield return Capture("language-test");
+                var signs=UnityEngine.Object.FindObjectsByType<TextMesh>();
+                if (!signs.Any(t=>t.text=="RENOUVELER") || !signs.Any(t=>t.text=="Messager") ||
+                    !ui.Labels.Contains("Show HUD") || Language.Show(Phrase.F("{0}/{1}",7,15))!="PV 7/15")
+                    throw new Exception("Language change failed");
+                Debug.Log("Verified localized HUD, billboard and site sign");
+                Language.Preview(false);
+                world.RefreshLanguage(game);
+                ToggleHud();
                 Open("Guide");
                 yield return Capture("guide");
                 Back();
@@ -123,6 +173,37 @@ namespace Cyber
                 Play("move 0");
                 Play("turn -1");
                 yield return Capture("arms");
+                S.area="1A";
+                S.cell=12;
+                S.facing=0;
+                world.Sync(game);
+                Open("HUD");
+                game.Local.Single().cell=32;
+                world.Sync(game);
+                yield return CheckWalk(true);
+                game.Local.Single().cell=42;
+                world.Sync(game);
+                yield return CheckWalk(true);
+                foreach (string job in new[]{"Tech","Caster","Fighter"})
+                {
+                    game=Game.Start(data,1,"Ash",job,new[]{0,0,4,0,0,0,0});
+                    S.area="1A";
+                    S.cell=32;
+                    S.facing=3;
+                    world.Sync(game);
+                    Play("turn 1");
+                    yield return new WaitForSecondsRealtime(.7f);
+                    if (job=="Caster") ToggleHud();
+                    CombatKey(job=="Tech"?0:1);
+                    yield return Capture(job,.14f);
+                    if (Compact) ToggleHud();
+                    if (job=="Fighter")
+                    {
+                        Open("Log");
+                        yield return Capture("log");
+                        Back();
+                    }
+                }
                 game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
                 world.Sync(game);
                 Open("HUD");
@@ -136,7 +217,7 @@ namespace Cyber
                 if (cmd.StartsWith("choose") && game.Here.id=="Sol") yield return Capture("rescue");
                 int count=game.Events.Count;
                 Play(cmd);
-                if (game.Events.Count==count) throw new Exception("Rejected "+cmd+" / "+index+" / "+note);
+                if (game.Events.Count==count) throw new Exception("Rejected "+cmd+" / "+index+" / "+note.Render());
                 if (screen=="Talk") Open("HUD");
                 yield return null;
                 if (game.Fighting && !resume) yield return Capture("combat");
@@ -216,8 +297,27 @@ namespace Cyber
                     int count=game.Events.Count;
                     Play(cmd);
                     if (game.Events.Count==count) throw new Exception(policy+" rejected "+cmd);
+                    if (S.party.Count==4 && game.Foes.Count>1 && !captured.Contains("crew-targets"))
+                    {
+                        yield return Capture("crew-targets",.8f);
+                        ToggleHud();
+                        tray=true;
+                        Draw();
+                        yield return Capture("crew-targets-compact");
+                        ToggleHud();
+                    }
+                    if (S.party.Count==4 && game.Fighting && !captured.Contains("party-combat"))
+                    {
+                        yield return Capture("party-combat");
+                        ToggleHud();
+                        tray=true;
+                        Draw();
+                        yield return Capture("compact-party");
+                        ToggleHud();
+                    }
                     if (S.party.Count==4 && !captured.Contains("crew"))
                     {
+                        yield return Capture("full-party");
                         Open("Formation");
                         yield return Capture("crew");
                         Contact(S.party[1]);

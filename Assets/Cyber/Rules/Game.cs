@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using static Cyber.Catalog;
+using static Cyber.Phrase;
 
 namespace Cyber
 {
@@ -12,6 +13,9 @@ namespace Cyber
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
+        internal readonly List<(int turn,string area,int cell,Phrase line)> Messages = new();
+        internal Phrase LastLine => Messages.Count==0?default:Messages[^1].line;
+        internal Phrase Defeat { get; private set; }
         internal string Message { get; private set; }
         internal Member Lead => S.party[0];
         internal bool Over => S.success || Lead.hp <= 0;
@@ -63,6 +67,7 @@ namespace Cyber
         internal bool Act(string command)
         {
             Strikes.Clear();
+            Impacts.Clear();
             if (command=="continue" && S.success && S.area=="city" && Has("rescued") && !Has("second"))
             {
                 S.success=false;
@@ -91,16 +96,18 @@ namespace Cyber
             {
                 member.learned.Add(arg);
                 member.skills--;
-                return Say(member.name + " learned " + arg);
+                return Say(F("{0} learned {1}",member.name,arg));
             }
             if (op != "raise" || member.points <= 0 || !Stats.Names.Contains(arg)) return false;
             member.stats[Array.IndexOf(Stats.Names, arg)]++;
             member.points--;
-            return Say(arg + " increased.");
+            return Say(F("{0} increased.",arg));
         }
 
-        internal bool Say(string text)
+        internal bool Say(Phrase line)
         {
+            Messages.Add((S.turns,S.area,S.cell,line));
+            string text=line.Render();
             Events.Add($"{S.turns}/{S.area}/{S.cell} {text}");
             Message = text;
             return true;
@@ -121,7 +128,7 @@ namespace Cyber
         {
             if (Actor != Lead || Math.Abs(delta) != 1) return false;
             S.facing = (S.facing + delta + 4) % 4;
-            return Advance("Facing " + "NESW"[S.facing]);
+            return Advance(F("Facing {0}","NESW"[S.facing].ToString()));
         }
 
         bool Move(int direction)
@@ -138,14 +145,14 @@ namespace Cyber
         }
 
         /// <summary>Visited cells stay safe across retreats and schema 1 save reloads.</summary>
-        string Trigger(Site site)
+        Phrase Trigger(Site site)
         {
             string hazard = site.kind == "hazard" ? site.name : "Collection needle";
-            if (Best("Detection") >= site.trap) return hazard + " / detected and bypassed.";
+            if (Best("Detection") >= site.trap) return F("{0} / detected and bypassed.",hazard);
             int loss = Math.Min(Lead.hp - 1, site.loss > 0 ? site.loss : 5);
             Lead.hp -= loss;
             S.taken += loss;
-            return $"{hazard} / -{loss} HP";
+            return F("{0} / -{1} HP",hazard,loss);
         }
 
         void Discover()
@@ -154,7 +161,7 @@ namespace Cyber
             if (!S.seen.Contains(key)) S.seen.Add(key);
         }
 
-        bool Advance(string line)
+        bool Advance(Phrase line)
         {
             Say(line);
             if (Fighting) return EndAction();
@@ -202,7 +209,7 @@ namespace Cyber
                 m.hp = floor;
                 treated = true;
             }
-            return Say(site.text + (treated ? " Emergency care applied." : ""));
+            return Say(treated ? F("{0} Emergency care applied.",site.text) : site.text);
         }
 
         bool Choose(int index)
@@ -242,7 +249,7 @@ namespace Cyber
             if (member == Lead) return false;
             S.party.Remove(member);
             S.reserve.Add(member);
-            return Say(member.name + " returned to " + Data.Areas[member.id=="Sol" ? "city" : Data.Sites[member.id].area].name + ".");
+            return Say(F("{0} returned to {1}.",member.name,Data.Areas[member.id=="Sol" ? "city" : Data.Sites[member.id].area].name));
         }
 
         void Give(string id, int count = 1) => S.bag.AddRange(Enumerable.Repeat(id, count));
@@ -261,7 +268,7 @@ namespace Cyber
                 if (!S.bag.Remove(id)) return false;
                 S.credits += p.cost / 2;
             }
-            return Say(op + " / " + p.name);
+            return Say(F("{0} / {1}",op,p.name));
         }
 
         internal IEnumerable<string> Replaced(Member m, Product p) => m.gear.Where(id =>
@@ -281,7 +288,7 @@ namespace Cyber
             else return false;
             m.hp = Math.Min(m.hp, Sheet(m)["Health"]);
             m.nano = Math.Min(m.nano, Sheet(m)["Energy"]);
-            return Say((equip ? "Installed " : "Removed ") + p.name);
+            return Say(F(equip ? "Installed {0}" : "Removed {0}",p.name));
         }
 
         bool Use(Member m, string id)
@@ -296,7 +303,7 @@ namespace Cyber
             else return false;
             S.bag.Remove(id);
             S.supplies++;
-            Say(m.name + " / " + item.name);
+            Say(F("{0} / {1}",m.name,item.name));
             return !Fighting || EndAction();
         }
 

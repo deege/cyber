@@ -140,13 +140,13 @@ namespace Cyber
             }
         }
 
-        void Marquee(Vector3 p, float yaw, string text, string hue)
+        void Marquee(Vector3 p, float yaw, Phrase text, string hue)
         {
             var front = Quaternion.Euler(0,yaw,0)*back;
             lighting.Lamp(p+front*.58f,5.6f,hue,1.06f);
             kit.Panel(root,p,new(4.84f,1.03f,.35f),"#101124",0,yaw);
             kit.Panel(root,p+up*.48f+front*.18f,new(4.7f,.06f,.05f),hue,4.6f,yaw);
-            kit.Sign(root,text,p+front*.24f,yaw,4.18f,hue);
+            kit.Sign(root,text,p+front*.24f,yaw,4.18f,hue,maxHeight:.94f);
             kit.Air(root,p+front*.28f,new(6.5f,2.36f),hue+"55",AirEffect.Halo,yaw);
         }
 

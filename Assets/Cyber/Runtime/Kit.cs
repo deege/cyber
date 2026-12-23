@@ -11,7 +11,7 @@ namespace Cyber
     internal sealed partial class Kit
     {
         internal static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
-        internal static Font Face => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        internal static Font Face => Language.Font ? Language.Font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         internal readonly Dictionary<string, Texture2D> Portraits = new();
         readonly Dictionary<string, Material> surfaces = new();
         readonly Material metal = Resources.Load<Material>("LocalArt/PolygonCyberCity_01_A");
@@ -193,7 +193,7 @@ namespace Cyber
             scans.Add((camera, model, portrait));
         }
 
-        internal void Sign(Transform parent, string text, Vector3 p, float yaw, float width, string color)
+        internal void Sign(Transform parent, Phrase text, Vector3 p, float yaw, float width, string color, bool capitals=false, float maxHeight=1.65f)
         {
             var label = new GameObject("Sign").AddComponent<TextMesh>();
             label.transform.SetParent(parent);
@@ -202,9 +202,15 @@ namespace Cyber
             label.fontSize = 72;
             label.fontStyle = FontStyle.Bold;
             label.color = ColorOf(color);
-            label.text = text;
+            label.richText=false;
+            string line=Language.Show(text);
+            label.text=capitals && line==text.Render() ? line.ToUpperInvariant() : line;
+            ink.mainTexture=Face.material.mainTexture;
             label.GetComponent<MeshRenderer>().sharedMaterial = ink;
-            label.transform.localScale = Vector3.one * width / Mathf.Max(1, label.GetComponent<Renderer>().bounds.size.x);
+            var size=label.GetComponent<Renderer>().bounds.size;
+            float scale=width/Mathf.Max(1,size.x);
+            if (line!=text.Render()) scale=Mathf.Min(scale,maxHeight/Mathf.Max(1,size.y));
+            label.transform.localScale=Vector3.one*scale;
             label.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
         }
     }

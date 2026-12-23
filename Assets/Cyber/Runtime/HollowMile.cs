@@ -28,7 +28,7 @@ namespace Cyber
                 if (style==2)
                 {
                     kit.Prop(root,"Bld_Pipe_Large_Group",end+up*5.84f,new(5,.84f,.58f),yaw);
-                    Marquee(end+up*3.28f-n*.4f,yaw,cell%2==0?"SOLD  /  LOT "+cell:"R & R   /   FINAL",accent);
+                    Marquee(end+up*3.28f-n*.4f,yaw,cell%2==0?Phrase.F("SOLD  /  LOT {0}",cell):"R & R   /   FINAL",accent);
                 }
                 else Module("Prop_Greebles_16",end+up*1.81f,yaw+180);
             }

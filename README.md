@@ -11,11 +11,15 @@ Open the project in Unity **6000.7.0f1** with URP 17.7, Input System 6.7 and uGU
 
 For a fresh checkout, restore the licensed Easy Save 3 plugin under `Assets/Plugins` and run `python3 Tools/import-art.py` from the root before opening Unity. It reads the licensed pack subset from `../synty-assets-library/Assets/Synty` (or pass that directory as the first argument), preserves prefab GUIDs and adapts local materials for the lightweight URP shader. Keep plugins and generated `LocalArt` out of version control.
 
+## 0.8 · Player experience preview
+
+The [roadmap](ROADMAP.md) separates this first pass from the remaining work. The 0.8.4 preview uses HONETi’s Blue Sci-fi GUI Kit (297446) for tinted controls, frames, navigation icons and Orbitron headings. Rerun the importer with `Honeti/ScifiBlueGUI` beside `Synty` in the shared library. It preserves the sprite borders and copies the font license into ignored `LocalArt/Portal`. The existing Synty pack supplies equipment icons. The right panel groups your party, objective or encounter, actions and movement. **Log** pages through events since starting or loading. **Settings → Cyber green** selects the default accent. The build version appears at the bottom right of the main menu. **Hide HUD** keeps names, HP bars and essential actions visible. Group encounters list each enemy’s name and health bar in the upper left. The highlighted row and overhead arrow identify the selected enemy. The active crew member’s name and nano energy appear separately. A warning triangle identifies the enemy charging a sweep. Tap the eye to restore the panel. In compact mode the heart shows HP and the bolt shows nano energy. **Actions** opens the six combat controls. From left to right the top row is weapon, class ability and nano. The bottom row is defend, use item and change row. **Hide Actions** keeps the weapon available. Controls sit inside an extra margin within the device safe area.
+
 ## 0.7 · Local demo
 
 Run both chapters from New game. At the first Success, select **Follow Sol** to keep your party and begin the next chapter. Open **Field guide** for routes and controls. Save manually before replacing a run. The last broadcast ends the demo.
 
-- **0.3 Combat** — Claims aides halve damage to allies. Cycle targets by selecting the enemy name. Interrupt a charged sweep with Breach, spend Override once per enemy per fight, or vent a live pipe. Defend restores 2 NE. Ad vectors resist nano damage and drop ammo. ClotCo OR-9 guards the outfall.
+- **0.3 Combat** — Claims aides halve damage to allies. Select an enemy by name. Interrupt a charged sweep with Breach, spend Override once per enemy per fight, or vent a live pipe. Defend restores 2 NE. Ad vectors resist nano damage and drop ammo. ClotCo OR-9 guards the outfall.
 - **0.4 Party** — Formation → Talk shows personal requests, reactions and paired conversations. Take a companion to the named site and use Help there to earn a permanent perk. Learn a foundation on the Training tab, then choose one permanent specialization per row on Branches. Equipment previews weapons, shields and selected accessories.
 - **0.5 Economy** — Life™ withholds 1 cr per kill. Coverage sells WhereAmI™ after the city and Intake map trial, ClotCo Plus™ treatment discounts, FareWell Premium transit and single-claim Recall™ for companions. The other passes last one run. BurnRate v3 does 80% of v1 damage before resistance, rounded down, at the same price for one less NE.
 - **0.6 Expansion** — Sol waits at 4,7 after rescue. Walk from 1,7 or take FareWell at 5,5. Rue (1,2) and Ada (5,2) live in Hollow Mile. Power the ward at 5,4. Enter the Birth Vault at 2,6, unseal the aisles at 1,3, collect the registry at 3,6 and take the radio lift at 5,1. Broadcast at 2,5.
@@ -34,7 +38,7 @@ Hazard sites use `trap` for the Detection threshold and `loss` for first-entry d
 
 Look up from billing for the FareWell express. Follow the lights past Clot Co and Pink Slip toward the courier. Street traffic and pedestrians are scenery. The guard and the train cannot block a turn. Settings controls sound and portal color. Civic PA notices stay readable with sound off.
 
-The Cyber City demo informed the 2.5 m facade modules, 3 m storeys, layered balconies and violet haze. `Runtime/Street` assembles the buildings, `StreetLife` places props and lanes, and `StreetMotion` plays the retargeted walks and idles. `StreetLighting` paints static lamp spill into a 200 × 250 texture sampled by `Resources/Street.hlsl`. `Air.shader` handles exhaust, leaks, halos and contact shadows. `Soundscape` attaches local loops to areas, the train and visible enemies. The art importer also needs Synty's AnimationBaseLocomotion and the shared AnimationIdles avatar material.
+The Cyber City demo informed the 2.5 m facade modules, 3 m storeys, layered balconies and violet haze. `Runtime/Street` assembles the buildings, `StreetLife` places props and lanes, and `StreetMotion` plays the retargeted walks and idles. `WalkMotion` uses the walk clips’ forward root motion for pedestrians and enemies, turns them before travel and stops at the exact destination. Rerun the importer to include the root-motion clips. `StreetLighting` paints static lamp spill into a 200 × 250 texture sampled by `Resources/Street.hlsl`. `Air.shader` handles exhaust, leaks, halos and contact shadows. `Soundscape` attaches local loops to areas, the train and visible enemies. The art importer also needs Synty's AnimationBaseLocomotion and the shared AnimationIdles avatar material.
 
 ## Play
 
@@ -43,13 +47,19 @@ Pick an alias and class, spend four points, then open the Life™ bill on your s
 | Action | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
 | Step and strafe | WASD or arrows | Left stick | Movement pad |
-| Turn 90° | Q / E | Shoulders | L 90 / R 90 |
+| Turn 90° | Q / E | Shoulders | Bent arrows |
+| Toggle panel | H | Left stick click | Hide HUD / eye icon |
+| Interact or attack | Space | X | Contact or Attack |
+| Select enemy | T cycles | Left trigger cycles | Tap the enemy’s row |
+| Combat actions | 1–6 in panel order | Focus and A | Actions in compact mode |
 | Look around | Drag the view | Right stick | Drag the view |
 | Focus and choose | Tab, Enter or click | D-pad or right trigger, A | Tap |
-| Sheet, inventory, rows | C / I / F | Select / Y / right stick click | Top bar |
+| Sheet, inventory, rows | C / I / F | Select / Y / right stick click | Sheet / Pack / Rows |
 | Back or pause | Esc | B / Start | Back / Pause |
 
-In combat the active character spends one action. Select the enemy name to cycle targets. Attacks need a clear cardinal line. Close to one square or defend to draw melee enemies in. Only the lead can move or turn the party. Break contact around a corner or outside two squares. Spend AP on Attributes and SP on Training. Select worn gear to remove it. Use Inventory to install replacements. Landing stations restore critically low health. Save from Pause outside combat. Continue loads the last area entry, Load manual restores your chosen checkpoint.
+With the panel hidden, swipe in the bottom third to step or strafe, swipe horizontally in the upper third to turn, and drag in the middle to look. The six combat shortcuts are attack, class ability, nano, defend, item and change row. **Actions** also exposes Vent when available.
+
+In combat the active character spends one action. Target selection is free. The camera looks toward a visible target. Movement and front-row protection still follow the party’s facing. Attacks need a clear cardinal line. Ranges display in metres at the current map scale. One step covers 5 m outdoors or 3.6 m underground. Close to one square or defend to draw melee enemies in. Only the lead can move or turn the party. Break contact around a corner or outside two squares. Spend AP on Attributes and SP on Training. Select worn gear to remove it. Use Inventory to install replacements. Landing stations restore critically low health. Save from Pause outside combat. Continue loads the last area entry, Load manual restores your chosen checkpoint.
 
 ## World
 
@@ -69,9 +79,17 @@ The city contains The Spill. Its upper shafts have disjoint grids. The wash is o
 
 - `Assets/Cyber/Rules` contains engine-independent C#. Content merges manifests and checks IDs, references and route reachability. State holds versioned snapshots and derived stats. Game and Combat process the same commands for both hosts.
 - `Assets/Cyber/Resources/base.json` contains the base manifest and definitions. Rows run south to north. A cell is defined by `10*y+x`, with # for walls. A site can hold dialogue, a shop or a transition with a destination and arrival facing. An edge may require a quest flag. Spawn paths list patrol cells. Use stable IDs and additive manifests of the same schema under `Resources/Packs`. Include every collection, even empty ones. Scene IDs register separately from delivery. Only the base scene is shipped.
-- `Runtime/Shell`, `Portal`, `Hud` and `PartyScreens` present the game. Controls shares project input actions. District builds the current area and dresses the sewer sections. Kit handles vendor pivots and portraits. Saves stores JSON through Easy Save under the persistent data path.
+- `Runtime/Shell`, `Portal`, `Hud` and `PartyScreens` present the game. `Deck` and `CombatDeck` share controls between both views. `BattleFx` animates damage reported by the rules. Controls shares project input actions. District builds the current area and dresses the sewer sections. Kit handles vendor pivots and portraits. Saves stores JSON through Easy Save under the persistent data path.
 - `Rules/Benefits` and `Crew` handle plans and progression. Service product IDs, quest flags and learned effect IDs persist in schema 1. A companion site defines a destination, reward effect, conversation partner and optional return contact. A skill effect can specify a training parent. `Runtime/CrewScreens`, `Loadout` and `HollowMile` present the new systems and places.
 - `Tools/Sim` compiles the same rules and manifest with .NET 9. Policies follow an authored itinerary and choose builds, companions, rows, supplies, progression and combat. Paired seeds start at 1 with separate combat, patrol and check streams.
+
+## Localization
+
+English ships by default. Run `python3 Tools/locales.py > strings.tsv` to export source keys. Copy it to `Assets/Cyber/Resources/Locales/fr.txt` (create the folder and use the desired language code). Fill the second column in UTF-8, including the language’s own name in `@name`. Optional `@font` takes a Unity Resources font path without an extension. Keep tabs, spaces, literal `\n` and numbered placeholders intact. Fields can change order. Empty translations fall back to English.
+
+Run `python3 Tools/locales.py --check Assets/Cyber/Resources/Locales/fr.txt` before building. Settings offers a language switch when another table is bundled. It refreshes the HUD and world signs. Check glyphs and text fit in the player.
+
+Use `Phrase.F` for variable text and pass complete phrases to Portal or Kit.Sign. Keep commands, saves and simulator events in their canonical form. The exporter scans the listed source files and content fields. Extend it when adding new text sources.
 
 ## Reproduce
 

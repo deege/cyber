@@ -25,7 +25,7 @@ namespace Cyber
                 float length=ceiling-p.y;
                 kit.Panel(root,post+up*length*.5f-front*.11f,new(.065f,length,.09f),"#394354",0,yaw);
             }
-            kit.Sign(root,label,p+front*.11f,yaw,width*.9f,accent);
+            kit.Sign(root,label,p+front*.11f,yaw,width*.9f,accent,maxHeight:height);
             WorkLight(p+up*height*.53f,yaw,accent,width*.89f);
         }
 

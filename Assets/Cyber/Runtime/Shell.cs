@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEngine;
 using static Cyber.Portal;
+using static Cyber.Phrase;
 
 namespace Cyber
 {
@@ -9,9 +10,10 @@ namespace Cyber
     internal sealed partial class Shell : MonoBehaviour
     {
         readonly string[] names = { "Ash", "Rune", "Juno", "Vale", "Pax", "Nox" };
-        int nameIndex, jobIndex, selected, page, target;
+        int nameIndex, jobIndex, selected, page;
         int[] extra = new int[7];
-        string screen = "Menu", note = "", filter = "All", itemId, action;
+        Phrase note;
+        string screen = "Menu", filter = "All", itemId, action;
         readonly string[] notices =
         {
             "Your grace period now incurs a late fee.",
@@ -42,6 +44,7 @@ namespace Cyber
             if (Environment.GetEnvironmentVariable("CYBER_CAPTURE") != null)
                 Application.logMessageReceived += (_, _, kind) => { if (kind == LogType.Exception) Application.Quit(2); };
 #endif
+            Language.Load();
             Soundscape.Apply();
             chime = Soundscape.Source(transform,"Notice",.22f,loop:false);
             var packs = Resources.LoadAll<TextAsset>("Packs").OrderBy(a => a.name, StringComparer.Ordinal)
@@ -49,7 +52,7 @@ namespace Cyber
             data = new Catalog(packs.ToArray());
             kit = new Kit();
             StartCoroutine(kit.FinishPortraits());
-            ui = new Portal { Accent = PlayerPrefs.GetString("accent",Gold) };
+            ui = new Portal { Accent = PlayerPrefs.GetString("accent",Mint) };
             controls = new Controls();
             world = new District(Camera.main, kit);
             game = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
@@ -86,7 +89,9 @@ namespace Cyber
         {
             note = "";
             screen = panel;
-            page = target = 0;
+            if (screen!="HUD") world.Effects.Clear();
+            page = 0;
+            tray=false;
             itemId = null;
             filter = "All";
             selected = game.Fighting ? S.party.IndexOf(game.Actor) : 0;
@@ -105,12 +110,15 @@ namespace Cyber
         void Draw(bool reset = false)
         {
             ui.Begin(reset);
+            SyncTarget();
+            world.SetView(screen=="HUD" && !Compact ? ui.WorldFraction(Dock) : 1);
             kit.HideScan();
             if (screen == "Menu" || screen == "Pause" || screen == "Settings" || screen=="Result") Menu();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") Hud();
             else if (screen == "Talk") Conversation();
             else if (screen == "Guide") Guide();
+            else if (screen == "Log") History();
             else if (screen == "Coverage") Coverage();
             else if (screen == "Contact") Contact(Person);
             else if (screen == "Sheet") Sheet();
@@ -118,7 +126,13 @@ namespace Cyber
             else if (screen == "Inventory" || screen == "Shop") Inventory();
             else if (screen == "Target") Target();
             else if (screen == "Nano") Programs();
-            if (note.Length > 0)
+            if (screen=="HUD" && Compact && !note.Empty)
+            {
+                int y=game.Fighting?ListBottom+35:116;
+                ui.Box(16,y,450,60,Ink);
+                ui.Text(24,y,434,60,note,20,Mint,true);
+            }
+            else if (screen!="HUD" && !note.Empty)
             {
                 ui.Box(12,646,W-24,66,Ink);
                 ui.Text(28,648,W-56,62,note,23,Mint,true,true);
@@ -137,6 +151,7 @@ namespace Cyber
                 return;
             }
             world.Sync(game);
+            world.Feedback(game);
             if (game.Over) { Open("Result"); return; }
             if (S.area != area || command=="continue")
             {
@@ -147,14 +162,14 @@ namespace Cyber
             if (screen=="Talk" && game.Fighting) { Open("HUD"); return; }
             if (screen=="Talk" || screen=="Contact" || screen=="Coverage")
             {
-                note = game.Message;
+                note = game.LastLine;
                 Draw();
             }
             else if (!game.Fighting && (screen == "Inventory" || screen == "Shop" || screen == "Sheet" || screen == "Formation")
                 && !command.StartsWith("use"))
             {
                 selected = Mathf.Min(selected,S.party.Count-1);
-                note = game.Message;
+                note = game.LastLine;
                 Draw();
             }
             else Open("HUD");
@@ -163,7 +178,7 @@ namespace Cyber
         void Save(string slot)
         {
             try { Saves.Write(game, slot); note = slot == "manual" ? "Saved  /  manual" : ""; }
-            catch (Exception ex) { note = "Save failed. " + ex.Message; Debug.LogException(ex); }
+            catch (Exception ex) { note = "Save failed."; Debug.LogException(ex); }
             Draw();
         }
 
@@ -175,7 +190,7 @@ namespace Cyber
                 world.Sync(game);
                 Open("HUD");
             }
-            catch (Exception ex) { note = "Cannot load. " + ex.Message; Draw(); }
+            catch (Exception ex) { note = "Cannot load."; Debug.LogWarning(ex.Message); Draw(); }
         }
 
         void Menu()
@@ -183,28 +198,35 @@ namespace Cyber
             bool main = screen == "Menu", settings = screen == "Settings", result = screen == "Result";
             bool done = game.Has("broadcast");
             string title = main ? "LIFE™" : settings ? "Settings" : !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
-            string text = main ? "Your right to exist renews automatically." : settings ? "Set your portal accent and sound." :
+            Phrase text = main ? "Your right to exist renews automatically." : settings ? "Set your portal accent and sound." :
                 !result ? "Your debt continues to accrue." : S.success ?
                 done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
-                "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : S.failure;
-            ui.Box(0,0,W,720,"#07101A74");
-            ui.Box(48,44,550,627,"#081420F7");
-            ui.Box(48,44,10,627,ui.Accent);
+                "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : game.Defeat;
+            ui.Box(-W,-720,W*3,2160,"#020B0980");
+            ui.Window(44,31,558,660,true);
+            ui.Plate("BasicPanelGradient",62,61,394,151,"#00FF8816");
             ui.Barcode(476,72);
-            ui.Box(90,210,466,2,"#315369");
-            ui.Text(88,68,470,36,"V E S T I G E    /    DEMO    0.7",21,Mint,true);
+            ui.Plate("GlowingLineThin",90,188,466,42,ui.Accent);
+            Phrase header=main?"V E S T I G E    /    PREVIEW":F("V E S T I G E    /    {0}   PREVIEW",Application.version);
+            ui.Text(88,68,470,36,header,21,Mint,true);
             ui.Text(84,101,480,110,title,94,ui.Accent,true);
             ui.Text(90,218,463,78,text,25);
-            int y = 313;
-            void Option(string label, Action fn)
+            int y = settings && Language.Multiple ? 284 : 313;
+            void Option(Phrase label, Action fn)
             {
-                ui.Button(86,y,470,61,label,fn,y == 313);
-                y += 67;
+                ui.Button(86,y,470,settings && Language.Multiple?55:61,label,fn,y == 313);
+                y += settings && Language.Multiple?60:67;
             }
             if (settings)
             {
-                foreach (string tone in new[]{Gold,Mint,Blue})
-                    Option(tone == Gold ? "Amber" : tone == Mint ? "Mint" : "Ice", () =>
+                if (Language.Multiple) Option(F("Language   /   {0}",Language.Name),()=>
+                {
+                    Language.Next();
+                    world.RefreshLanguage(game);
+                    Draw();
+                });
+                foreach (string tone in new[]{Mint,Gold,Blue})
+                    Option(tone == Gold ? "Amber" : tone == Mint ? "Cyber green" : "Ice", () =>
                     {
                         ui.Accent = tone;
                         PlayerPrefs.SetString("accent",tone);
@@ -220,7 +242,7 @@ namespace Cyber
                 return;
             }
             if (result && S.success && !done) Option("Follow Sol to Hollow Mile",()=>Play("continue"));
-            if (result && done) ui.Text(92,409,446,100,$"{S.turns} turns    /    {S.won} wins    /    {S.credits} cr",24,Mint,true);
+            if (result && done) ui.Text(92,409,446,100,F("{0} turns    /    {1} wins    /    {2} cr",S.turns,S.won,S.credits),24,Mint,true);
             if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
             else if (!result)
             {
@@ -234,20 +256,22 @@ namespace Cyber
             }
             if (main)
             {
+                ui.Panel(W-150,658,134,46,"#03140DEA");
+                ui.Text(W-142,661,118,40,F("v{0}",Application.version),23,Mint,true,true);
                 Option("Settings", () => Open("Settings"));
                 if (!Application.isMobilePlatform) Option("Quit", () => Application.Quit());
             }
             else Option("Main menu", () => Open("Menu"));
         }
 
-        void Frame(string label)
+        void Frame(Phrase label)
         {
-            ui.Box(0,0,W,720,"#06111AF8");
-            ui.Box(0,0,W,6,ui.Accent);
-            ui.Barcode(28,34);
-            ui.Text(118,17,W-314,60,label,36,White,true);
-            ui.Button(W-179,15,155,61,"Back",Back);
-            ui.Box(24,88,W-48,2,"#355064");
+            ui.Box(-W,-720,W*3,2160,"#010906C4");
+            ui.Window(2,1,W-4,718,false);
+            ui.Barcode(32,39);
+            ui.Text(118,25,W-314,54,label,31,White,true);
+            ui.Button(W-179,22,155,60,"Back",Back);
+            ui.Plate("GlowingLineThin",24,71,W-48,37,"#39FF999C");
         }
 
         void Creation()
@@ -258,7 +282,7 @@ namespace Cyber
             float split = M-30;
             ui.Portrait(32,112,144,kit.Portraits[j.id]);
             ui.Text(196,118,split-207,55,j.id,37,ui.Accent,true);
-            ui.Text(196,172,split-209,80,j.ability + "   /   " + j.brief,22);
+            ui.Text(196,172,split-209,80,F("{0}   /   {1}",j.ability,j.brief),22);
             int i = 0;
             foreach (var job in data.Jobs.Values)
             {
@@ -266,9 +290,9 @@ namespace Cyber
                 float w = (split-38)/2;
                 ui.Button(32 + (index%2)*w,275+(index/2)*73,w-8,66,job.id,() => { jobIndex=index; Draw(); },j==job);
             }
-            ui.Button(32,443,split-46,66,"Alias    /    " + names[nameIndex] + "    >", () => { nameIndex=(nameIndex+1)%names.Length; Draw(); });
-            ui.Text(32,525,split-50,72,"Issued 1 cr   +   " + string.Join(", ",j.kit.Select(id=>data.Items[id].name)),23,Muted);
-            ui.Text(split+20,106,W-split-48,48,remaining+"   /   points left",28,Mint,true);
+            ui.Button(32,443,split-46,66,F("Alias    /    {0}    >",names[nameIndex]), () => { nameIndex=(nameIndex+1)%names.Length; Draw(); });
+            ui.Text(32,525,split-50,72,F("Issued 1 cr   +   {0}",Join(", ",j.kit.Select(id=>(Phrase)data.Items[id].name))),23,Muted);
+            ui.Text(split+20,106,W-split-48,48,F("{0}   /   points left",remaining),28,Mint,true);
             for (int k=0;k<7;k++)
             {
                 int n=k, y=162+k*65;

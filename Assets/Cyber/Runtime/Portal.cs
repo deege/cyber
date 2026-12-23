@@ -9,10 +9,15 @@ namespace Cyber
     /// <summary>Safe-area canvas in 720-unit coordinates. All hit targets also participate in focus navigation.</summary>
     internal sealed class Portal
     {
-        internal const string Ink = "#09131E", Card = "#142634", White = "#F1F6F3", Muted = "#ABC4CC",
-            Gold = "#FFBE50", Mint = "#53E5C7", Red = "#FF736D", Blue = "#82B7FF";
-        internal string Accent = Gold;
+        internal const string Ink = "#030D0A", Card = "#09241B", White = "#E5FFF2", Muted = "#A2BFB4",
+            Gold = "#FFBE50", Mint = "#41FF9E", Red = "#FF6467", Blue = "#57DAFF";
+        internal string Accent = Mint;
+        const string Rim = "#29825E";
+        readonly Font display = Resources.Load<Font>("LocalArt/Portal/Orbitron-Bold");
+        readonly Dictionary<string,Sprite> sprites = new();
         readonly RectTransform root;
+        readonly Dictionary<string,Texture2D> icons = new();
+        internal float WorldFraction(float width) => (safe.center.x + (M-width)*scale)/Screen.width;
         readonly List<Graphic> pool = new();
         readonly List<(string label, Rect box, Image image, Action click)> buttons = new();
         int used, focus;
@@ -38,8 +43,10 @@ namespace Cyber
         internal void Begin(bool reset)
         {
             safe = Screen.safeArea;
-            scale = Mathf.Min(safe.width / 960, safe.height / 720);
-            W = Mathf.Min(1550, safe.width / scale);
+            // The same inset drives rendering, viewport width and pointer hit testing.
+            const float margin=18;
+            scale = Mathf.Min(safe.width / (960+2*margin), safe.height / (720+2*margin));
+            W = Mathf.Min(1550, safe.width / scale-2*margin);
             root.anchoredPosition = new(safe.center.x - W * scale / 2, safe.center.y + 360 * scale - Screen.height);
             root.localScale = Vector3.one * scale;
             used = 0;
@@ -79,14 +86,54 @@ namespace Cyber
             var g = (T)pool[used++];
             g.gameObject.SetActive(true);
             g.color = Kit.ColorOf(color);
+            if (g is Image image)
+            {
+                image.sprite=null;
+                image.type=Image.Type.Simple;
+                image.pixelsPerUnitMultiplier=1;
+            }
             var t = g.rectTransform;
             t.anchorMin = t.anchorMax = t.pivot = new(0, 1);
+            t.localRotation = Quaternion.identity;
             t.anchoredPosition = new(x,-y);
             t.sizeDelta = new(width,height);
             return g;
         }
 
         internal void Box(float x, float y, float w, float h, string color = Card) => Part<Image>(x,y,w,h,color);
+
+        /// <summary>Use the original HONETi slice borders and keep the tint independent of the source files.</summary>
+        internal Image Plate(string id,float x,float y,float w,float h,string tone,float density=1)
+        {
+            if (!sprites.TryGetValue(id,out var sprite))
+            {
+                sprites[id]=sprite=Resources.Load<Sprite>("LocalArt/Portal/"+id);
+                if (!sprite) throw new InvalidOperationException("Missing UI art. Run Tools/import-art.py for "+id);
+            }
+            var image=Part<Image>(x,y,w,h,tone);
+            image.sprite=sprite;
+            if (sprite.border!=Vector4.zero)
+            {
+                image.type=Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier=density;
+            }
+            return image;
+        }
+
+        internal void Panel(float x,float y,float w,float h,string tone=Card,string edge=Rim)
+        {
+            Plate("Panel2",x,y,w,h,tone,1.3f);
+            Plate("Panel2Stroke",x,y,w,h,edge,2.7f);
+        }
+
+        internal void Window(float x,float y,float w,float h,bool small)
+        {
+            string art=small?"WindowSmall":"Window";
+            // Keep the top ornament outside the header text on the wider in-game screens.
+            float density=small?3.6f:5.8f;
+            Plate(art+"Bg",x,y,w,h,"#04140FF9",density);
+            Plate(art+"Frame",x,y,w,h,Mint,density);
+        }
 
         internal void Barcode(float x, float y)
         {
@@ -100,39 +147,60 @@ namespace Cyber
         internal void Portrait(float x, float y, float size, Texture texture) =>
             Part<RawImage>(x,y,size,size,White).texture = texture;
 
-        internal void Text(float x, float y, float w, float h, string content, int size = 24,
+        internal void Text(float x, float y, float w, float h, Phrase content, int size = 24,
             string color = White, bool bold = false, bool center = false)
         {
             var t = Part<Text>(x,y,w,h,color);
-            t.font = Kit.Face;
+            bool heading=bold && size>=25;
+            t.font = heading && !Language.Font ? display : Kit.Face;
             t.fontSize = size;
-            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            t.fontStyle = bold && !heading ? FontStyle.Bold : FontStyle.Normal;
             t.alignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             t.resizeTextForBestFit = true;
             t.resizeTextMinSize = 15;
             t.resizeTextMaxSize = size;
-            t.text = content;
+            t.supportRichText=false;
+            t.text = Language.Show(content);
         }
 
-        internal void Button(float x, float y, float w, float h, string label, Action click, bool primary = false)
+        internal void Icon(float x,float y,float size,string id,string tone)
+        {
+            if (!icons.TryGetValue(id,out var image))
+            {
+                string file = id.StartsWith("Wep_") ? "SM_"+id+"_01_SciFiCyberCity_Clean" : "SciFiSoldier_"+id+"_01";
+                icons[id] = image = Resources.Load<Texture2D>("LocalArt/HUD/ICON_"+file);
+            }
+            if (image) Part<RawImage>(x,y,size,size,tone).texture=image;
+        }
+
+        static readonly string[] arrows={"ArrowUp02","ArrowRight02","ArrowDown02","ArrowLeft02"};
+
+        internal void Arrow(float x,float y,int direction,bool bent,bool available)
+        {
+            string id=bent ? direction==1 ? "ArrowCurvedRight" : "ArrowCurvedLeft" : arrows[direction];
+            float size=bent?46:38;
+            Plate(id,x-size/2,y-size/2,size,size,available?Mint:"#507566");
+        }
+
+        internal void Button(float x, float y, float w, float h, Phrase label, Action click, bool primary = false,
+            string icon = null, string caption = null, int size = 24)
         {
             bool on = click != null;
-            var border = Part<Image>(x,y,w,h,"#365361");
-            string bg = primary && on ? Accent : on ? "#142D3E" : "#10202A";
-            Box(x+3,y+3,w-6,h-6,bg);
-            if (on)
-            {
-                Box(x+5,y+5,Mathf.Min(26,w*.24f),3,primary ? Ink : Mint);
-                Box(x+w-13,y+h-8,8,3,primary ? Ink : "#548292");
-            }
-            Text(x+7,y+4,w-14,h-8,label,24,!on ? "#8399A6" : primary ? Ink : White,true,true);
-            if (on) buttons.Add((label, new Rect(x,y,w,h),border,click));
+            bool lit=primary && on;
+            Plate("Panel1",x,y,w,h,lit?Accent:on?"#092A20":"#0A1915",2);
+            if (on) Plate("Panel1Glow",x,y,w,h,lit?"#ECFFF888":"#28EF8B4A",2);
+            var border=Plate("Panel1Stroke",x,y,w,h,on?Rim:"#244136",2);
+            string tone = !on ? "#8BA89C" : primary ? Ink : White;
+            float inset = icon==null ? 0 : Mathf.Min(46,h-14);
+            if (icon!=null) Icon(x+9,y+(h-inset)/2,inset,icon,primary&&on?Ink:on?Mint:tone);
+            if (caption!="") Text(x+7+inset,y+4,w-14-inset,h-8,caption==null?label:(Phrase)caption,size,tone,true,true);
+            if (on) buttons.Add((label.Render(), new Rect(x,y,w,h),border,click));
         }
 
         void Highlight()
         {
-            foreach (var b in buttons) b.image.color = Kit.ColorOf("#365361");
-            if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf(Mint);
+            foreach (var b in buttons) b.image.color = Kit.ColorOf(Rim);
+            if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf("#D2FF60");
         }
 
         internal bool Click(Vector2 position)

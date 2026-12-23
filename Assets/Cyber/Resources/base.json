@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.7.0",
+  "revision": "1.7.1",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -687,7 +687,7 @@
       "choices": [
         {
           "label": "Cancel Life™",
-          "reply": "Denied. Only nonliving customers may opt out. A courier waves from two blocks north.",
+          "reply": "Denied. Only nonliving customers may opt out. A courier waves from 10 m north.",
           "flag": "refused"
         }
       ]
@@ -702,7 +702,7 @@
       "choices": [
         {
           "label": "Pocket flyer",
-          "reply": "The sewer hatch is three blocks north. Take this patch before they invoice the blood.",
+          "reply": "The sewer hatch is 15 m north. Take this patch before they invoice the blood.",
           "flag": "flyer",
           "gift": "patch"
         },
@@ -1169,7 +1169,7 @@
     {
       "id": "flyer",
       "target": "courier",
-      "hint": "Meet the courier two blocks north"
+      "hint": "Meet the courier 10 m north"
     },
     {
       "id": "open",

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static Cyber.Phrase;
 
 namespace Cyber
 {
@@ -49,11 +50,11 @@ namespace Cyber
         internal readonly Dictionary<string, int> Values = new(23);
         internal int this[string key] => Values.TryGetValue(key, out var v) ? v : 0;
         internal readonly Product Weapon;
-        internal readonly List<string> Sources;
+        internal readonly List<Phrase> Sources;
 
         internal Stats(Catalog data, Member m, bool inspect=false)
         {
-            if (inspect) Sources=new List<string>();
+            if (inspect) Sources=new List<Phrase>();
             for (int i = 0; i < Names.Length; i++) Values.Add(Names[i], m.stats[i]);
             foreach (var id in m.gear)
             {
@@ -62,7 +63,7 @@ namespace Cyber
                 if (!string.IsNullOrEmpty(item.effect)) Add(data.Effects[item.effect], item.name);
             }
             foreach (var id in m.learned) Add(data.Effects[id], id);
-            foreach (var s in m.statuses) Add(data.Effects[s.id], s.id + " x" + s.left);
+            foreach (var s in m.statuses) Add(data.Effects[s.id], F("{0} x{1}",s.id,s.left));
             int reflex = this["Reflexes"], vit = this["Vitality"], focus = this["Focus"];
             int strength = this["Strength"], perception = this["Perception"];
             Increase("Health", 22 + vit * 4 + m.level * data.Jobs[m.job].growth);
@@ -82,10 +83,10 @@ namespace Cyber
             Increase("Influence", this["Presence"] * 2);
         }
 
-        void Add(Effect e, string source)
+        void Add(Effect e, Phrase source)
         {
             Increase(e.stat, e.amount);
-            Sources?.Add($"{source}  {e.amount:+#;-#} {e.stat}");
+            Sources?.Add(F("{0}  {1} {2}",source,e.amount.ToString("+#;-#",System.Globalization.CultureInfo.InvariantCulture),e.stat));
         }
 
         void Increase(string key, int amount) => Values[key] = this[key] + amount;

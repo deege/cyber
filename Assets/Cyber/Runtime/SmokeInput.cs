@@ -51,21 +51,43 @@ namespace Cyber
             yield return null;
         }
 
+        /// <summary>Change targets in each layout, then restore the original before continuing the replay.</summary>
+        IEnumerator CheckTargets()
+        {
+            var first=Mark;
+            var other=game.Foes.First(e=>e!=first);
+            int events=game.Events.Count;
+            yield return Press(TargetName(other).Render());
+            if (Mark!=other) throw new Exception("Direct selection failed");
+            yield return Capture("targets",.75f);
+            yield return CompactInput();
+            yield return Press(TargetName(first).Render());
+            if (Mark!=first) throw new Exception("Compact selection failed");
+            yield return Capture("targets-compact",.75f);
+            if (touch==null)
+            {
+                yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
+                if (Mark==first) throw new Exception("Target shortcut failed");
+                yield return Press(TargetName(first).Render());
+            }
+            yield return CompactInput();
+            if (Mark!=first || events!=game.Events.Count) throw new Exception("Targeting changed the turn");
+            Debug.Log("Verified target buttons and turn preservation");
+        }
+
         IEnumerator Command(string command)
         {
             string[] parts=command.Split(' ');
             if (parts[0]=="ability" || parts[0]=="attack")
             {
-                int remaining=game.Foes.Count;
-                while (game.Foes[target%game.Foes.Count].id!=parts[1])
-                {
-                    if (--remaining<=0) throw new Exception("Missing target "+parts[1]);
-                    yield return Press(game.Type(game.Foes[target%game.Foes.Count]).name);
-                }
+                var enemy=game.Foes.Single(e=>e.id==parts[1]);
+                if (Mark!=enemy) yield return Press(TargetName(enemy).Render());
+                if (Mark!=enemy) throw new Exception("Wrong target "+parts[1]);
             }
             if (parts[0]=="choose")
             {
-                yield return Press(game.Here.name);
+                if (Compact && touch==null) yield return Shortcut(Key.Space,GamepadButton.West);
+                else yield return Press(game.Here.name);
                 if (game.Here.id=="Sol") yield return Capture("rescue");
                 yield return Press(game.Here.choices[int.Parse(parts[1])].label);
                 if (screen=="Talk") yield return Press("Back");
@@ -97,6 +119,50 @@ namespace Cyber
             else throw new Exception("Unsupported fixture command "+command);
         }
 
+        IEnumerator CompactInput(bool step=false)
+        {
+            bool initial=Compact;
+            int cell=S.cell;
+            if (touch!=null && !step) yield return Press(Compact?"Show HUD":"Hide HUD");
+            else if (touch!=null)
+            {
+                var state=new TouchState { touchId=++touchId, position=new Vector2(Screen.width*.25f,Screen.height*.1f),
+                    phase=UnityEngine.InputSystem.TouchPhase.Began };
+                InputSystem.QueueStateEvent(touch,state);
+                yield return null;
+                state.position.y+=Screen.height*.18f;
+                state.phase=UnityEngine.InputSystem.TouchPhase.Moved;
+                InputSystem.QueueStateEvent(touch,state);
+                yield return null;
+                state.phase=UnityEngine.InputSystem.TouchPhase.Ended;
+                InputSystem.QueueStateEvent(touch,state);
+                yield return null;
+            }
+            else
+            {
+                if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState(step?Key.W:Key.H));
+                else InputSystem.QueueStateEvent(pad,step?new GamepadState {leftStick=Vector2.up}:
+                    new GamepadState().WithButton(GamepadButton.LeftStick));
+                yield return null;
+                if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
+                else InputSystem.QueueStateEvent(pad,new GamepadState());
+                yield return null;
+            }
+            if (step?S.cell!=cell+10:Compact==initial) throw new Exception("Compact input failed / step="+step);
+        }
+
+        /// <summary>Exercise direct action shortcuts independently of controller focus.</summary>
+        IEnumerator Shortcut(Key key,GamepadButton button)
+        {
+            if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState(key));
+            else InputSystem.QueueStateEvent(pad,button==GamepadButton.LeftTrigger?
+                new GamepadState {leftTrigger=1}:new GamepadState().WithButton(button));
+            yield return null;
+            if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
+            else InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return null;
+        }
+
         IEnumerator InputRoute(string method, string[] commands)
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
@@ -116,15 +182,37 @@ namespace Cyber
                 yield return Capture(panel=="Coverage"?"coverage":"guide");
                 yield return Press("Back");
             }
-            foreach (string panel in new[]{"Sheet","Inventory","Formation"})
+            foreach (string panel in new[]{"Sheet","Inventory","Formation","Log"})
             {
                 yield return Press(panel);
                 yield return Capture(panel);
                 yield return Press("Back");
             }
-            foreach (string command in commands)
+            yield return CompactInput();
+            yield return Capture("compact");
+            yield return Command(commands[0]);
+            yield return CompactInput(true);
+            yield return CompactInput();
+            bool first=true;
+            foreach (string command in commands.Skip(2))
             {
-                yield return Command(command);
+                if (first && game.Fighting && command.StartsWith("ability"))
+                {
+                    first=false;
+                    yield return CompactInput();
+                    yield return Press("Actions");
+                    yield return Capture("quick");
+                    yield return Press("Hide Actions");
+                    yield return Capture("quick-attack");
+                    yield return Press("Actions");
+                    if (keys!=null) yield return Shortcut(Key.Digit2,GamepadButton.South);
+                    else yield return Command(command);
+                    yield return Capture("hit",.11f);
+                    yield return CompactInput();
+                }
+                else yield return Command(command);
+                if (game.Foes.Count>1 && !captured.Contains("targets")) yield return CheckTargets();
+                if (game.Foes.Any(game.WindingUp)) yield return Capture("charge");
                 if (game.Fighting) yield return Capture("combat");
                 if (game.Foes.Any(e=>e.id=="batch7")) yield return Capture("surgeon");
                 if (S.success && !game.Has("second")) yield return Capture("rescue-success");

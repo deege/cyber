@@ -27,7 +27,8 @@ def copy(path, folder=""):
         target.parent.mkdir(exist_ok=True)
     info = Path(str(path) + ".meta").read_text()
     if path.suffix in (".png", ".tga"):
-        info = re.sub(r"maxTextureSize: \d+", "maxTextureSize: 1024", info)
+        limit = 128 if folder == "HUD" else 1024
+        info = re.sub(r"maxTextureSize: \d+", f"maxTextureSize: {limit}", info)
     if path.suffix == ".mat":
         # Keep character prefab material IDs and only sample the two supported maps.
         text = path.read_text()
@@ -53,7 +54,7 @@ copy(source / "AnimationIdles/Samples/Materials/Dummy_Mat.mat")
 copy(locomotion / "Meshes/PolygonSyntyCharacter.fbx")
 for variant, suffix in (("Masculine", "Masc"), ("Feminine", "Femn")):
     clips = locomotion / "Animations/Polygon" / variant
-    copy(clips / f"Locomotion/Walk/A_Walk_F_{suffix}.fbx")
+    copy(clips / f"Locomotion/Walk/A_Walk_F_RootMotion_{suffix}.fbx")
     copy(clips / f"Idle/A_Idle_Standing_{suffix}.fbx")
 for name in ("Mercenary_Male", "Cyborg_Female", "Street_Male", "Female_Soldier",
              "Male_Soldier", "Racer_Female", "Robot_Damaged", "Robot_Mercenary",
@@ -91,7 +92,7 @@ copy(motion / "Samples/Materials/M_Dummy.mat")
 for rig in ("Sidekick", "Polygon"):
     copy(motion / f"Meshes/Mask_{rig}SyntyCharacter.mask")
 for name in ("Idles/A_POLY_GBL_Idle_Standing_Neut", "Idles/A_POLY_GBL_Idle_Fidget_Swipe_Neut",
-             "Locomotion/Walk/A_POLY_GBL_Walk_F_Neut"):
+             "Locomotion/Walk/A_POLY_GBL_Walk_F_RM_Neut"):
     copy(motion / f"Animations/Polygon/Neutral/{name}.fbx")
 copy(horror / "Materials/Alts/PolygonSciFiHorror_01_A.mat")
 for part in ("Bld_Pillar_01 Bld_Railing_01 Bld_Wall_Reactor_01 Prop_Extractor_Fan_01 "
@@ -100,4 +101,26 @@ for part in ("Bld_Pillar_01 Bld_Railing_01 Bld_Wall_Reactor_01 Prop_Extractor_Fa
              "Wep_Surgical_Tool_01 Prop_Sign_Medical_01 Prop_Specimen_Tank_01 "
              "Prop_Cage_01 Prop_Body_Bag_01 Prop_Specimen_Chamber_01 Prop_Alien_Specimen_01").split():
     copy(horror / f"Models/SM_{part}.fbx", "Sewer")
+hud = source / "InterfaceSciFiSoldierHUD/Sprites"
+for group, names in {
+    "Inventory": "Armor Backpack Chemistry Currency Healing Helmet Notes Science Weapon",
+    "Map": "Ammo Fire Flag Lightning Message Target",
+}.items():
+    for name in names.split():
+        copy(hud / f"Icons_{group}/ICON_SciFiSoldier_{group}_{name}_01.png", "HUD")
+for weapon in ("Pistol", "Rifle", "Shock_Stick"):
+    copy(hud / f"Icons_Weapons/ICON_SM_Wep_{weapon}_01_SciFiCyberCity_Clean.png", "HUD")
+# Unity already stores the nine-slice borders in the original sprite metadata.
+portal = source.parent / "Honeti/ScifiBlueGUI"
+for name in ("Panel1 Panel1Stroke Panel1Glow Panel2 Panel2Stroke BasicPanelGradient "
+             "WindowSmallFrame WindowSmallBg WindowFrame WindowBg GlowingLineThin BottomLine").split():
+    copy(portal / f"Textures/Panels/{name}.png", "Portal")
+for name in ("ArrowCurvedLeft ArrowCurvedRight ArrowDown ArrowUp02 ArrowLeft02 ArrowRight02 ArrowDown02 "
+             "DogTag Backpack Tiles Chat Pause Compass SignalFull Eye Heart Bolt Shield HealthKit "
+             "Cart Bill Chest MapMarker WarningTriangle Warning02").split():
+    copy(portal / f"Textures/Icons/128/{name}.png", "Portal")
+# Orbitron Bold references these fallback weights. Bundle their license with the fonts.
+for name in ("Bold", "Medium", "Regular", "SemiBold", "Black"):
+    copy(portal / f"Fonts/Orbitron-{name}.ttf", "Portal")
+copy(portal / "Fonts/OFL.txt", "Portal")
 print("Local assets:", len(seen))

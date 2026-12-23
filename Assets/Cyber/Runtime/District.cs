@@ -10,6 +10,7 @@ namespace Cyber
     internal sealed partial class District
     {
         readonly Camera camera;
+        internal readonly BattleFx Effects;
         readonly Kit kit;
         readonly Dictionary<string, Transform> actors = new();
         readonly Dictionary<string, MutantMotion> mutants = new();
@@ -21,7 +22,11 @@ namespace Cyber
         Vector3 destination;
         Quaternion facing;
         float Span => city ? 5f : 3.6f;
+
+        /// <summary>Display range using the rendered map scale. Rules still count grid steps.</summary>
+        internal float Metres(int steps) => Mathf.Round(steps*Span*10)/10f;
         internal Vector2 Look;
+        internal float TargetYaw;
         internal bool Moving => Distance(camera.transform.position, destination) > .03f;
         Vector3 Cell(int cell) => new Vector3(cell % 10, 0, cell / 10) * Span;
 
@@ -29,16 +34,30 @@ namespace Cyber
         {
             kit = art;
             camera = cam;
+            Effects=new BattleFx(camera,kit);
             camera.fieldOfView = 66;
             camera.nearClipPlane = .04f;
             camera.farClipPlane = 46;
             camera.clearFlags = CameraClearFlags.SolidColor;
         }
 
+        internal void SetView(float fraction)
+        {
+            if (camera.rect.width!=fraction) camera.rect=new Rect(0,0,fraction,1);
+        }
+
         internal void Release()
         {
+            Effects.Release();
             lighting.Release();
             if (residue) Object.Destroy(residue);
+        }
+
+        /// <summary>Recreate localized signs even when the active map has not changed.</summary>
+        internal void RefreshLanguage(Game game)
+        {
+            area=null;
+            Sync(game);
         }
 
         internal void Sync(Game game)
@@ -63,10 +82,42 @@ namespace Cyber
                     mutants.Add(e.id,actor.gameObject.AddComponent<MutantMotion>());
                     Soundscape.Source(actor,"Breath",.42f,10).pitch = e.cell%2==0 ? .85f : 1;
                 }
-                mutants[e.id].Sync(Cell(e.cell),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild);
+                mutants[e.id].Sync(CombatPosition(game,e),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild);
             }
             foreach (var site in game.Data.Sites.Values.Where(x => x.area == area && !string.IsNullOrEmpty(x.model)))
                 if (actors.TryGetValue(site.id,out var npc)) npc.gameObject.SetActive(game.Has(site.requires) && !s.party.Any(m => m.id == site.Person));
+        }
+
+        /// <summary>Stagger collinear opponents inside their squares so the front model cannot hide the rear target.</summary>
+        Vector3 CombatPosition(Game game,Mutant enemy)
+        {
+            var center=Cell(enemy.cell);
+            if (game.Foes.Count<2 || !game.Foes.Contains(enemy)) return center;
+            var origin=Cell(game.S.cell);
+            var ray=(center-origin).normalized;
+            int nearer=0, farther=0;
+            foreach (var other in game.Foes)
+            {
+                if (other==enemy || Dot(ray,(Cell(other.cell)-origin).normalized)<.999f) continue;
+                if (Game.Distance(other.cell,game.S.cell)<Game.Distance(enemy.cell,game.S.cell)) nearer++;
+                else farther++;
+            }
+            return center+Cross(up,ray)*(.74f*(nearer-farther)/Mathf.Max(1,nearer+farther));
+        }
+
+        internal void Track(string id) =>
+            Effects.Selected=id!=null && mutants.TryGetValue(id,out var actor)?actor:null;
+
+        internal void Feedback(Game game)
+        {
+            Effects.Clear();
+            foreach (var hit in game.Impacts)
+            {
+                var victim=game.S.enemies.FirstOrDefault(e=>e.cell==hit.cell && game.Data.Spawns[e.id].area==area
+                    && actors.TryGetValue(e.id,out var model) && model.gameObject.activeSelf);
+                var point=victim==null?Cell(hit.cell):actors[victim.id].position;
+                Effects.Add(point+up*1.34f,hit.source,hit.amount,hit.critical,hit.victim);
+            }
         }
 
         internal void Tick()
@@ -74,10 +125,11 @@ namespace Cyber
             float dt = Time.unscaledDeltaTime;
             var t = camera.transform;
             t.position = MoveTowards(t.position, destination, dt * 16);
-            var rot = facing * Quaternion.Euler(-Look.y, Look.x, 0);
+            var rot = facing * Quaternion.Euler(-Look.y, TargetYaw+Look.x, 0);
             t.rotation = Quaternion.RotateTowards(t.rotation, rot, dt * 430);
             foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
             foreach (var mutant in mutants.Values) mutant.Tick(t.position, dt);
+            Effects.Tick();
         }
 
         void Build(Game g)
@@ -184,12 +236,12 @@ namespace Cyber
             {
                 var plate = edge+up*.71f-n*.47f;
                 kit.Panel(root,plate,new(1.13f,.28f,.04f),"#081324",.15f,dir*90);
-                kit.Sign(root,s.name.ToUpperInvariant(),plate-n*.03f,dir*90,.99f,hue);
+                kit.Sign(root,s.name,plate-n*.03f,dir*90,.99f,hue,true,.26f);
                 return;
             }
             var panel = edge + up * 2.19f - n * .34f;
             kit.Panel(root, panel, new(2.35f,.48f,.08f), "#081324", city ? 0 : .15f, dir * 90);
-            kit.Sign(root, s.name.ToUpperInvariant(), panel - n * .05f, dir * 90, Mathf.Min(2.14f, s.name.Length * .2f), hue);
+            kit.Sign(root, s.name, panel - n * .05f, dir * 90, Mathf.Min(2.14f, s.name.Length * .2f), hue,true,.46f);
         }
     }
 }

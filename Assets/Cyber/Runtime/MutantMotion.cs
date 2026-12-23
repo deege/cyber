@@ -10,24 +10,28 @@ namespace Cyber
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
         AnimationClipPlayable swipe;
-        Vector3 anchor, destination;
+        WalkMotion walk;
         float step, strike, flinch, fall;
         int hp;
         bool primed;
+        Transform head;
+        internal Vector3 MarkerPoint => head ? head.position+Vector3.up*.34f : transform.position+Vector3.up*2.28f;
 
         void Awake()
         {
             var rig = GetComponentInChildren<Animator>();
             rig.enabled = true;
-            rig.applyRootMotion = false;
-            rig.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            if (rig.isHuman) head=rig.GetBoneTransform(HumanBodyBones.Head);
+            walk=WalkMotion.Attach(rig,transform);
             graph = PlayableGraph.Create(name);
             mixer = AnimationMixerPlayable.Create(graph,3);
             AnimationPlayableOutput.Create(graph,name,rig).SetSourcePlayable(mixer);
             var idle = Clip("Idle_Standing",0);
             idle.SetTime(Mathf.Repeat(transform.position.z,.89f));
             idle.SetSpeed(name.Contains("Brute") ? .75 : 1.05);
-            Clip("Walk_F",1).SetSpeed(1.78);
+            var stride=Clip("Walk_F_RM",1);
+            stride.SetApplyFootIK(true);
+            stride.SetSpeed(1.65);
             swipe = Clip("Idle_Fidget_Swipe",2);
             mixer.SetInputWeight(0,1);
             graph.Play();
@@ -43,8 +47,8 @@ namespace Cyber
 
         internal void Sync(Vector3 position,Mutant enemy,bool attack,bool ready,bool rebuild)
         {
-            destination = position;
-            if (rebuild || !gameObject.activeSelf) anchor = destination;
+            if (rebuild || !gameObject.activeSelf) walk.Snap(position);
+            else walk.Destination=enemy.hp>0?position:walk.Anchor;
             if (!rebuild && hp > enemy.hp)
             {
                 flinch = .24f;
@@ -59,10 +63,16 @@ namespace Cyber
         internal void Tick(Vector3 eye,float dt)
         {
             if (!gameObject.activeSelf) return;
-            anchor = Vector3.MoveTowards(anchor,destination,dt*6);
+            if (walk.Moving)
+            {
+                Blend(dt);
+                return;
+            }
+            var anchor=walk.Anchor;
             var direction = (eye-anchor);
             direction.y = 0;
-            var forward = direction.normalized;
+            // The party can step onto this cell before the fall finishes.
+            var forward = direction.sqrMagnitude>.001f ? direction.normalized : Vector3.forward;
             if (hp==0)
             {
                 fall = Mathf.Max(0,fall-dt);
@@ -73,9 +83,7 @@ namespace Cyber
             }
             float recoil = Mathf.Sin(Mathf.PI*flinch/.24f);
             float swing = Mathf.Sin(Mathf.PI*strike/.56f);
-            var heading = anchor==destination ? forward : (destination-anchor).normalized;
-            if (heading.sqrMagnitude>.01f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(heading),dt*560);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(forward),dt*560);
             transform.position = anchor + forward*(.59f*swing - .27f*recoil);
             Blend(dt);
             strike = Mathf.Max(0,strike-dt);
@@ -84,8 +92,8 @@ namespace Cyber
 
         void Blend(float dt)
         {
-            step = Mathf.MoveTowards(step,anchor==destination ? 0 : 1,dt*9);
-            float action = primed ? 1 : Mathf.Clamp01(strike*7);
+            step = Mathf.MoveTowards(step,walk.Moving ? 1 : 0,dt*9);
+            float action = walk.Moving ? 0 : primed ? 1 : Mathf.Clamp01(strike*7);
             if (action>0) swipe.SetTime(primed ? .56 : .56+(.56-strike)*2.8);
             mixer.SetInputWeight(0,(1-step)*(1-action));
             mixer.SetInputWeight(1,step*(1-action));

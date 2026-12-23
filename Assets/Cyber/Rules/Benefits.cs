@@ -1,3 +1,5 @@
+using static Cyber.Phrase;
+
 namespace Cyber
 {
     /// <summary>Single-run benefits, billed only in credits. Coverage lives in stable save flags.</summary>
@@ -15,7 +17,7 @@ namespace Cyber
             S.credits-=plan.cost;
             S.flags.Add(id);
             if (!Has("subscribed")) S.flags.Add("subscribed");
-            return Say(plan.name+" / -"+plan.cost+" cr. Coverage active.");
+            return Say(F("{0} / -{1} cr. Coverage active.",plan.name,plan.cost));
         }
 
         bool Treat(Member m)
@@ -24,7 +26,7 @@ namespace Cyber
                 return false;
             S.credits-=Deductible;
             Heal(m,Sheet(m)["Health"]);
-            return Say(m.name+" treated / -"+Deductible+" cr.");
+            return Say(F("{0} treated / -{1} cr.",m.name,Deductible));
         }
 
         bool Recall(Member member)
@@ -32,7 +34,7 @@ namespace Cyber
             if (member==Lead || !S.flags.Remove("recall")) return false;
             Heal(member,18);
             member.statuses.Clear();
-            return Say("Recall™ / "+member.name+" revived. Policy exhausted.");
+            return Say(F("Recall™ / {0} revived. Policy exhausted.",member.name));
         }
     }
 }

@@ -17,8 +17,14 @@ namespace Cyber
 
         internal static void Run(Catalog data,JsonSerializerOptions json)
         {
+            var line=Phrase.F("{0} hit {1} for {2}.","Ash","Trial host",7);
+            Check(line.Render(k=>k=="Trial host"?"Cible":k.Contains("{0}")?"{1} -{2} ({0})":k)=="Cible -7 (Ash)","localized substitutions");
+            Check(line.Render()=="Ash hit Trial host for 7.","English event");
+            Check(Phrase.Compatible("{0} -{1}","{1} / {0}") && !Phrase.Compatible("{0}","{1}") &&
+                !Phrase.Compatible("{0}","{0}{") && !Phrase.Compatible("{0}","lost"),"placeholder safety");
             Benefits(data);
             Battle(data);
+            Impacts(data);
             Crew(data,json);
             var g=Fresh(data);
             g.S.cell=55;
@@ -64,6 +70,37 @@ namespace Cyber
             Check(g.Act("turn 1") && g.Act("turn -1"),"face north");
             while (g.S.turns<40 && g.Has("recall") && !g.Over) g.Act("defend");
             Check(!g.Has("recall") && g.S.party.Last().hp>0 && g.S.downs==1,"one claim");
+        }
+
+        static void Impacts(Catalog data)
+        {
+            // Both streams roll a critical first. The second one fails the accuracy check.
+            foreach (uint stream in new uint[]{18,167})
+            {
+                var game=Fresh(data,"Tech");
+                game.S.area="1A";
+                game.S.cell=32;
+                Check(game.Act("turn 1"),"gun contact");
+                game.S.combat=stream;
+                Check(game.Act("attack batch0"),"gun shot");
+                var shot=game.Impacts.First();
+                Check(stream==18 ? shot.critical && shot.amount>0 : !shot.critical && shot.amount==0,"crit or miss");
+            }
+            foreach (var job in new[]{"Tech","Caster","Fighter"})
+            {
+                var g=Fresh(data,job);
+                g.S.area="1A";
+                g.S.cell=32;
+                Check(g.Act("turn 1") && g.Fighting,"engage "+job);
+                var foe=g.Foes.First();
+                int cell=foe.cell, hp=foe.hp, taken=g.S.taken;
+                Check(g.Act((job=="Tech"?"attack ":"ability ")+foe.id),"impact "+job);
+                var hit=g.Impacts.First();
+                Check(hit.cell==cell && hit.amount==hp-foe.hp && hit.source==
+                    (job=="Tech"?"gun":job=="Caster"?"nano":"bar"),"resolved hit "+job);
+                Check(g.Impacts.Where(c=>c.victim!=null).Sum(c=>c.amount)==g.S.taken-taken,"incoming damage");
+                Check(!g.Act("invalid") && g.Impacts.Count==0,"discard old feedback");
+            }
         }
 
         static void Battle(Catalog data)

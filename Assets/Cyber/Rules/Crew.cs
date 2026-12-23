@@ -1,4 +1,5 @@
 using System.Linq;
+using static Cyber.Phrase;
 
 namespace Cyber
 {
@@ -24,7 +25,7 @@ namespace Cyber
             if (!AtErrand(member) || member.hp<=0) return false;
             var profile=Data.Sites[member.id];
             member.learned.Add(profile.perk);
-            return Say(member.name+" / "+profile.thanks);
+            return Say(F("{0} / {1}",member.name,profile.thanks));
         }
     }
 }
