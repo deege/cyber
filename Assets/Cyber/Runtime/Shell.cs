@@ -114,7 +114,8 @@ namespace Cyber
             if (screen == "Menu") return;
             if (screen == "Contact") { Open("Formation"); return; }
             if (screen == "Slots") { CloseSlots(); return; }
-            if (screen == "Settings") Open(settingsParent);
+            if (screen is "Credits" or "Feedback") Open(infoParent);
+            else if (screen == "Settings") Open(settingsParent);
             else if (screen == "HUD") Open("Pause");
             else if (screen == "Create" || game.Over) Open("Menu");
             else Open("HUD");
@@ -124,7 +125,8 @@ namespace Cyber
         {
             hintTouch=controls.Touch;
             hintPad=controls.Pad;
-            score.Mix(game,screen=="Menu" || screen=="Settings" && settingsParent=="Menu");
+            bool info=screen is "Credits" or "Feedback";
+            score.Mix(game,screen=="Menu" || screen=="Settings" && settingsParent=="Menu" || info && infoParent=="Menu");
             ui.Begin(reset);
             SyncTarget();
             world.SetView(screen=="HUD" && !Compact ? ui.WorldFraction(Dock) : 1);
@@ -132,6 +134,8 @@ namespace Cyber
             if (screen == "Menu" || screen == "Pause" || screen=="Result") Menu();
             else if (screen == "Settings") Settings();
             else if (screen == "Slots") SlotScreen();
+            else if (screen=="Credits") Credits();
+            else if (screen=="Feedback") Feedback();
             else if (screen == "Create") Creation();
             else if (screen == "HUD") { Hud(); Orientation(); }
             else if (screen == "Loot") LootScreen();
@@ -223,17 +227,32 @@ namespace Cyber
                 ui.Button(86,y,470,tight?55:61,label,fn,y == (tight?284:313));
                 y += tight?60:67;
             }
+            void Pair(Phrase a,Action first,Phrase b,Action second)
+            {
+                ui.Button(86,y,230,tight?55:61,a,first,y==(tight?284:313));
+                ui.Button(326,y,230,tight?55:61,b,second);
+                y+=tight?60:67;
+            }
             if (result && S.success && !done) Option("Follow Sol to Hollow Mile",()=>Play("continue"));
-            if (result && done) ui.Text(92,409,446,100,F("{0} turns    /    {1} wins    /    {2} cr",S.turns,S.won,S.credits),24,Mint,true);
+            if (result && done)
+            {
+                ui.Panel(86,474,470,104,Ink);
+                void Total(int x,int value,Phrase label)
+                {
+                    ui.Text(x,484,150,42,F("{0}",value),28,ui.Accent,true,true);
+                    ui.Text(x,528,150,37,label,20,White,true,true);
+                }
+                Total(90,S.turns,"Turns");
+                Total(246,S.won,"Wins");
+                Total(402,S.credits,"Credits");
+            }
             if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
             else if (!result)
             {
-                ui.Button(86,y,230,tight?55:61,"Resume",Back,true);
-                ui.Button(326,y,230,tight?55:61,"Settings",OpenSettings);
-                y+=tight?60:67;
+                Pair("Resume",Back,"Settings",OpenSettings);
                 if (Opening) Option(TipsLabel(S.guided),()=>{ S.guided=!S.guided; Draw(); });
                 Option("Save game",game.Fighting ? null : ()=>BrowseSlots(true));
-                Option("Screenshot",Screenshot);
+                Pair("Screenshot",Screenshot,"Feedback",OpenFeedback);
             }
             if (!(result && S.success))
             {
@@ -248,10 +267,15 @@ namespace Cyber
             {
                 ui.Panel(W-150,658,134,46,"#03140DEA");
                 ui.Text(W-142,661,118,40,F("v{0}",Application.version),23,Mint,true,true);
-                Option("Settings",OpenSettings);
-                if (!Application.isMobilePlatform) Option("Quit", () => Application.Quit());
+                Pair("Settings",OpenSettings,"Credits",OpenCredits);
+                if (Application.isMobilePlatform) Option("Feedback",OpenFeedback);
+                else Pair("Feedback",OpenFeedback,"Quit",()=>Application.Quit());
             }
-            else Option("Main menu", () => Open("Menu"));
+            else
+            {
+                if (result) Pair("Credits",OpenCredits,"Feedback",OpenFeedback);
+                Option("Main menu", () => Open("Menu"));
+            }
         }
 
         void Frame(Phrase label)

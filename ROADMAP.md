@@ -28,7 +28,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] Replay both chapters in a muted local Mac player and compare events with the simulator. Check both HUD modes at phone, tablet, handheld and desktop sizes.
 - [x] 0.8.5 · Add weapon-specific reactions, muzzle flashes, impact sparks, nano effects and enemy collapses. Show searchable remains with a receipt for credits, ammunition and Life™ deductions.
 
-### 0.8.6 through 0.8.13 · implemented
+### 0.8.6 through 0.8.14 · implemented
 
 - [x] 0.8.6 · Introduce OR-9 and the Trustee with distinct half-health phases, vulnerabilities and attack warnings.
 - [x] 0.8.7 · Animate portraits and add a skill tree, objectives, saved dialogue, combat previews and sponsor ads.
@@ -38,11 +38,12 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] 0.8.11 · Open with an interactive Life™ invoice and optional, device-aware guidance through the first fight and salvage.
 - [x] 0.8.12 · Add text scaling, high contrast, reduced motion and separate audio levels from the main menu and Pause.
 - [x] 0.8.13 · Add three manual slots, save previews, overwrite and deletion confirmations, and player screenshots.
+- [x] 0.8.14 · Add studio credits and optional playtest reports by clipboard or email draft.
 
 ### Remaining work
 
 - **Playtests** — Check Medic attrition, gun and nano efficiency, and the audio mix with human players. In the 0.8.10 fixed comparison, solo Casters with all four points in Reflexes fell at OR-9 in 4 of 100 runs with BurnRate v1 and 7 with v3.
-- **Readiness** — Credits, feedback flow, performance profiling and physical device testing.
+- **Readiness** — Performance profiling and physical device testing.
 
 ## Proposed milestones
 

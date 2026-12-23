@@ -431,7 +431,17 @@ namespace Cyber
                     yield return null;
                 }
                 if (!game.Over || S.success!=(policy=="crew")) throw new Exception("Unexpected result "+policy);
-                if (!S.success) yield return Capture("failure");
+                if (!S.success)
+                {
+                    yield return Capture("failure");
+                    OpenFeedback();
+                    yield return Capture("bug-report");
+                    Back();
+                    OpenCredits();
+                    yield return Capture("credits-default");
+                    Back();
+                    if (screen!="Result" || !ui.Labels.Contains("Load game")) throw new Exception("Lost failure options");
+                }
                 Debug.Log("Verified "+policy);
             }
             Application.Quit();

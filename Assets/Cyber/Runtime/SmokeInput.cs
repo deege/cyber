@@ -343,6 +343,8 @@ namespace Cyber
             yield return null;
             yield return Capture("menu");
             yield return CheckSettings();
+            yield return CheckCredits();
+            yield return CheckReport();
             yield return Press("New game");
             yield return Capture("creation");
             foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
@@ -350,6 +352,7 @@ namespace Cyber
             yield return CheckOrientation();
             yield return Press("Pause");
             yield return Capture("pause");
+            yield return CheckReport();
             yield return Press("Settings");
             yield return Press("Back");
             if (screen!="Pause" || S.turns!=0) throw new Exception("Lost paused state");
@@ -418,6 +421,10 @@ namespace Cyber
             if (!S.success || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
                 throw new Exception("Device replay mismatch");
             yield return Capture("success");
+            yield return CheckReport();
+            yield return Press("Credits");
+            yield return Press("Back");
+            if (screen!="Result") throw new Exception("Lost result");
             yield return Press("Main menu");
             yield return Press("Settings");
             yield return Press("Restore defaults");
