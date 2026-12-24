@@ -84,20 +84,22 @@ namespace Cyber
                 if (game.Data.Spawns[e.id].area!=area) continue;
                 if (!actors.TryGetValue(e.id, out var actor))
                 {
-                    actors[e.id] = actor = kit.Person(root, game.Type(e).model, Cell(e.cell), 180, 2.14f);
+                    actors[e.id] = actor = kit.Person(root, game.Type(e).model, Cell(e.cell), 180, game.Type(e).id=="trustee"?2.46f:2.14f);
                     if (game.Type(e).id=="trustee")
                     {
-                        kit.Attach(actor,"Prop_Shield",new(-.50f,1.03f,.42f),new(.84f,1.27f,.18f));
+                        kit.Attach(actor,"Prop_Shield",new(-.52f,1.17f,.51f),new(1.1f,1.85f,.2f));
                         var badge=new GameObject("Badge").transform;
-                        badge.SetPositionAndRotation(actor.position+actor.rotation*new Vector3(-.5f,1.03f,.53f),Quaternion.identity);
+                        badge.SetPositionAndRotation(actor.position+actor.rotation*new Vector3(-.52f,1.17f,.64f),Quaternion.identity);
                         badge.SetParent(actor,true);
                         kit.Panel(badge,badge.position,new(.56f,.29f,.024f),"#160A06");
                         kit.Sign(badge,"Seized",badge.position+back*.017f,0,.48f,Portal.Gold,true,.25f);
-                        kit.Attach(actor,"Wep_Shock_Stick",new(.55f,1.08f,.36f),new(.12f,1.7f,.12f));
+                        kit.Attach(actor,"Wep_Shock_Stick",new(.64f,1.47f,.36f),new(.15f,2.65f,.15f));
                     }
                     else if (game.Type(e).model=="Surgeon")
                     {
-                        kit.Attach(actor,"Sewer/SM_Wep_Surgical_Tool_01",new(.64f,1.34f,.38f),new(.32f,1.1f,.36f));
+                        foreach (int side in new[]{-1,1})
+                            kit.Attach(actor,"Sewer/SM_Wep_Surgical_Tool_01",new(side*.69f,1.54f,.38f),
+                                new(.39f,1.64f,.38f),side*22);
                         kit.Attach(actor,"Sewer/SM_Prop_Sign_Medical_01",new(0,1.42f,.42f),new(.55f,.55f,.14f));
                     }
                     mutants.Add(e.id,actor.gameObject.AddComponent<MutantMotion>());

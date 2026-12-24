@@ -12,7 +12,10 @@ namespace Cyber
 
         /// <summary>A second Breach still guards and hits, but cannot cancel the follow-up strike.</summary>
         internal bool Braced(Mutant e) => braced.Contains(e.id);
-        internal Phrase Threat(Mutant e) => Braced(e) ? "BRACED · DEFEND" :
+        readonly HashSet<string> bookedRear = new();
+        internal Phrase Threat(Mutant e) => Type(e).allRows ?
+            InFinalPhase(e) ? "BOTH ROWS · DEFEND" : bookedRear.Contains(e.id) ? "REAR · MOVE FRONT" : "FRONT · MOVE REAR" :
+            Type(e).drain>0 && InFinalPhase(e) ? "SEIZURE · SPEND NE" : Braced(e) ? "BRACED · DEFEND" :
             Type(e).shove ? "ROW PUSH · DEFEND" : Type(e).status=="Scrambled" ? "AIM JAM · DEFEND" : "INCOMING SWEEP";
         internal bool Shielded(Mutant enemy) => Foes.Any(x => x != enemy && x.hp > 0 && Type(x).behavior == "ward");
         internal bool CanOverride(Mutant enemy) => !overridden.Contains(enemy.id) && InRange(enemy,3)
@@ -253,6 +256,7 @@ namespace Cyber
                 winding.Clear();
                 overridden.Clear();
                 braced.Clear();
+                bookedRear.Clear();
                 order.Clear();
                 foreach (var m in S.party) m.statuses.Clear();
                 return true;
@@ -302,7 +306,15 @@ namespace Cyber
             }
             if (b.windupBonus > 0 && winding.Add(e.id))
             {
-                if (Braced(e)) Say(F("{0} resists Breach until it strikes. Defend or use Override.",b.name));
+                if (b.allRows && !InFinalPhase(e))
+                {
+                    // Fix the operating list now so moving a patient can actually save them.
+                    bool rear=Targets(e).OrderBy(m=>m.hp).First().rear;
+                    if (rear) bookedRear.Add(e.id);
+                    else bookedRear.Remove(e.id);
+                    Say(rear ? "Rear row booked for surgery. Move to front." : "Front row booked for surgery. Move to rear.");
+                }
+                else if (Braced(e)) Say(F("{0} resists Breach until it strikes. Defend or use Override.",b.name));
                 else if (b.shove) Say(F("{0} will knock a row back. Defend to hold position.",b.name));
                 else if (b.status=="Scrambled") Say(F("{0} targets weapon sights. Defend to block the jam.",b.name));
                 else if (InFinalPhase(e)) Say(F("{0} charges {1}. {2}",b.name,b.phase,b.warning));
@@ -314,6 +326,16 @@ namespace Cyber
             braced.Remove(e.id);
             Strikes.Add(e.id);
             var candidates = Targets(e).ToList();
+            if (b.allRows && !InFinalPhase(e))
+            {
+                bool rear=bookedRear.Remove(e.id);
+                candidates.RemoveAll(m=>m.rear!=rear);
+                if (candidates.Count==0)
+                {
+                    Say("Operating table empty. ClotCo bills a cancellation fee of zero credits.");
+                    return;
+                }
+            }
             var victim = b.behavior == "hunt" ? candidates.OrderBy(x => x.hp).First()
                 : candidates[Roll(ref S.combat, candidates.Count)];
             foreach (var m in candidates)
@@ -338,7 +360,7 @@ namespace Cyber
             int damage = Math.Min(m.hp, Math.Max(1, raw * (100 - stats["Physical"]) / 100));
             Impacts.Add((e.id,e.cell,e.id,damage,false,m.name));
             m.hp -= damage;
-            if (b.drain>0 && InFinalPhase(e)) m.nano=Math.Max(0,m.nano-b.drain);
+            if (b.drain>0 && InFinalPhase(e)) Repossess(e,m);
             S.taken += damage;
             Say(F("{0} hit {1} for {2}.",b.name,m.name,damage));
             bool covered=m.statuses.Any(s=>s.id=="Cover" || s.id=="Foam");
@@ -362,6 +384,17 @@ namespace Cyber
                 S.failure=Defeat.Render();
             }
             Say(F("{0} down.",m.name));
+        }
+
+        /// <summary>Repairs spend actual seized energy and never rewind the phase change.</summary>
+        void Repossess(Mutant e,Member m)
+        {
+            int seized=Math.Min(m.nano,Type(e).drain);
+            m.nano-=seized;
+            int repair=Math.Min(Type(e).phaseAt-e.hp,seized*2);
+            e.hp+=repair;
+            Say(seized==0 ? (Phrase)"No energy to seize. Repairs denied." :
+                F("Seized {0} NE from {1}. Trustee repaired {2} HP.",seized,m.name,repair));
         }
 
         /// <summary>Apply field or joining experience without reviving an incapacitated member.</summary>

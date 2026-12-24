@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.21",
+  "revision": "1.8.22",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -453,7 +453,7 @@
     {"id": "copy", "name": "Spare citizen", "model": "Brute", "hp": 45, "range": 1, "damage": 11, "initiative": 6, "reward": 9, "xp": 16, "behavior": "random", "armor": 3},
     {"id": "trustee", "name": "The Trustee",
       "intro": "You own your memories. We own the originals.", "phaseAt": 54, "phase": "Asset seizure",
-      "warning": "Sweeps drain 2 NE. Nano resistance offline.", "drain": 2,
+      "warning": "Spends your NE on repairs. Cast before seizure.", "drain": 2,
       "model": "Surgeon", "hp": 108, "range": 2, "damage": 12, "initiative": 10, "reward": 28, "xp": 28, "behavior": "sweep", "status": "Lag", "windupBonus": 9, "resist": 7, "armor": 3},
     {
       "id": "orderly", "name": "Claims aide", "ammo": 3, "model": "Porter",
@@ -463,7 +463,7 @@
     {
       "id": "surgeon", "name": "ClotCo OR-9", "model": "Surgeon",
       "intro": "Quarterly target missed. Everyone qualifies for surgery.", "phaseAt": 42,
-      "phase": "Mass admission", "warning": "Sweeps hit both rows. Armor offline.", "allRows": true,
+      "phase": "Mass admission", "warning": "Both rows booked. Defend. Armor offline.", "allRows": true,
       "behavior": "sweep", "hp": 84, "initiative": 7, "range": 2, "damage": 9,
       "windupBonus": 7, "status": "Rust", "armor": 2, "resist": 5, "reward": 24, "xp": 24
     },

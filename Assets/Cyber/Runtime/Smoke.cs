@@ -15,6 +15,29 @@ namespace Cyber
         string folder;
         readonly HashSet<string> captured = new();
 
+        /// <summary>Review boss telegraphs and the two endings on an actual, event-checked campaign.</summary>
+        IEnumerator ReviewRoute(string[] commands)
+        {
+            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            world.Sync(game);
+            Open("HUD");
+            foreach (var command in commands)
+            {
+                if (command.StartsWith("choose")) Open("Talk");
+                Play(command);
+                if (screen=="Talk") Open("HUD");
+                yield return null;
+                var boss=game.Boss;
+                if (boss!=null && game.WindingUp(boss))
+                    yield return Capture(game.Type(boss).id+(game.InFinalPhase(boss)?"-phase":"-charge"),.9f);
+                if (S.success) yield return Capture(game.Has("broadcast")?"broadcast":"rescue",.8f);
+            }
+            if (!game.Has("broadcast") || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
+                throw new Exception("Review route diverged");
+            Debug.Log("Verified demo review route");
+            Application.Quit();
+        }
+
         IEnumerator Capture(string label, float delay=.48f)
         {
             if (!captured.Add(label)) yield break;
@@ -199,6 +222,11 @@ namespace Cyber
             yield return new WaitForSecondsRealtime(1);
             string[] commands=File.ReadAllLines(Path.Combine(folder,"commands.txt"));
             string path=Path.Combine(folder,"events.txt");
+            if (Environment.GetEnvironmentVariable("CYBER_REVIEW")=="1")
+            {
+                yield return ReviewRoute(commands);
+                yield break;
+            }
             if (Environment.GetEnvironmentVariable("CYBER_PREVIOUS")=="1")
             {
                 Load("salvage");

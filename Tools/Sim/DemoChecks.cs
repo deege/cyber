@@ -284,6 +284,13 @@ namespace Cyber
 
         static void Phases(Catalog data)
         {
+            var solo=Fresh(data);
+            solo.S.area="1B";
+            solo.S.cell=27;
+            solo.Local.Single(e=>e.id=="sponsor").hp=0;
+            Check(solo.Act("turn 1") && solo.WindingUp(solo.Boss),"book front row");
+            Check(solo.Act("row "+solo.Lead.id) && solo.Strikes.Any() && !solo.Impacts.Any() &&
+                solo.Events.Last().Contains("Operating table empty"),"evacuate scheduled row");
             var duo=Fresh(data);
             duo.S.cell=31;
             Check(duo.Act("choose 0") && duo.Act("row Ivy"),"two occupied rows");
@@ -308,9 +315,15 @@ namespace Cyber
                 Check(g.Act("ability "+foe.id) && g.InFinalPhase(foe) && !g.Strikes.Any()
                     && g.WindingUp(foe) && g.Events.Any(line=>line.Contains(b.warning)),"fresh phase warning");
                 Check(area=="1B"?g.Armor(foe)==0:g.Resistance(foe)==0,"phase vulnerability");
-                int energy=g.Lead.nano;
+                int energy=g.Lead.nano, health=foe.hp;
                 g.S.combat=18;
                 Check(g.Act("defend") && g.Strikes.Contains(foe.id) && g.Lead.nano==energy+2-b.drain,"phase sweep");
+                Check(foe.hp==Math.Min(b.phaseAt,health+2*b.drain),"repairs capped at seizure threshold");
+                if (b.drain==0) continue;
+                g.Lead.nano=0;
+                health=foe.hp;
+                g.S.combat=18;
+                Check(g.Act("turn 1") && g.Act("turn 1") && foe.hp==health && g.Events.Any(line=>line.Contains("Repairs denied")),"deny seizure");
             }
         }
 
