@@ -125,7 +125,7 @@ namespace Cyber
                 var stats=game.Sheet(m);
                 bool active=game.Fighting && game.Actor==m;
                 ui.Panel(x,y,187,75,active?"#12442D":Card,active?ui.Accent:m.hp<=10?Red:"#29825E");
-                ui.Portrait(x+6,y+6,63,kit.Portraits[kit.Role(m)]);
+                ui.Portrait(x+6,y+6,63,kit.Portraits[kit.Role(m)],m.hp*3<=stats["Health"]);
                 ui.Plate("Panel1Stroke",x+3,y+3,69,69,active?ui.Accent:"#388665",2);
                 ui.Text(x+76,y+2,103,23,F("{0}  /  {1}",m.name,m.rear?"R":"F"),19,active?ui.Accent:White,true);
                 Meter(x+76,y+24,102,"HP",m.hp,stats["Health"],m.hp<=10?Red:Mint);

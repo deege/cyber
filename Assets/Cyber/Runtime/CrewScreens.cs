@@ -69,16 +69,16 @@ namespace Cyber
             var site=data.Sites[file.destination];
             var perk=data.Effects[file.perk];
             Frame(F("{0}   /   {1}",member.name,member.job));
-            ui.Portrait(34,119,184,kit.Portraits[kit.Role(member)]);
-            ui.Text(246,104,W-282,116,file.text,26);
+            bool reflecting=game.Reflecting(member);
+            ui.Portrait(34,119,184,kit.Portraits[kit.Role(member)],reflecting);
+            ui.Text(246,104,W-282,116,reflecting?file.reflection:file.text,26);
             string reaction=game.Has("subscribed") ? file.reaction : "No corporate coverage. We look after each other.";
             ui.Text(246,220,W-282,87,reaction,22,Mint);
             ui.Box(32,321,W-64,152);
             ui.Text(50,325,W-100,78,game.Pending(member) ? file.errand : file.thanks,24,White,true);
             var where=F("{0} / {1} · {2},{3}",data.Areas[site.area].name,site.name,site.cell%10,site.cell/10);
             ui.Text(50,407,W-100,58,F("{0}    /    {1} +{2} {3}",game.Pending(member)?where:(Phrase)"Completed",perk.id,perk.amount,perk.stat),22,ui.Accent,true);
-            if (S.party.Any(m=>m.id==file.partner))
-                ui.Text(35,480,W-70,80,file.exchange,21,Blue);
+            ui.Text(35,480,W-70,80,game.ExchangeFor(member),21,Blue);
             bool can=game.AtErrand(member) && !game.Fighting && member.hp>0;
             Phrase label=!game.Pending(member)?"Favor complete":!can?
                 F("Visit the site with {0}   /   Filing fee {1} cr",member.name,file.fee):

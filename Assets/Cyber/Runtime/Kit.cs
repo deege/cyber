@@ -61,12 +61,12 @@ namespace Cyber
             Color32[] initial=null;
 #endif
             var end=new WaitForEndOfFrame();
-            for (int frame=0;frame<5;frame++)
+            for (int frame=0;frame<6;frame++)
             {
                 foreach (var (_,model,_) in scans)
                 {
                     var head=model.GetComponentsInChildren<Transform>().FirstOrDefault(b=>b.name=="Head");
-                    if (head) head.rotation=Quaternion.Euler(-1,4,0)*head.rotation;
+                    if (head) head.rotation=(frame==5?Quaternion.Euler(-17,-7,9):Quaternion.Euler(-1,4,0))*head.rotation;
                 }
                 yield return end;
                 var previous=RenderTexture.active;
@@ -226,7 +226,7 @@ namespace Cyber
             camera.backgroundColor = ColorOf("#31545a");
             var rt = new RenderTexture(192, 192, 16);
             camera.targetTexture = rt;
-            var portrait = Enumerable.Range(0,5).Select(_=>new Texture2D(192,192,TextureFormat.RGB24,false)).ToArray();
+            var portrait = Enumerable.Range(0,6).Select(_=>new Texture2D(192,192,TextureFormat.RGB24,false)).ToArray();
             Portraits[job] = portrait;
             scans.Add((camera, model, portrait));
         }

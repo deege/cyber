@@ -87,6 +87,7 @@ namespace Cyber
     {
         public string id, area, name, kind, text, requires, to, job, model, contact;
         public string errand, destination, perk, thanks, reaction, partner, exchange;
+        public string discovery, reflection, response;
         internal string Person => string.IsNullOrEmpty(contact) ? id : contact;
         public int cell, arrival, facing, recovery, trap, loss, fee, charge, experience;
         public string[] stock;
@@ -188,6 +189,9 @@ namespace Cyber
             {
                 if (!string.IsNullOrEmpty(s.destination))
                     Require((s.fee==0 || s.fee>1) && Sites.ContainsKey(s.destination) && Effects.ContainsKey(s.perk) && Sites.ContainsKey(s.partner), s.id);
+                if (!string.IsNullOrEmpty(s.discovery))
+                    Require(Quests.ContainsKey(s.discovery) && !string.IsNullOrEmpty(s.reflection)
+                        && !string.IsNullOrEmpty(s.response) && Sites.ContainsKey(s.partner),s.id);
                 if (!string.IsNullOrEmpty(s.contact)) Require(Sites[s.contact].job==s.job, s.id);
                 if (s.kind == "control")
                     Require(s.choices!=null && s.choices.Any(c=>!string.IsNullOrEmpty(c.flag)),s.id);

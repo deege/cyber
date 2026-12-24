@@ -51,7 +51,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] **0.8.21 · Tactical combat** — Give enemies ways to disrupt formation, interfere with equipment or call for help. Review repeated interrupts and defensive choices.
 - [x] **0.8.22 · Boss identity** — Make OR-9's unnecessary surgery and the Trustee's repossessions require distinct tactics and give each a recognizable silhouette.
 - [x] **0.8.23 · Corporate economy** — Make supplies, care, travel and helping companions compete for credits. Show the financial consequences on an expedition statement. Keep a viable no-purchase route.
-- [ ] **0.8.24 · Companions and storytelling** — Add party exchanges, reactions to discoveries and more expressive portraits.
+- [x] **0.8.24 · Companions and storytelling** — Add party exchanges, reactions to discoveries and more expressive portraits.
 - [ ] **0.8.25 · Visual polish** — Vary landmarks, environmental details, animations and combat staging.
 - [ ] **0.8.26 · Sound** — Review ambience, positional cues, warnings and music transitions on speakers and headphones.
 - [ ] **0.8.27 · Narrative pacing** — Strengthen the rescue and give the broadcast a payoff that recalls the opening invoice without spoiling the campaign.

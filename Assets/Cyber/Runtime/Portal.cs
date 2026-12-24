@@ -169,11 +169,11 @@ namespace Cyber
 
         readonly List<(RawImage image,Texture2D[] frames)> portraits=new();
 
-        internal void Portrait(float x,float y,float size,Texture2D[] frames)
+        internal void Portrait(float x,float y,float size,Texture2D[] frames,bool subdued=false)
         {
             var image=Part<RawImage>(x,y,size,size,White);
-            image.texture=frames[0];
-            portraits.Add((image,frames));
+            image.texture=frames[subdued?5:0];
+            if (!subdued) portraits.Add((image,frames));
         }
 
         /// <summary>Offset glance timing per character without redrawing the interface.</summary>

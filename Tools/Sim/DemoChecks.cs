@@ -22,6 +22,17 @@ namespace Cyber
             Check(line.Render()=="Ash hit Trial host for 7.","English event");
             Check(Phrase.Compatible("{0} -{1}","{1} / {0}") && !Phrase.Compatible("{0}","{1}") &&
                 !Phrase.Compatible("{0}","{0}{") && !Phrase.Compatible("{0}","lost"),"placeholder safety");
+            var pair=Fresh(data);
+            pair.S.cell=31;
+            Check(pair.Act("choose 0") && pair.ExchangeFor(pair.S.party.Last()).Empty,"no absent speaker");
+            var ivy=pair.S.party.Last();
+            var partner=data.Sites[data.Sites[ivy.id].partner];
+            pair.S.cell=partner.cell;
+            Check(pair.Act("choose 0") && pair.ExchangeFor(ivy).Render()==data.Sites[ivy.id].exchange,"before rescue");
+            pair.S.flags.Add("rescued");
+            Check(pair.Reflecting(ivy) && pair.ExchangeFor(ivy).Render()==data.Sites[ivy.id].response,"rescue reaction");
+            pair.S.party.Last().hp=0;
+            Check(pair.ExchangeFor(ivy).Empty,"no downed speaker");
             Benefits(data);
             Supplies(data);
             Landing(data);

@@ -27,11 +27,11 @@ namespace Cyber
             {
                 int y=177+i++*114;
                 ui.Panel(28,y,W-56,104);
-                ui.Portrait(37,y+8,88,kit.Portraits[kit.Role(m)]);
+                ui.Portrait(37,y+8,88,kit.Portraits[kit.Role(m)],m.hp*3<=game.Sheet(m)["Health"]);
                 ui.Text(138,y+7,W-762,45,F("{0}   /   {1}",m.name,m.job),25,White,true);
                 ui.Text(138,y+53,W-762,41,m.hp<=0 ? "DOWN" : !m.rear ? "FRONT" : game.Protected(m) ? "REAR   /   covered" : "REAR   /   exposed",21,Mint);
                 bool valid=m.hp>0 && (!game.Fighting || game.Actor==m);
-                if (m!=game.Lead) ui.Button(W-619,y+17,174,70,game.AtErrand(m)?"Favor ready":"Talk",()=>Contact(m));
+                if (m!=game.Lead) ui.Button(W-619,y+17,174,70,game.AtErrand(m)?"Favor ready":game.Reflecting(m)?"Debrief":"Talk",m.hp>0?()=>Contact(m):null);
                 ui.Button(W-437,y+17,192,70,m.rear?"Move forward":"Move back",valid?()=>Play("row "+m.id):null);
                 ui.Button(W-235,y+17,192,70,m==game.Lead?"Protagonist":"Dismiss",game.Fighting || m==game.Lead ? null : ()=>Play("dismiss "+m.id));
             }

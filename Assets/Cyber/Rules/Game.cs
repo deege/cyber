@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.14";
+        internal const string Revision = "1.15";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();

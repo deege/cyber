@@ -20,6 +20,17 @@ namespace Cyber
 
         internal bool AtErrand(Member m) => Pending(m) && Here?.id==Data.Sites[m.id].destination;
 
+        /// <summary>Derive the conversation from discoveries and the current crew, including after loading.</summary>
+        internal bool Reflecting(Member m) => m!=Lead && !string.IsNullOrEmpty(Data.Sites[m.id].discovery)
+            && Has(Data.Sites[m.id].discovery);
+
+        internal Phrase ExchangeFor(Member m)
+        {
+            var file=Data.Sites[m.id];
+            if (!S.party.Any(other=>other.id==file.partner && other.hp>0)) return default;
+            return Reflecting(m)?file.response:file.exchange;
+        }
+
         bool Favor(Member member)
         {
             if (!AtErrand(member) || member.hp<=0) return false;

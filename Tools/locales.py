@@ -10,7 +10,7 @@ FIELD = re.compile(r"\{\d+(?::0+)?\}")
 CONTENT = {
     "jobs": "id ability brief", "products": "name kind note slot",
     "effects": "id stat", "beasts": "name intro phase warning", "areas": "id name",
-    "sites": "name text errand thanks reaction exchange", "quests": "hint",
+    "sites": "name text errand thanks reaction exchange reflection response", "quests": "hint",
 }
 # Exclude asset IDs, internal screen routes and command constants.
 INTERNAL = set("CYBER_CAPTURE Cyber Slots Pictures Notice Packs Menu Create HUD Guide Result Target Panel1Stroke GlowingLineThin BasicPanelGradient ArrowRight02 DogTag Backpack Tiles Chat Eye Compass SignalFull BottomLine Heart Bolt Shield HealthKit Cart Bill Chest MapMarker WarningTriangle Warning02 Crosshair Air ArrowDown02 ArrowUp02 NESW FWD BACK SolCity Hit Impacts Pistol Rifle Loot Streaks Trace".split())
