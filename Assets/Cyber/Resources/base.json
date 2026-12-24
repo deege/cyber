@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.25",
+  "revision": "1.8.26",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],

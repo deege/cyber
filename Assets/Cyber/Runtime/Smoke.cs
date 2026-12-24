@@ -15,27 +15,66 @@ namespace Cyber
         string folder;
         readonly HashSet<string> captured = new();
 
+        /// <summary>Check source routing and settled gains. QA never unmutes the device.</summary>
+        IEnumerator ReviewMix(string area,string theme,bool combat,bool boss,bool warning)
+        {
+            yield return new WaitForSecondsRealtime(1.6f);
+            var sources=UnityEngine.Object.FindObjectsByType<AudioSource>();
+            AudioSource Source(string name) => sources.First(a=>a.clip && a.clip.name==name && a.enabled);
+            void Verify(string name,float gain,bool positional=false)
+            {
+                var audio=Source(name);
+                if (AudioListener.volume!=0 || !Mathf.Approximately(audio.volume,gain)
+                    || audio.spatialBlend!=(positional?1:0) || !audio.loop)
+                    throw new Exception("Audio routing failed for "+name+" in "+area+" at "+audio.volume);
+                if (positional && (audio.rolloffMode!=AudioRolloffMode.Linear || audio.dopplerLevel!=0 ||
+                    audio.maxDistance!=(name=="Breath"?10:24))) throw new Exception("Unexpected attenuation "+name);
+            }
+            Verify(area=="city" || area=="mile"?"Traffic":"Pumps",.26f*Preferences.Ambience*.01f);
+            if (area=="city") Verify("Express",.47f*Preferences.Ambience*.01f,true);
+            if (combat) Verify("Breath",.42f*Preferences.Effects*.01f,true);
+            foreach (var layer in new[]{"Arrears","Runoff","Receivers","Archive","Collection","Default"})
+            {
+                float level=layer==theme?(combat?.13f:.21f):layer=="Collection" && combat?.34f:
+                    layer=="Default" && boss?.18f:0;
+                Verify(layer,level*(warning?.55f:1)*Preferences.Music*.01f);
+            }
+            Debug.Log($"Verified muted mix / {area} / combat {combat} / boss {boss} / warning {warning}");
+        }
+
         /// <summary>Review boss telegraphs and the two endings on an actual, event-checked campaign.</summary>
         IEnumerator ReviewRoute(string[] commands)
         {
             game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
             world.Sync(game);
             Open("HUD");
+            var samples=new HashSet<string>();
+            yield return ReviewMix("city","Arrears",false,false,false);
             foreach (var command in commands)
             {
                 if (command.StartsWith("choose")) Open("Talk");
                 Play(command);
                 if (screen=="Talk") Open("HUD");
                 yield return null;
+                var boss=game.Boss;
+                bool warning=game.Foes.Any(game.WindingUp);
+                string sample=S.area=="1A" && game.Fighting?"combat":
+                    boss!=null && warning?"boss":
+                    !game.Fighting && (S.area=="1A" || S.area=="mile" || S.area=="vault")?S.area:null;
+                if (sample!=null && samples.Add(sample))
+                {
+                    string theme=S.area=="mile"?"Receivers":S.area=="vault"?"Archive":"Runoff";
+                    yield return ReviewMix(S.area,theme,game.Fighting,boss!=null,warning);
+                }
                 if (S.area=="mile" && S.cell==45)
                     yield return WorldView(game.Has("power")?"ward-online":"ward-sold",0,14);
                 if (S.area=="vault" && S.cell==22 && !game.Fighting)
                     yield return WorldView("vault-lots",90,8);
-                var boss=game.Boss;
                 if (boss!=null && game.WindingUp(boss))
                     yield return Capture(game.Type(boss).id+(game.InFinalPhase(boss)?"-phase":"-charge"),.9f);
                 if (S.success) yield return Capture(game.Has("broadcast")?"broadcast":"rescue",.8f);
             }
+            if (samples.Count!=5) throw new Exception("Incomplete audio review route");
             if (!game.Has("broadcast") || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
                 throw new Exception("Review route diverged");
             game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
