@@ -21,6 +21,8 @@ namespace Cyber
             var loot = new Salvage(bodies.Select(Type));
             foreach (var body in bodies) body.unclaimed = false;
             S.credits += loot.Net;
+            S.salvage += loot.Gross;
+            S.withheld += loot.Fees;
             if (loot.Rounds > 0) Give("round",loot.Rounds);
             return Say(F("Recovered {0} cr and {1} rounds. Life™ took {2} cr.",loot.Net,loot.Rounds,loot.Fees));
         }

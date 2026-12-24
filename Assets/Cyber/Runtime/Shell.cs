@@ -254,6 +254,7 @@ namespace Cyber
                 ui.Text(84,101,480,110,title,94,ui.Accent,true);
                 ui.Text(90,218,463,78,text,25);
             }
+            if (result && W>=1010) Statement(623,101,W-660);
             bool tight=screen=="Pause" && Opening;
             int y = tight ? 284 : 313;
             void Option(Phrase label, Action fn)

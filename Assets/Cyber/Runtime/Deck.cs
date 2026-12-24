@@ -265,6 +265,7 @@ namespace Cyber
             JournalTabs();
             if (journalTab==0) { Objectives(); return; }
             if (journalTab==1) { Dialogue(); return; }
+            if (journalTab==3) { Statement(26,177,W-52); return; }
             int i=0;
             foreach (var entry in game.Messages.AsEnumerable().Reverse().Skip(page*7).Take(7))
             {

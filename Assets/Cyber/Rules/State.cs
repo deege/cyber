@@ -19,6 +19,10 @@ namespace Cyber
         public List<Mutant> enemies = new();
         public List<Exchange> journal = new();
         public int won, taken, dealt, downs, ammo, energy, supplies;
+        public int salvage, withheld, sales, purchases, care, coverage, fares, favors;
+
+        /// <summary>Earlier saves carry their entire pre-statement balance forward.</summary>
+        internal int OpeningBalance => credits-salvage-sales+withheld+purchases+care+coverage+fares+favors;
     }
 
     /// <summary>Resolve the recorded conversation through the loaded language and content pack.</summary>

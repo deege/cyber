@@ -41,6 +41,7 @@ namespace Cyber
             Check(!g.Act("travel"),"rail requires pass");
             g.S.credits=10;
             Check(g.Act("subscribe rail") && g.Act("travel") && g.S.area=="mile" && g.Act("travel"),"return ticket");
+            Check(g.S.fares==10 && g.S.OpeningBalance==10,"rail statement");
             g.S.cell=71;
             Check(g.S.credits==0 && g.Act("travel") && g.S.cell==12,"free crossing");
             g.S.cell=62;
@@ -65,6 +66,7 @@ namespace Cyber
             g.Lead.hp=3;
             Check(!g.Act("clinic lead") && g.Act("subscribe plus") && g.Act("clinic lead") &&
                 g.S.credits==0 && g.Lead.hp==g.Sheet(g.Lead)["Health"],"deductible");
+            Check(g.S.coverage==11 && g.S.care==2 && g.S.OpeningBalance==13,"care statement");
             var v1=data.Items["spark"];
             var v3=data.Items["spark3"];
             Check(v1.cost==v3.cost && g.NanoDamage(g.Lead,v3)==g.NanoDamage(g.Lead,v1)*8/10,"shrinkflation");
@@ -93,6 +95,7 @@ namespace Cyber
             g.S.credits=9;
             Check(!g.Act("bulk rifle") && g.Act("bulk round") && g.S.credits==0 && Rounds()==start+6,"discount");
             Check(g.Act("sell round") && g.S.credits==1 && Rounds()==start+5,"single resale");
+            Check(g.S.sales==1 && g.S.purchases==9 && g.S.OpeningBalance==9,"trade statement");
             g.S.cell=21;
             g.S.credits=9;
             Check(!g.Act("bulk round") && g.S.credits==9 && Rounds()==start+5,"not stocked");
@@ -173,6 +176,7 @@ namespace Cyber
             Check(!g.Act("collect"),"no line of sight");
             g.S.cell=37;
             Check(g.Act("collect") && g.S.credits==29 && g.S.bag.Count(id=>id=="round")==3,"claim after load");
+            Check(g.S.OpeningBalance==1 && g.S.withheld==2 && g.S.salvage==30,"gross salvage");
             g=Reload(g);
             Check(!g.Act("collect") && g.S.credits==29 && g.Lead.xp==receipt.Experience,"no double payment");
             var old=JsonSerializer.Serialize(g.S,json).Replace(",\"unclaimed\":false","");
@@ -363,7 +367,11 @@ namespace Cyber
                 g.S.area=end.area;
                 g.S.cell=end.cell;
                 string cmd="favor "+site.id;
-                Check(g.Act(cmd) && !g.Act(cmd) && m.learned.Contains(site.perk),"favor "+site.id);
+                g.S.credits=site.fee-1;
+                int billed=g.S.favors;
+                Check(!g.Act(cmd) && g.S.favors==billed && g.Pending(m),"cannot afford favor");
+                g.S.credits++;
+                Check(g.Act(cmd) && g.S.credits==0 && g.S.favors==billed+site.fee && !g.Act(cmd) && m.learned.Contains(site.perk),"favor "+site.id);
                 Check(g.Act("dismiss "+m.id),"dismiss");
                 g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
                 g.S.area=site.area;
@@ -371,6 +379,7 @@ namespace Cyber
                 if (m.id=="Sol") {g.S.area="city"; g.S.cell=74;}
                 Check(g.Act("choose 0") && !g.Pending(g.S.party.Last()) && g.S.party.Last().xp==m.xp &&
                     g.S.party.Last().points==m.points && g.Act("dismiss "+m.id),"saved favor and joining XP");
+                Check(g.S.favors==billed+site.fee,"saved statement");
             }
         }
     }

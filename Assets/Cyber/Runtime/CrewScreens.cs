@@ -80,8 +80,11 @@ namespace Cyber
             if (S.party.Any(m=>m.id==file.partner))
                 ui.Text(35,480,W-70,80,file.exchange,21,Blue);
             bool can=game.AtErrand(member) && !game.Fighting && member.hp>0;
-            ui.Button(32,564,W-64,70,can?F("Help {0}",member.name):game.Pending(member)?F("Visit the site with {0}",member.name):"Favor complete",
-                can?()=>Play("favor "+member.id):null,true);
+            Phrase label=!game.Pending(member)?"Favor complete":!can?
+                F("Visit the site with {0}   /   Filing fee {1} cr",member.name,file.fee):
+                S.credits<file.fee?F("Filing fee {0} cr   /   You have {1} cr",file.fee,S.credits):
+                F("Help {0}   /   Pay {1} cr   /   {2} cr left",member.name,file.fee,S.credits-file.fee);
+            ui.Button(32,564,W-64,70,label,can && S.credits>=file.fee?()=>Play("favor "+member.id):null,true);
         }
 
         void Branches(Member member)

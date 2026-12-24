@@ -24,6 +24,9 @@ namespace Cyber
         {
             if (!AtErrand(member) || member.hp<=0) return false;
             var profile=Data.Sites[member.id];
+            if (S.credits<profile.fee) return false;
+            S.credits-=profile.fee;
+            S.favors+=profile.fee;
             member.learned.Add(profile.perk);
             return Say(F("{0} / {1}",member.name,profile.thanks));
         }

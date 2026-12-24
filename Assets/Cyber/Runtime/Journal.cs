@@ -12,12 +12,37 @@ namespace Cyber
         void JournalTabs()
         {
             int i=0;
-            foreach (string title in new[]{"Objectives","Dialogue","Activity"})
+            foreach (string title in new[]{"Objectives","Dialogue","Activity","Statement"})
             {
                 int n=i++;
-                float width=(W-49)/3;
+                float width=(W-49)/4;
                 ui.Button(26+n*width,101,width-8,60,title,()=>{journalTab=n; page=0; Draw(true);},journalTab==n);
             }
+        }
+
+        /// <summary>Use the same credit breakdown in the journal and at both chapter endings.</summary>
+        void Statement(float x,int y,float width)
+        {
+            ui.Panel(x,y,width,504,Ink);
+            ui.Text(x+20,y+5,width-40,47,"EXPEDITION STATEMENT",24,Mint,true);
+            y+=55;
+            void Line(Phrase name,int credits,bool total=false)
+            {
+                ui.Box(x+13,y,width-26,37,total?"#104031":"#0C211E");
+                ui.Text(x+24,y,width-179,37,name,20,total?Mint:White,true);
+                ui.Text(x+width-144,y,126,37,F("{0} cr",credits),20,credits<0?Red:Mint,true,true);
+                y+=43;
+            }
+            Line("Opening balance",S.OpeningBalance);
+            Line("Gross salvage",S.salvage);
+            Line("Life™ withholding",-S.withheld);
+            Line("Resale",S.sales);
+            Line("Gear and supplies",-S.purchases);
+            Line("Clinic",-S.care);
+            Line("Coverage",-S.coverage);
+            Line("Travel",-S.fares);
+            Line("Favor filing fees",-S.favors);
+            Line("Available balance",S.credits,true);
         }
 
         void Objectives()

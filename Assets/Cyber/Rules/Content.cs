@@ -187,7 +187,7 @@ namespace Cyber
             foreach (var s in Sites.Values)
             {
                 if (!string.IsNullOrEmpty(s.destination))
-                    Require(Sites.ContainsKey(s.destination) && Effects.ContainsKey(s.perk) && Sites.ContainsKey(s.partner), s.id);
+                    Require((s.fee==0 || s.fee>1) && Sites.ContainsKey(s.destination) && Effects.ContainsKey(s.perk) && Sites.ContainsKey(s.partner), s.id);
                 if (!string.IsNullOrEmpty(s.contact)) Require(Sites[s.contact].job==s.job, s.id);
                 if (s.kind == "control")
                     Require(s.choices!=null && s.choices.Any(c=>!string.IsNullOrEmpty(c.flag)),s.id);

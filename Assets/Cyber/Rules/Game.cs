@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.13";
+        internal const string Revision = "1.14";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -298,6 +298,7 @@ namespace Cyber
                 int cost = op == "bulk" ? p.bulkCost : p.cost;
                 if (count < 1 || !Here.stock.Contains(id) || S.credits < cost || Weight + (long)p.weight * count > Capacity) return false;
                 S.credits -= cost;
+                S.purchases += cost;
                 Give(id,count);
                 if (count > 1) return Say(F("{0} x{1}  /  -{2} cr",p.name,count,cost));
             }
@@ -305,6 +306,7 @@ namespace Cyber
             {
                 if (!S.bag.Remove(id)) return false;
                 S.credits += p.cost / 2;
+                S.sales += p.cost / 2;
             }
             return Say(F("{0} / {1}",op,p.name));
         }

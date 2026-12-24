@@ -15,6 +15,8 @@ namespace Cyber
             if (!Data.Items.TryGetValue(id,out var plan) || plan.kind!="Service" || Has(id)
                 || S.credits<plan.cost) return false;
             S.credits-=plan.cost;
+            if (id=="rail") S.fares+=plan.cost;
+            else S.coverage+=plan.cost;
             S.flags.Add(id);
             if (!Has("subscribed")) S.flags.Add("subscribed");
             return Say(F("{0} / -{1} cr. Coverage active.",plan.name,plan.cost));
@@ -25,6 +27,7 @@ namespace Cyber
             if (Here?.id!="care" || m==null || m.hp<=0 || m.hp>=Sheet(m)["Health"] || S.credits<Deductible)
                 return false;
             S.credits-=Deductible;
+            S.care+=Deductible;
             Heal(m,Sheet(m)["Health"]);
             return Say(F("{0} treated / -{1} cr.",m.name,Deductible));
         }
