@@ -284,11 +284,20 @@ namespace Cyber
             buttons[focus].click();
         }
 
-        internal void Cycle()
+        /// <summary>Restore keyboard focus to a named control after rebuilding a compact panel.</summary>
+        internal void Focus(string label)
+        {
+            int index=buttons.FindIndex(b=>b.label==label);
+            if (index<0) return;
+            focus=index;
+            Highlight();
+        }
+
+        internal void Cycle(bool reverse=false)
         {
             if (buttons.Count == 0) return;
             usingKeys = true;
-            focus = (focus+1) % buttons.Count;
+            focus = (focus+(reverse ? buttons.Count-1:1)) % buttons.Count;
             Highlight();
         }
 

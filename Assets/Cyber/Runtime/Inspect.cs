@@ -47,7 +47,8 @@ namespace Cyber
                 Row(F("{0}   /   {1} NE",p.name,p.energy),info,a.nano>=p.energy && (!offensive || game.InRange(e,p.range)),a.nano<p.energy?"Low energy":"Out of range");
             }
             Row("Defend","Block pushes, clear aim jams and regain 2 NE.",true);
-            ui.Text(31,666,W-62,40,"Damage includes defenses and remaining health. Critical hits may deal more.",19,Muted);
+            ui.Text(31,666,W-62,40,game.Foes.Count>1?F("{0}. Switching is free. Inspect shows the current target.",TargetHint()):
+                "Damage includes defenses and remaining health. Critical hits may deal more.",19,Muted);
         }
     }
 }

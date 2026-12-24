@@ -453,8 +453,20 @@ namespace Cyber
                     first=false;
                     yield return CompactInput();
                     yield return Press("Actions");
+                    if (!ui.Focused.StartsWith("Attack",StringComparison.Ordinal))
+                        throw new Exception("Tray did not focus the available attack");
+                    if (pad!=null)
+                    {
+                        InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.DpadRight));
+                        yield return null;
+                        InputSystem.QueueStateEvent(pad,new GamepadState());
+                        yield return null;
+                        if (!ui.Focused.StartsWith("Breach",StringComparison.Ordinal))
+                            throw new Exception("D-pad could not reach Breach");
+                    }
                     yield return Capture("quick");
                     yield return Press("Hide Actions");
+                    if (ui.Focused!="Actions") throw new Exception("Lost tray toggle focus");
                     yield return Capture("quick-attack");
                     yield return Press("Actions");
                     if (keys!=null) yield return Shortcut(Key.Digit2,GamepadButton.South);

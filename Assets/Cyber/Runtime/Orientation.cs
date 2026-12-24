@@ -68,6 +68,8 @@ namespace Cyber
             ui.Text(35,y+38,w-34,60,body,22,White,true);
         }
 
+        Phrase TargetHint() => InputHint("T cycles targets","Left trigger cycles targets","Tap a foe to target");
+
         Phrase Steps() => InputHint("WASD steps one square. Q and E turn.",
             "Left stick steps one square. Shoulder buttons turn.",
             Compact?"Swipe low to step. Swipe high to turn.":"Tap a straight arrow to step or a curved arrow to turn.");
@@ -125,6 +127,8 @@ namespace Cyber
         (Phrase,Phrase) FirstTurnTip()
         {
             Phrase title=F("{0}   /   one action",game.Actor.name);
+            if (Compact && !tray) return (title,InputHint("Open Actions or use 1–6. H shows the HUD.",
+                "Choose Actions with the D-pad. Left stick click shows the HUD.","Tap Actions for skills. Tap the eye for the full HUD."));
             if (!game.CanAttack(Mark))
             {
                 if (game.Protected(game.Actor))

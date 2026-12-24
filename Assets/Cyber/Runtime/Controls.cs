@@ -168,7 +168,11 @@ namespace Cyber
                 ui.Navigate(nav);
                 return;
             }
-            if (cycle.WasPressedThisFrame()) { ui.Cycle(); return; }
+            if (cycle.WasPressedThisFrame())
+            {
+                ui.Cycle(cycle.activeControl?.device is Keyboard keys && keys.shiftKey.isPressed);
+                return;
+            }
             if (hud && toggle.WasPressedThisFrame()) { shell.ToggleHud(); return; }
             if (hud && accept.WasPressedThisFrame()) { shell.Primary(); return; }
             if (hud && enemy.WasPressedThisFrame())

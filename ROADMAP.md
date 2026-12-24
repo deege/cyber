@@ -55,7 +55,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] **0.8.25 · Visual polish** — Vary landmarks, environmental details, animations and combat staging.
 - [ ] **0.8.26 · Sound** — Automated muted checks cover ambience, positional routing, warnings and music transitions. Listening review on speakers and headphones remains open.
 - [x] **0.8.27 · Narrative pacing** — Strengthen the rescue and give the broadcast a payoff that recalls the opening invoice without spoiling the campaign.
-- [ ] **0.8.28 · Interface and accessibility** — Refine first-use guidance, compact controls, readability and controller navigation.
+- [x] **0.8.28 · Interface and accessibility** — Refine first-use guidance, compact controls, readability and controller navigation.
 - [ ] **0.8.29 · Reliability** — Preserve the rescue before leaving Success, protect existing runs and test save upgrades, restarts, performance and target hardware.
 - [ ] **0.8.30 · External playtests** — Iterate on findings from human sessions, retest blockers and make a final balance pass.
 

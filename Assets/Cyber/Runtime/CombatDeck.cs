@@ -156,9 +156,24 @@ namespace Cyber
             else ActionTile(0,W-130,top,116,72);
             int width=tray?168:116;
             string toggle=tray?"Hide Actions":"Actions";
-            ui.Button(W-14-width,top-66,width,60,toggle,()=>{tray=!tray; Draw(true);},caption:"");
+            ui.Button(W-14-width,top-66,width,60,toggle,ToggleActions,caption:"");
             ui.Plate(tray?"ArrowDown02":"ArrowUp02",W-width-4,top-49,26,26,Mint);
             ui.Text(W-width+23,top-62,width-44,52,toggle,19,White,true,true);
+        }
+
+        /// <summary>Skip unavailable attacks and keep focus on the tray when opening or closing it.</summary>
+        void ToggleActions()
+        {
+            tray=!tray;
+            Draw(true);
+            if (!tray) { ui.Focus("Actions"); return; }
+            foreach (int index in Enumerable.Range(0,6))
+            {
+                var action=CombatAction(index);
+                if (action.click==null) continue;
+                ui.Focus(action.label.Render());
+                break;
+            }
         }
 
         int ListBottom => 14+game.Foes.Count*70;
@@ -202,7 +217,15 @@ namespace Cyber
             ui.Plate("Bolt",x+80,y+3,23,23,ui.Accent);
             ui.Text(x+105,y,40,29,a.nano.ToString(),19,ui.Accent,true);
             var threat=game.WindingUp(Mark)?Mark:game.Foes.FirstOrDefault(game.WindingUp);
-            if (threat==null) return;
+            if (threat==null)
+            {
+                if (game.Foes.Count>1)
+                {
+                    ui.Box(x+149,y,231,29,Ink);
+                    ui.Text(x+149,y,231,29,TargetHint(),18,White,true,true);
+                }
+                return;
+            }
             ui.Box(x+149,y,231,29,"#702128");
             ui.Text(x+149,y,231,29,game.Threat(threat),18,White,true,true);
         }
@@ -260,9 +283,17 @@ namespace Cyber
         {
             var (label,icon,click)=CombatAction(index);
             ui.Button(x,y,width,height,label,click,index==0,caption:"");
-            if (Compact)
+            if (Compact && !(tray && (ShowingHints || Preferences.Contrast)))
             {
                 QuickIcon(index,x+width/2,y,icon,label,click==null?"#638D7A":index==0?Ink:Mint);
+                return;
+            }
+            if (Compact)
+            {
+                string shade=click==null?Muted:index==0?Ink:White;
+                if (index==3) ui.Plate("Shield",x+width/2-17,y+4,34,34,shade);
+                else ui.Icon(x+width/2-17,y+4,34,icon,shade);
+                ui.Text(x+4,y+38,width-8,30,label,18,shade,true,true);
                 return;
             }
             string tone=click==null?Muted:index==0?Ink:White;
