@@ -15,6 +15,16 @@ namespace Cyber
 
         void Awake() => graph = PlayableGraph.Create("Arrears Row");
 
+        void OnDisable()
+        {
+            if (graph.IsValid()) graph.Stop();
+        }
+
+        void OnEnable()
+        {
+            if (graph.IsValid() && graph.GetOutputCount()>0) graph.Play();
+        }
+
         internal void Board(Transform cars) => train = cars;
 
         internal void Idle(Transform actor) => Animate(actor, false, 1);

@@ -235,7 +235,7 @@ namespace Cyber
             var e=Mark;
             if (index==0)
             {
-                var weapon=game.Sheet(a).Weapon;
+                var weapon=game.Weapon(a);
                 Phrase attack=weapon?.ammo==true?F("Attack [{0}]",S.bag.Count(i=>i=="round")):"Attack";
                 return (attack,weapon==null?"Inventory_Weapon":ItemIcon(weapon),game.CanAttack(e)?()=>Play("attack "+e.id):null);
             }
@@ -289,7 +289,7 @@ namespace Cyber
                 ui.Icon(center-41,y+10,52,icon,tone);
                 ui.Plate(game.Actor.rear?"ArrowUp02":"ArrowDown02",center+12,y+21,30,30,tone);
             }
-            else if (index==0 && game.Sheet(game.Actor).Weapon?.ammo==true)
+            else if (index==0 && game.Weapon(game.Actor)?.ammo==true)
             {
                 ui.Icon(center-45,y+9,54,icon,tone);
                 ui.Text(center+9,y+12,38,48,S.bag.Count(id=>id=="round").ToString(),22,tone,true,true);

@@ -22,6 +22,18 @@ namespace Cyber
         internal Site Here => Data.At(S.area,S.cell);
         internal IEnumerable<Mutant> Local => S.enemies.Where(e => e.hp > 0 && Data.Spawns[e.id].area == S.area);
         internal Stats Sheet(Member m) => new(Data, m);
+
+        /// <summary>Read the equipped weapon without recalculating the entire sheet for a range or ammo check.</summary>
+        internal Product Weapon(Member member)
+        {
+            Product weapon=null;
+            foreach (string id in member.gear)
+            {
+                var item=Data.Items[id];
+                if (item.slot=="Main") weapon=item;
+            }
+            return weapon;
+        }
         internal int Best(string stat) => S.party.Where(m => m.hp > 0).Max(m => Sheet(m)[stat]);
         internal int Weight => S.bag.Sum(id => Data.Items[id].weight);
         internal int Capacity => S.party.Sum(m => Sheet(m)["Capacity"]);
@@ -50,7 +62,7 @@ namespace Cyber
                 checks = n ^ 31573, packs = data.Versions.Keys.ToList() });
             g.S.party.Add(g.Create("lead", name, job, extra));
             g.S.bag.AddRange(new[] { "patch", "patch", "cell" });
-            if (g.Sheet(g.Lead).Weapon.ammo) g.Give("round", 8);
+            if (g.Weapon(g.Lead).ammo) g.Give("round", 8);
             g.Say(F("Life™ invoice  /  {0} cr due. Select the billing kiosk.",data.Sites["bill"].fee));
             return g;
         }
@@ -242,7 +254,7 @@ namespace Cyber
                 if (m == null)
                 {
                     m = Create(site.Person, Data.Sites[site.Person].name, site.job, new int[7]);
-                    if (Sheet(m).Weapon?.ammo == true) Give("round", 6);
+                    if (Weapon(m)?.ammo == true) Give("round", 6);
                 }
                 S.reserve.Remove(m);
                 S.party.Add(m);

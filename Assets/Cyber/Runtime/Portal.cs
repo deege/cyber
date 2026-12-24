@@ -60,7 +60,8 @@ namespace Cyber
 
         internal void End()
         {
-            foreach (var g in pool.Skip(used)) g.gameObject.SetActive(false);
+            for (int i=used;i<pool.Count;i++)
+                if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
             if (focus >= buttons.Count) focus = 0;
             Highlight();
         }
@@ -88,7 +89,7 @@ namespace Cyber
                 pool.Insert(used, element);
             }
             var g = (T)pool[used++];
-            g.gameObject.SetActive(true);
+            if (!g.gameObject.activeSelf) g.gameObject.SetActive(true);
             g.color = Kit.ColorOf(color);
             if (g is Image image)
             {

@@ -37,12 +37,16 @@ namespace Cyber
 
         internal string Render(Func<string,string> translate=null)
         {
-            string Lookup(string key) => translate==null ? key : translate(key);
-            if (arguments==null) return Empty ? "" : Lookup(source);
-            object Format(object value) => value is Phrase p ? p.Render(translate) :
-                value is string s ? Lookup(s) : value;
-            if (!source.Contains("{")) return string.Join(source,arguments.Select(Format));
-            return string.Format(CultureInfo.InvariantCulture,Lookup(source),Array.ConvertAll(arguments,Format));
+            if (arguments==null) return Empty ? "" : translate?.Invoke(source) ?? source;
+            var values=new object[arguments.Length];
+            for (int i=0;i<arguments.Length;i++)
+            {
+                var value=arguments[i];
+                values[i]=value is Phrase p ? p.Render(translate) :
+                    value is string s && translate!=null ? translate(s) : value;
+            }
+            if (!source.Contains("{")) return string.Join(source,values);
+            return string.Format(CultureInfo.InvariantCulture,translate?.Invoke(source) ?? source,values);
         }
     }
 }

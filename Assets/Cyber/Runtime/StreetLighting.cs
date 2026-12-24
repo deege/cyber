@@ -69,8 +69,10 @@ namespace Cyber
         {
             lighting.SetPixels(colors);
             lighting.Apply(false);
-            Shader.SetGlobalTexture("_StreetLightMap", lighting);
+            Bind();
         }
+
+        internal void Bind() => Shader.SetGlobalTexture("_StreetLightMap",lighting);
 
         internal void Release()
         {

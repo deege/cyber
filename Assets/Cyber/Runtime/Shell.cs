@@ -113,7 +113,8 @@ namespace Cyber
             note = "";
             shotNotice="";
             screen = panel;
-            if (panel is "Menu" or "Pause" or "Result" or "Slots") slots=Saves.List(data);
+            // Only Continue, Retry and the slot picker need disk-backed previews.
+            if (panel is "Menu" or "Slots" || panel=="Result" && !S.success) slots=Saves.List(data);
             if (screen!="HUD") world.Effects.Clear();
             page = 0;
             journalTab=0;

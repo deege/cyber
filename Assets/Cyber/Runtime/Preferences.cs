@@ -9,6 +9,8 @@ namespace Cyber
         internal static string Accent;
         internal static bool Contrast, ReducedMotion, Muted, ScreenshotIcon;
         internal static int TextSize, Music, Ambience, Effects;
+        internal static int FrameRate;
+        internal static int DefaultRate => Application.isMobilePlatform ? 30 : 60;
 
         static string Key(string name)
         {
@@ -25,6 +27,8 @@ namespace Cyber
             Contrast=Read("contrast")!=0;
             ReducedMotion=Read("reducedMotion")!=0;
             ScreenshotIcon=Read("screenshotIcon")!=0;
+            FrameRate=Read("frameRate") switch { 30=>30, 60=>60, _=>DefaultRate };
+            Application.targetFrameRate=FrameRate;
             Muted=Read("mute")!=0;
             TextSize=Mathf.Clamp(Read("textSize",100),100,130);
             Music=Mathf.Clamp(Read("music",100),0,100);
@@ -38,6 +42,8 @@ namespace Cyber
             PlayerPrefs.SetInt(Key("contrast"),Contrast?1:0);
             PlayerPrefs.SetInt(Key("reducedMotion"),ReducedMotion?1:0);
             PlayerPrefs.SetInt(Key("screenshotIcon"),ScreenshotIcon?1:0);
+            PlayerPrefs.SetInt(Key("frameRate"),FrameRate);
+            Application.targetFrameRate=FrameRate;
             PlayerPrefs.SetInt(Key("mute"),Muted?1:0);
             PlayerPrefs.SetInt(Key("textSize"),TextSize);
             PlayerPrefs.SetInt(Key("music"),Music);

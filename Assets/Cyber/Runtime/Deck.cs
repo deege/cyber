@@ -136,7 +136,7 @@ namespace Cyber
             }
             if (index==1)
             {
-                var weapon=game.Sheet(game.Lead).Weapon;
+                var weapon=game.Weapon(game.Lead);
                 ui.Panel(Edge+193,RosterTop,187,75);
                 ui.Icon(Edge+200,RosterTop+9,56,weapon==null?"Inventory_Weapon":ItemIcon(weapon),Mint);
                 ui.Text(Edge+261,RosterTop+6,110,34,weapon?.name??"Unarmed",19,White,true);

@@ -10,8 +10,62 @@ namespace Cyber
         const float Bay = 2.5f, Storey = 3;
         readonly Dictionary<string,GameObject> modules = new();
 
-        readonly StreetLighting lighting = new();
+        readonly StreetLighting districtLighting = new();
+        StreetLighting marketLighting;
+        StreetLighting lighting => area=="city" ? marketLighting ??= new StreetLighting() : districtLighting;
         StreetMotion crowd;
+        Transform market;
+        readonly Dictionary<string,Transform> marketPeople = new();
+        int marketDoors;
+
+        /// <summary>Retain only Arrears Row. Its dormant root stops rendering, sound and street animation.</summary>
+        void LeaveArea(string next)
+        {
+            if (!root) return;
+            root.gameObject.SetActive(false);
+            if (area=="city" && next!="city" && mutants.Count==0)
+            {
+                market=root;
+                marketDoors=unlocked;
+                foreach (var entry in actors) marketPeople.Add(entry.Key,entry.Value);
+            }
+            else Object.Destroy(root.gameObject);
+        }
+
+        /// <summary>Restore static scenery and signs. Sync still evaluates every resident against the live party.</summary>
+        bool ReturnToMarket(Game game)
+        {
+            if (!market) return false;
+            if (marketDoors!=unlocked || marketPeople.ContainsKey("SolCity") && !game.Has("rescued"))
+            {
+                DiscardMarket();
+                return false;
+            }
+            root=market;
+            market=null;
+            crowd=root.GetComponent<StreetMotion>();
+            foreach (var entry in marketPeople) actors.Add(entry.Key,entry.Value);
+            marketPeople.Clear();
+            root.gameObject.SetActive(true);
+            if (game.Has("rescued") && !actors.ContainsKey("SolCity"))
+            {
+                Landmark(game.Data.Sites["SolCity"],game);
+                lighting.Finish();
+            }
+            else lighting.Bind();
+            return true;
+        }
+
+        /// <summary>Drop inactive scenery when memory is tight or its localized text is stale.</summary>
+        void DiscardMarket()
+        {
+            if (!market) return;
+            Object.Destroy(market.gameObject);
+            market=null;
+            marketPeople.Clear();
+            marketLighting.Release();
+            marketLighting=null;
+        }
 
         Transform Module(string part, Vector3 pos, float yaw = 0)
         {

@@ -8,7 +8,9 @@ namespace Cyber
     internal static class Saves
     {
 #if CYBER_SMOKE
-        static string Prefix => Environment.GetEnvironmentVariable("CYBER_CAPTURE") != null ? "test-0813-" : "cyber-";
+        // A fresh profile should include the first autosave without warming up the slot reader on QA snapshots.
+        static readonly string Prefix=Environment.GetEnvironmentVariable("CYBER_CAPTURE")==null ? "cyber-" :
+            Environment.GetEnvironmentVariable("CYBER_PROFILE")!=null ? "test-profile-" : "test-0813-";
 #else
         const string Prefix = "cyber-";
 #endif

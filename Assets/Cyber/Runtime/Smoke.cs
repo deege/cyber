@@ -82,6 +82,32 @@ namespace Cyber
             }
         }
 
+        /// <summary>Check a warm return, moving residents, and loading an older save without Sol.</summary>
+        IEnumerator CheckMarketReturn()
+        {
+            var market=GameObject.Find("city");
+            var map=Shader.GetGlobalTexture("_StreetLightMap");
+            bool HasSol() => UnityEngine.Object.FindObjectsByType<TextMesh>().Any(t=>t.text=="SOL");
+            var probe=Preview();
+            probe.S.area="1A";
+            world.Sync(probe);
+            if (market.activeSelf || map==Shader.GetGlobalTexture("_StreetLightMap"))
+                throw new Exception("City remained active underground");
+            yield return null;
+            probe.S.flags.Add("rescued");
+            probe.S.area="city";
+            world.Sync(probe);
+            if (GameObject.Find("city")!=market || map!=Shader.GetGlobalTexture("_StreetLightMap") || !HasSol())
+                throw new Exception("Return lost the market, lighting or Sol");
+            yield return CheckWalk(false);
+            yield return Capture("market-return");
+            probe.S.area="1A";
+            world.Sync(probe);
+            world.Sync(game,restore:true);
+            if (HasSol()) throw new Exception("Rescue leaked into an earlier save");
+            Debug.Log("Verified cached market, street lights, walking and rescue rollback");
+        }
+
         /// <summary>Exercise each optional door and its fight without altering the two-chapter parity route.</summary>
         IEnumerator CheckRoom(string area,int cell,int answer)
         {
@@ -121,6 +147,9 @@ namespace Cyber
         {
             if (kind!=LogType.Exception) return;
             Application.logMessageReceived-=SmokeError;
+#if UNITY_IOS && !UNITY_EDITOR
+            Screen.sleepTimeout=SleepTimeout.SystemSetting;
+#endif
             string path=CaptureDirectory();
             Directory.CreateDirectory(path);
             File.WriteAllText(Path.Combine(path,"error.txt"),message+"\n"+stack);
@@ -143,7 +172,7 @@ namespace Cyber
             bool resume=Environment.GetEnvironmentVariable("CYBER_RESUME")=="1";
             if (resume)
             {
-                if (Preferences.TextSize!=115 || !Preferences.Contrast || !Preferences.ReducedMotion ||
+                if (Application.targetFrameRate!=30 || Preferences.TextSize!=115 || !Preferences.Contrast || !Preferences.ReducedMotion ||
                     !Preferences.Muted || Preferences.Music!=60 || Preferences.Effects!=70 || Preferences.Ambience!=80)
                     throw new Exception("Device settings lost on restart");
                 Debug.Log("Verified device settings across restart");
@@ -260,6 +289,8 @@ namespace Cyber
                 Debug.Log("Verified localized HUD, billboard and site sign");
                 Language.Preview(false);
                 world.RefreshLanguage(game);
+                Draw();
+                yield return CheckMarketReturn();
                 ToggleHud();
                 Open("Guide");
                 yield return Capture("guide");
@@ -416,6 +447,7 @@ namespace Cyber
                     File.WriteAllText(Path.Combine(folder,"index.txt"),index.ToString());
                     File.AppendAllLines(path,game.Events);
                     Preferences.TextSize=115;
+                    Preferences.FrameRate=30;
                     Preferences.Contrast=Preferences.ReducedMotion=Preferences.Muted=true;
                     Preferences.Music=60;
                     Preferences.Effects=70;

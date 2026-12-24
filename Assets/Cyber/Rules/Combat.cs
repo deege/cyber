@@ -162,7 +162,7 @@ namespace Cyber
             if (m.job == "Fighter" && !Protected(m) && InRange(foe, 1))
             {
                 Apply(m, "Cover");
-                Hit(foe,BreachPower(foe),Sheet(m).Weapon?.id=="bar" ? "bar" : "strike");
+                Hit(foe,BreachPower(foe),Weapon(m)?.id=="bar" ? "bar" : "strike");
                 winding.Remove(foe.id);
             }
             else if (m.job == "Tech" && CanOverride(foe))
@@ -188,7 +188,7 @@ namespace Cyber
 
         internal bool CanAttack(Mutant e)
         {
-            var weapon = Sheet(Actor).Weapon;
+            var weapon = Weapon(Actor);
             bool dry = weapon?.ammo == true && !S.bag.Contains("round");
             int range = dry ? 1 : weapon?.range ?? 1;
             return InRange(e, range) && (!Protected(Actor) || range > 1);

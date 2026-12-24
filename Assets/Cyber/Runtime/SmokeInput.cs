@@ -324,6 +324,12 @@ namespace Cyber
         IEnumerator CheckSettings()
         {
             yield return Press("Settings");
+            if (Application.targetFrameRate!=Preferences.DefaultRate) throw new Exception("Unexpected default frame rate");
+            yield return Press("Frame rate");
+            if (Application.targetFrameRate==Preferences.DefaultRate) throw new Exception("Frame rate did not apply");
+            Preferences.Load();
+            if (Preferences.FrameRate!=90-Preferences.DefaultRate) throw new Exception("Frame rate did not persist");
+            yield return Press("Frame rate");
             if (Preferences.ScreenshotIcon || ui.Labels.Any(s=>s.StartsWith("Screenshot icon"))!=CanScreenshot)
                 throw new Exception("Wrong platform or default for the screenshot icon");
             if (CanScreenshot) yield return Press("Screenshot icon");
@@ -449,7 +455,8 @@ namespace Cyber
             yield return Press("Main menu");
             yield return Press("Settings");
             yield return Press("Restore defaults");
-            if (Preferences.ScreenshotIcon || Preferences.TextSize!=100 || Preferences.Contrast || Preferences.ReducedMotion ||
+            if (Application.targetFrameRate!=Preferences.DefaultRate || Preferences.ScreenshotIcon ||
+                Preferences.TextSize!=100 || Preferences.Contrast || Preferences.ReducedMotion ||
                 Preferences.Muted || Preferences.Music!=100 || Preferences.Effects!=100 || Preferences.Ambience!=100)
                 throw new Exception("Restore defaults failed");
             yield return Press("Back");

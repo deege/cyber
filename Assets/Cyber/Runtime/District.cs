@@ -41,6 +41,7 @@ namespace Cyber
             camera.nearClipPlane = .04f;
             camera.farClipPlane = 46;
             camera.clearFlags = CameraClearFlags.SolidColor;
+            Application.lowMemory+=DiscardMarket;
         }
 
         internal void SetView(float fraction)
@@ -51,13 +52,17 @@ namespace Cyber
         internal void Release()
         {
             Effects.Release();
-            lighting.Release();
+            Application.lowMemory-=DiscardMarket;
+            DiscardMarket();
+            marketLighting?.Release();
+            districtLighting.Release();
             if (residue) Object.Destroy(residue);
         }
 
         /// <summary>Recreate localized signs even when the active map has not changed.</summary>
         internal void RefreshLanguage(Game game)
         {
+            DiscardMarket();
             area=null;
             Sync(game);
         }
@@ -65,16 +70,18 @@ namespace Cyber
         internal void Sync(Game game,bool restore=false)
         {
             var s = game.S;
-            int doors=game.Data.Edges.Count(e=>e.area==s.area && game.Has(e.key));
+            int doors=0;
+            foreach (var edge in game.Data.Edges)
+                if (edge.area==s.area && game.Has(edge.key)) doors++;
             bool rebuild = restore || s.area != area || doors!=unlocked;
-            unlocked=doors;
-            if (rebuild) Build(game);
+            if (rebuild) Build(game,doors);
             destination = Cell(s.cell) + up * 1.56f;
             facing = Quaternion.Euler(0, s.facing * 90, 0);
             if (rebuild) camera.transform.SetPositionAndRotation(destination, facing);
             SyncWarnings(game);
-            foreach (var e in s.enemies.Where(e => game.Data.Spawns[e.id].area == area))
+            foreach (var e in s.enemies)
             {
+                if (game.Data.Spawns[e.id].area!=area) continue;
                 if (!actors.TryGetValue(e.id, out var actor))
                 {
                     actors[e.id] = actor = kit.Person(root, game.Type(e).model, Cell(e.cell), 180, 2.14f);
@@ -101,8 +108,14 @@ namespace Cyber
                 if (e.unclaimed && !motion.Case) RecoveryCase(motion);
                 motion.Sync(CombatPosition(game,e),e,game.Strikes.Contains(e.id),game.WindingUp(e),rebuild,hit.source);
             }
-            foreach (var site in game.Data.Sites.Values.Where(x => x.area == area && !string.IsNullOrEmpty(x.model)))
-                if (actors.TryGetValue(site.id,out var npc)) npc.gameObject.SetActive(game.Has(site.requires) && !s.party.Any(m => m.id == site.Person));
+            foreach (var site in game.Data.Sites.Values)
+            {
+                if (site.area!=area || string.IsNullOrEmpty(site.model) || !actors.TryGetValue(site.id,out var npc)) continue;
+                bool visible=game.Has(site.requires);
+                foreach (var member in s.party)
+                    if (member.id==site.Person) { visible=false; break; }
+                if (npc.gameObject.activeSelf!=visible) npc.gameObject.SetActive(visible);
+            }
         }
 
         void RecoveryCase(MutantMotion motion)
@@ -241,22 +254,18 @@ namespace Cyber
             view.SetPositionAndRotation(eye,Quaternion.Euler(-5f,-11f-4*drift,0));
         }
 
-        void Build(Game g)
+        void Build(Game g,int doors)
         {
-            if (root) { root.gameObject.SetActive(false); Object.Destroy(root.gameObject); }
+            LeaveArea(g.S.area);
+            unlocked=doors;
             actors.Clear();
             mutants.Clear();
             fans.Clear();
             area = g.S.area;
             gate = g.Has("open");
-            root = new GameObject(area).transform;
             var map = g.Data.Areas[area];
             accent = map.color;
             city = area == "city" || Ruins;
-            Soundscape.Source(root,city ? "Traffic" : "Pumps",.26f);
-            if (city) PrepareStreet();
-            else if (Vault) PrepareVault();
-            else PrepareSewer(map);
             var sky = ColorOf(Ruins?"#A4604A":Vault?"#102944":city ? "#383B82" : FogColor);
             camera.backgroundColor = sky;
             sky = sky.linear;
@@ -264,6 +273,12 @@ namespace Cyber
             Shader.SetGlobalFloat("_Street", city ? 1 : 0);
             Shader.SetGlobalColor("_Sector", ColorOf(city ? "#27DDE5" : accent).linear);
             Shader.SetGlobalVector("_Haze", sky);
+            if (area=="city" && ReturnToMarket(g)) return;
+            root = new GameObject(area).transform;
+            Soundscape.Source(root,city ? "Traffic" : "Pumps",.26f);
+            if (city) PrepareStreet();
+            else if (Vault) PrepareVault();
+            else PrepareSewer(map);
             foreach (int cell in Enumerable.Range(0, map.rows.Length * 10).Where(map.Walk))
             {
                 if (city) Pavement(Cell(cell));

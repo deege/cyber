@@ -76,7 +76,7 @@ namespace Cyber
                 if (!string.IsNullOrEmpty(item.effect)) Add(data.Effects[item.effect], item.name);
             }
             foreach (var id in m.learned) Add(data.Effects[id], id);
-            foreach (var s in m.statuses) Add(data.Effects[s.id], F("{0} x{1}",s.id,s.left));
+            foreach (var s in m.statuses) Add(data.Effects[s.id], inspect ? F("{0} x{1}",s.id,s.left) : default);
             int reflex = this["Reflexes"], vit = this["Vitality"], focus = this["Focus"];
             int strength = this["Strength"], perception = this["Perception"];
             Increase("Health", 22 + vit * 4 + m.level * data.Jobs[m.job].growth);

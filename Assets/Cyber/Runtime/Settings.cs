@@ -33,23 +33,25 @@ namespace Cyber
 
             ui.Text(left,102,width,53,"Display",29,ui.Accent,true);
             ui.Text(right,102,width,53,"Audio",29,ui.Accent,true);
-            float row=Language.Multiple && CanScreenshot?78:97;
+            float row=CanScreenshot || Language.Multiple?78:97;
             Level(left,172,width,"Text size",TextSize,100,130,15,v=>TextSize=v);
             Option(left,172+row,Toggle("High contrast",Contrast),()=>Contrast=!Contrast);
             Option(left,172+2*row,Toggle("Reduce motion",ReducedMotion),()=>ReducedMotion=!ReducedMotion);
             Phrase color=Accent==Mint?"Cyber green":Accent==Gold?"Amber":"Ice";
             Option(left,172+3*row,F("Accent   /   {0}",color),()=>Accent=Accent==Mint?Gold:Accent==Gold?Blue:Mint);
-            if (CanScreenshot) Option(left,172+4*row,Toggle("Screenshot icon",ScreenshotIcon),()=>ScreenshotIcon=!ScreenshotIcon);
-            if (Language.Multiple) Option(left,560,F("Language   /   {0}",Language.Name),()=>
+            Option(left,172+4*row,F("Frame rate   /   {0} FPS",FrameRate),()=>FrameRate=FrameRate==30?60:30);
+            if (CanScreenshot) Option(left,562,Toggle("Screenshot icon",ScreenshotIcon),()=>ScreenshotIcon=!ScreenshotIcon);
+            float audioRow=Language.Multiple && CanScreenshot?78:97;
+            Option(right,172,Toggle("Sound",!Preferences.Muted),()=>Preferences.Muted=!Preferences.Muted);
+            Level(right,172+audioRow,width,"Music",Music,0,100,10,v=>Music=v);
+            Level(right,172+2*audioRow,width,"Effects",Effects,0,100,10,v=>Effects=v);
+            Level(right,172+3*audioRow,width,"Ambience",Ambience,0,100,10,v=>Ambience=v);
+            if (Language.Multiple) Option(CanScreenshot?right:left,CanScreenshot?484:562,F("Language   /   {0}",Language.Name),()=>
             {
                 Language.Next();
                 world.RefreshLanguage(game);
             });
 
-            Option(right,172,Toggle("Sound",!Preferences.Muted),()=>Preferences.Muted=!Preferences.Muted);
-            Level(right,269,width,"Music",Music,0,100,10,v=>Music=v);
-            Level(right,366,width,"Effects",Effects,0,100,10,v=>Effects=v);
-            Level(right,463,width,"Ambience",Ambience,0,100,10,v=>Ambience=v);
             Option(right,560,"Restore defaults",()=>Preferences.Load(true));
             ui.Text(left,644,W-68,46,"Changes apply immediately and stay on this device.",21,Portal.Muted,true,true);
         }
