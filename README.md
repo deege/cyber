@@ -1,4 +1,4 @@
-# Cyber · Life™
+# Terms of Survival
 
 A single-player first-person grid crawler. Vestige charges 980 credits to renew your existence. You have one. All transactions are fictional and offline.
 
@@ -13,7 +13,7 @@ For a fresh checkout, restore the licensed Easy Save 3 plugin under `Assets/Plug
 
 ## 0.8 · Player experience preview
 
-The [roadmap](ROADMAP.md) separates this first pass from the remaining work. The 0.8.14 preview uses HONETi’s Blue Sci-fi GUI Kit (297446) for tinted controls, frames, navigation icons and Orbitron headings. Rerun the importer with `Honeti/ScifiBlueGUI` beside `Synty` in the shared library. It preserves the sprite borders and copies the font license into ignored `LocalArt/Portal`. The existing Synty pack supplies equipment icons. The right panel groups your party, objective or encounter, actions and movement. **Journal** tracks objectives and crew favors. Dialogue saves choices and replies. Activity shows events since starting or loading. **Settings → Accent** cycles through Cyber green, Amber and Ice. The build version appears at the bottom right of the main menu. **Hide HUD** keeps names, HP bars and essential actions visible. Group encounters list each enemy’s name and health bar in the upper left. The crosshair and overhead arrow identify the selected enemy. **Target** groups its health bar, attack reach and nano damage reduction. **Acting** shows whose turn it is. **Up next** lists the remaining turns this round. **Vent** interrupts visible enemies and previews the HP cost to the party leader. A warning triangle identifies an enemy charging a sweep. Tap the eye to restore the panel. In compact mode the heart shows HP and the bolt shows nano energy. **Actions** opens the six combat controls. From left to right the top row is weapon, class ability and nano. The bottom row is defend, use item and change row. **Hide Actions** keeps the weapon available. Controls sit inside an extra margin within the device safe area.
+The [roadmap](ROADMAP.md) separates this first pass from the remaining work. The 0.8.15 preview uses HONETi’s Blue Sci-fi GUI Kit (297446) for tinted controls, frames, navigation icons and Orbitron headings. Rerun the importer with `Honeti/ScifiBlueGUI` beside `Synty` in the shared library. It preserves the sprite borders and copies the font license into ignored `LocalArt/Portal`. The existing Synty pack supplies equipment icons. The right panel groups your party, objective or encounter, actions and movement. **Journal** tracks objectives and crew favors. Dialogue saves choices and replies. Activity shows events since starting or loading. **Settings → Accent** cycles through Cyber green, Amber and Ice. The build version appears at the bottom right of the main menu. **Hide HUD** keeps names, HP bars and essential actions visible. Group encounters list each enemy’s name and health bar in the upper left. The crosshair and overhead arrow identify the selected enemy. **Target** groups its health bar, attack reach and nano damage reduction. **Acting** shows whose turn it is. **Up next** lists the remaining turns this round. **Vent** interrupts visible enemies and previews the HP cost to the party leader. A warning triangle identifies an enemy charging a sweep. Tap the eye to restore the panel. In compact mode the heart shows HP and the bolt shows nano energy. **Actions** opens the six combat controls. From left to right the top row is weapon, class ability and nano. The bottom row is defend, use item and change row. **Hide Actions** keeps the weapon available. Controls sit inside an extra margin within the device safe area.
 
 **Guided opening** starts new characters at the Life™ invoice. Choose **Cancel Life™** to get the refusal and courier lead. Back closes the invoice without making a choice. Guidance follows the last input device through recruitment, equipment, the first fight and salvage. It ends at the first descending ladder. Toggle it during registration or in Pause in Arrears Row or Intake 01. Saves remember the choice. Older saves start with guidance off.
 
@@ -29,7 +29,7 @@ Open **Settings** from the main menu or Pause. **Text size** offers 100%, 115% a
 
 Open **Credits** from the main menu or results to see the Deege Games credit and the four starting classes.
 
-**Feedback** is available from the main menu, Pause and results. Choose Bug report, Balance or Suggestion. The preview includes the game version. Turn on **Details** to include platform and screen size, plus area, turn, class and party size during a run. **Copy report** copies the template. **Open email draft** opens your mail app addressed to `support@deege.games`. Add your answers there and decide whether to send. Cyber sends nothing automatically and attaches no files.
+**Feedback** is available from the main menu, Pause and results. Choose Bug report, Balance or Suggestion. The preview includes the game version. Turn on **Details** to include platform and screen size, plus area, turn, class and party size during a run. **Copy report** copies the template. **Open email draft** opens your mail app addressed to `support@deege.games`. Add your answers there and decide whether to send. Terms of Survival sends nothing automatically and attaches no files.
 
 ## 0.7 · Local demo
 
@@ -74,7 +74,7 @@ Pick an alias and class, spend four points and enter Arrears Row. If guidance is
 | Back or pause | Esc | B / Start | Back / Pause |
 | Screenshot | P | Start then Y in gameplay, Y in menus | Pause → Screenshot |
 
-**Screenshots** include the current HUD. Taking one from Pause returns to gameplay first. Desktop PNGs go to `Pictures/Cyber`. On iPhone and iPad, allow Cyber to add images to Photos.
+**Screenshots** include the current HUD. Taking one from Pause returns to gameplay first. Desktop PNGs go to `Pictures/Cyber`. On iPhone and iPad, allow Terms of Survival to add images to Photos.
 
 **Pause → Save game** offers three manual slots outside combat. Your original manual save appears in slot 1. The separate autosave updates when starting a run or entering an area. **Continue** opens the newest usable save. **Load game** lets you inspect the party, location, turn, credits and local save time. Confirm before replacing or deleting a manual save or loading over paused progress. **Retry checkpoint** reloads the last area entry or the save you loaded in that area.
 
@@ -134,3 +134,15 @@ Default runs compare tank and nano to the first rescue. Add `demo` for the full 
 The CSV compares paired tank, nano, balanced, gun-heavy and frugal policies by encounter and route. Solo Medic rows compare the shielded starting kit with pistol only, rifle and pry bar. Solo Caster rows compare BurnRate versions. These controlled fixtures override starting equipment or programs for measurement. Fixed standardizes the five policy builds on Tech. Solo comparisons keep their class and move the four extra points from Vitality to Reflexes in fixed mode. Every cohort starts at seed 1. Compare losses alongside mean turns because failed routes can end early.
 
 For the local Mac smoke build, close the editor and run Unity with `-batchmode -quit -disableAudio -projectPath "$PWD" -executeMethod Cyber.LocalBuild.Smoke`. Run the resulting executable with `CYBER_CAPTURE="$PWD/Builds"` and `-disableAudio`, then again with the same environment plus `CYBER_RESUME=1`. The second process checks device settings and the saved snapshot and compares events before exercising defeat and recruitment. Alternatively set `CYBER_INPUT` to `touch`, `pad` or `keyboard` to drive the UI. Input routes check the live mix under mute and play at 130% text with high contrast and reduced motion. Automated runs use isolated slots and preferences. Player screenshot tests write under `CYBER_CAPTURE/Pictures/Cyber`. The smoke harness is excluded from ordinary builds.
+
+### Local profiling
+
+After generating the replay above, set `CYBER_CAPTURE="$PWD/Builds"` and `CYBER_PROFILE=1` on the muted smoke player. `Runtime/SmokeProfile` checks seed 1 against the simulator before writing `profile.txt` and `profile.csv`. Compare repeated fresh launches on the same device, quality and resolution.
+
+- Exploration, combat and boss rows sample 90 frame intervals per view. They include frame pacing.
+- HUD rows time 24 synchronous redraws. Actions and travel time command handling including scene changes. Each travel row is a single observation.
+- Memory columns sample Unity allocated and managed memory in MiB. Neither measures total device memory or allocation rate.
+
+**iPhone QA** — With the editor closed, add `-buildTarget iOS` and replace the smoke entry point with `Cyber.LocalBuild.IPhone`. Open `Builds/iOS/QA/Unity-iPhone.xcodeproj`. Under the Unity-iPhone target’s **Signing & Capabilities**, enable automatic signing, choose the development team and check that `games.deege.cyber.qa` shows a managed profile. Install on the paired iPhone.
+
+Copy `commands.txt` and `expected.txt` into the app’s `Documents/QA`. Launch with `CYBER_CAPTURE=1` and either `CYBER_PROFILE=1` or `CYBER_INPUT=touch`. The latter injects Input System events and writes captures inside QA without accessing Photos. Keep the phone unlocked and the app in the foreground. Check for a fresh `profile.txt` or `input.txt` in the same folder. Exceptions write `error.txt`. Use `-buildTarget StandaloneOSX` when switching back to Mac.

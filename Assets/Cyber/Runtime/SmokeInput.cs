@@ -445,7 +445,9 @@ namespace Cyber
             if (screen=="Talk") yield return Press("Back");
             yield return CheckScreenshot();
             yield return CheckSlots();
-            Debug.Log("Verified full input route / "+method);
+            string result="Verified full input route / "+method;
+            File.WriteAllText(Path.Combine(folder,"input.txt"),result);
+            Debug.Log(result);
             Application.Quit();
         }
     }

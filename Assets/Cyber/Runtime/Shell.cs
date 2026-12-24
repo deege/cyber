@@ -43,7 +43,7 @@ namespace Cyber
         {
 #if CYBER_SMOKE
             if (Environment.GetEnvironmentVariable("CYBER_CAPTURE") != null)
-                Application.logMessageReceived += (_, _, kind) => { if (kind == LogType.Exception) Application.Quit(2); };
+                Application.logMessageReceived += SmokeError;
 #endif
             Language.Load();
             Preferences.Load();
@@ -52,7 +52,7 @@ namespace Cyber
             var packs = Resources.LoadAll<TextAsset>("Packs").OrderBy(a => a.name, StringComparer.Ordinal)
                 .Prepend(Resources.Load<TextAsset>("base")).Select(a => JsonUtility.FromJson<Pack>(a.text));
             data = new Catalog(packs.ToArray());
-            kit = new Kit();
+            kit = new Kit(transform);
             StartCoroutine(kit.FinishPortraits());
             ui = new Portal();
             score=new Score(transform);
@@ -206,20 +206,28 @@ namespace Cyber
         {
             bool main = screen == "Menu", result = screen == "Result";
             bool done = game.Has("broadcast");
-            string title = main ? "LIFE™" : !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
             Phrase text = main ? "Your right to exist renews automatically." :
                 !result ? "Your debt continues to accrue." : S.success ?
                 done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
                 "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : game.Defeat;
             ui.Box(-W,-720,W*3,2160,"#020B0980");
             ui.Window(44,31,558,660,true);
-            ui.Plate("BasicPanelGradient",62,61,394,151,"#00FF8816");
+            ui.Plate("BasicPanelGradient",62,61,394,main?190:151,"#00FF8816");
             ui.Barcode(476,72);
-            ui.Plate("GlowingLineThin",90,188,466,42,ui.Accent);
+            ui.Plate("GlowingLineThin",90,main?227:188,466,42,ui.Accent);
             Phrase header=main?"V E S T I G E    /    PREVIEW":F("V E S T I G E    /    {0}   PREVIEW",Application.version);
             ui.Text(88,68,372,36,header,21,Mint,true);
-            ui.Text(84,101,480,110,title,94,ui.Accent,true);
-            ui.Text(90,218,463,78,text,25);
+            if (main)
+            {
+                ui.Logo(125,98,396);
+                ui.Text(90,251,463,54,text,25);
+            }
+            else
+            {
+                string title = !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
+                ui.Text(84,101,480,110,title,94,ui.Accent,true);
+                ui.Text(90,218,463,78,text,25);
+            }
             bool tight=screen=="Pause" && Opening;
             int y = tight ? 284 : 313;
             void Option(Phrase label, Action fn)

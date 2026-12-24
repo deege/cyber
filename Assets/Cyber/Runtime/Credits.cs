@@ -22,7 +22,7 @@ namespace Cyber
             ui.Barcode(x+42,82);
             ui.Text(x+133,65,442,58,F("PREVIEW   /   v{0}",Application.version),22,ui.Accent,true);
             ui.Button(x+608,58,157,68,"Back",Back);
-            ui.Text(x+42,128,722,120,"CYBER",92,ui.Accent,true,true);
+            ui.Text(x+42,128,722,120,"TERMS OF SURVIVAL",54,ui.Accent,true,true);
             ui.Text(x+42,248,722,52,"Created by Deege Games",27,White,true,true);
 
             int i=0;

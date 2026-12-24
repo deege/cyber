@@ -11,9 +11,12 @@ namespace Cyber
     internal sealed partial class Kit
     {
         internal static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
-        internal static Font Face => Language.Font ? Language.Font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        static readonly Font fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        internal static Font Face => Language.Font ? Language.Font : fallback;
         internal readonly Dictionary<string, Texture2D[]> Portraits = new();
         readonly Dictionary<string, Material> surfaces = new();
+        readonly Transform templates = new GameObject("Prop templates").transform;
+        readonly Dictionary<string, (Transform model, Bounds bounds)> props = new();
         readonly Material metal = Resources.Load<Material>("LocalArt/PolygonCyberCity_01_A");
         readonly Material industrial = Resources.Load<Material>("LocalArt/PolygonSciFiHorror_01_A");
         readonly Material ladder = new(Resources.Load<Shader>("Spill"));
@@ -32,8 +35,10 @@ namespace Cyber
         readonly List<(Camera camera, Transform model, Texture2D[] frames)> scans = new();
         readonly Material[] grate = new Material[3];
 
-        internal Kit()
+        internal Kit(Transform owner)
         {
+            templates.SetParent(owner,false);
+            templates.gameObject.SetActive(false);
             industrial.SetFloat("_Wear",1);
             ladder.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/PolygonConstruction_Texture_01_A"));
             ink.mainTexture = Face.material.mainTexture;
@@ -133,11 +138,25 @@ namespace Cyber
 
         internal Transform Prop(Transform parent, string id, Vector3 pos, Vector3 size, float yaw = 0)
         {
+            if (!props.TryGetValue(id,out var prop)) props.Add(id,prop=PrepareProp(id));
+            var t = Instantiate(prop.model, parent, false);
+            var bounds = prop.bounds;
+            var b = Vector3.Max(Vector3.one * .001f, bounds.size);
+            var scale = new Vector3(size.x / b.x, size.y / b.y, size.z / b.z);
+            t.localScale = Vector3.Scale(t.localScale, scale);
+            t.rotation = Quaternion.Euler(0, yaw, 0);
+            t.position = pos - t.rotation * Vector3.Scale(bounds.center, scale);
+            return t;
+        }
+
+        /// <summary>Measure each vendor pivot at unit parent scale and reuse its material overrides across areas.</summary>
+        (Transform,Bounds) PrepareProp(string id)
+        {
             bool sewer = id.StartsWith("Sewer/");
             string file = sewer ? id : "SM_" + (id.Length>=3 && id[^3]=='_' && char.IsDigit(id[^2]) && char.IsDigit(id[^1]) ? id : id + "_01");
             var asset = Resources.Load<GameObject>("LocalArt/" + file);
             if (!asset) throw new System.InvalidOperationException("Missing local art: "+file);
-            var t = Instantiate(asset, parent).transform;
+            var t = Instantiate(asset).transform;
             t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var renderers = t.GetComponentsInChildren<Renderer>();
             foreach (var r in renderers)
@@ -149,12 +168,8 @@ namespace Cyber
                 foreach (var r in renderers)
                     if (r.name.Contains("_Glass")) r.enabled = false;
             var bounds = BoundsOf(renderers);
-            var b = Vector3.Max(Vector3.one * .001f, bounds.size);
-            var scale = new Vector3(size.x / b.x, size.y / b.y, size.z / b.z);
-            t.localScale = Vector3.Scale(t.localScale, scale);
-            t.rotation = Quaternion.Euler(0, yaw, 0);
-            t.position = pos - t.rotation * Vector3.Scale(bounds.center, scale);
-            return t;
+            t.SetParent(templates,false);
+            return (t,bounds);
         }
 
         static Bounds BoundsOf(Renderer[] renderers)

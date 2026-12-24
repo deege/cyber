@@ -23,7 +23,7 @@ namespace Cyber
             StartCoroutine(CaptureFrame());
         }
 
-#if UNITY_IOS && !UNITY_EDITOR
+#if UNITY_IOS && !UNITY_EDITOR && !CYBER_SMOKE
         [System.Runtime.InteropServices.DllImport("__Internal")]
         static extern void CyberSaveScreenshot(byte[] png,int length,string receiver);
 #endif
@@ -36,12 +36,12 @@ namespace Cyber
             {
                 frame=ScreenCapture.CaptureScreenshotAsTexture();
                 var png=frame.EncodeToPNG();
-#if UNITY_IOS && !UNITY_EDITOR
+#if UNITY_IOS && !UNITY_EDITOR && !CYBER_SMOKE
                 CyberSaveScreenshot(png,png.Length,gameObject.name);
 #else
                 string directory=ScreenshotDirectory();
                 Directory.CreateDirectory(directory);
-                string filename=$"Cyber {DateTime.Now:yyyy-MM-dd HH-mm-ss.fff}.png";
+                string filename=$"Terms of Survival {DateTime.Now:yyyy-MM-dd HH-mm-ss.fff}.png";
                 using (var file=new FileStream(Path.Combine(directory,filename),FileMode.CreateNew,FileAccess.Write))
                     file.Write(png,0,png.Length);
                 ScreenshotResult("desktop");
@@ -58,7 +58,7 @@ namespace Cyber
         static string ScreenshotDirectory()
         {
 #if CYBER_SMOKE
-            string capture=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
+            string capture=CaptureDirectory();
             if (capture!=null) return Path.Combine(capture,"Pictures","Cyber");
 #endif
             string pictures=Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);

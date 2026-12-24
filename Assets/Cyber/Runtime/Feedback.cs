@@ -33,7 +33,7 @@ namespace Cyber
             Open("Feedback");
         }
 
-        Phrase ReportTitle => F("Cyber v{0}   /   {1}",Application.version,topics[topic]);
+        Phrase ReportTitle => F("Terms of Survival v{0}   /   {1}",Application.version,topics[topic]);
 
         /// <summary>The preview, clipboard and email share one localized message. Never attach files or identifiers.</summary>
         Phrase Report()

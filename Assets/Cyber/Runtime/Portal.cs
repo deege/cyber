@@ -14,6 +14,7 @@ namespace Cyber
         internal string Accent => Preferences.Accent;
         const string Rim = "#29825E";
         readonly Font display = Resources.Load<Font>("LocalArt/Portal/Orbitron-Bold");
+        readonly Texture2D logo = Resources.Load<Texture2D>("TermsOfSurvival");
         readonly Dictionary<string,Sprite> sprites = new();
         readonly RectTransform root;
         readonly Dictionary<string,Texture2D> icons = new();
@@ -104,6 +105,9 @@ namespace Cyber
         }
 
         internal void Box(float x, float y, float w, float h, string color = Card) => Part<Image>(x,y,w,h,color);
+
+        internal void Logo(float x, float y, float width) =>
+            Part<RawImage>(x,y,width,width*logo.height/logo.width,"#FFFFFF").texture = logo;
 
         /// <summary>Use the original HONETi slice borders and keep the tint independent of the source files.</summary>
         internal Image Plate(string id,float x,float y,float w,float h,string tone,float density=1)

@@ -116,9 +116,30 @@ namespace Cyber
             Debug.Log("Verified hidden room "+area);
         }
 
+        /// <summary>Report failures even on devices without an attached console.</summary>
+        static void SmokeError(string message,string stack,LogType kind)
+        {
+            if (kind!=LogType.Exception) return;
+            Application.logMessageReceived-=SmokeError;
+            string path=CaptureDirectory();
+            Directory.CreateDirectory(path);
+            File.WriteAllText(Path.Combine(path,"error.txt"),message+"\n"+stack);
+            Application.Quit(2);
+        }
+
+        /// <summary>Keep device replays and captures inside the QA app container.</summary>
+        static string CaptureDirectory()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return Path.Combine(Application.persistentDataPath,"QA");
+#else
+            return Environment.GetEnvironmentVariable("CYBER_CAPTURE");
+#endif
+        }
+
         IEnumerator Smoke()
         {
-            folder=Environment.GetEnvironmentVariable("CYBER_CAPTURE");
+            folder=CaptureDirectory();
             bool resume=Environment.GetEnvironmentVariable("CYBER_RESUME")=="1";
             if (resume)
             {
@@ -135,6 +156,11 @@ namespace Cyber
             yield return new WaitForSecondsRealtime(1);
             string[] commands=File.ReadAllLines(Path.Combine(folder,"commands.txt"));
             string path=Path.Combine(folder,"events.txt");
+            if (Environment.GetEnvironmentVariable("CYBER_PROFILE")=="1")
+            {
+                yield return ProfileRoute(commands);
+                yield break;
+            }
             var method=Environment.GetEnvironmentVariable("CYBER_INPUT");
             if (method!=null) { yield return InputRoute(method,commands); yield break; }
             int index=0;
