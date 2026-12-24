@@ -72,7 +72,7 @@ namespace Cyber
 
         Phrase Steps() => InputHint("WASD steps one square. Q and E turn.",
             "Left stick steps one square. Shoulder buttons turn.",
-            Compact?"Swipe low to step. Swipe high to turn.":"Tap a straight arrow to step or a curved arrow to turn.");
+            Compact?"Swipe low to step. Swipe left or right in the middle to turn.":"Tap arrows to step or turn. Swipe left or right to turn.");
 
         Phrase ContactHint(Phrase name) => InputHint(F("Press Space for {0}.",name),
             F("Press the left face button for {0}.",name),F("Tap {0}.",name));

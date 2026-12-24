@@ -13,8 +13,10 @@ namespace Cyber
         readonly InputAction[] combat = new InputAction[6];
         readonly InputAction flick, screenshot;
         Vector2 last, pressOrigin, flickDirection;
+        UnityEngine.InputSystem.Controls.TouchControl finger;
+        float pressedAt;
         Mutant pressedEnemy;
-        bool looking, moved, navigated, swiping;
+        bool looking, moved, navigated, swiping, stepping;
         internal bool Touch { get; private set; } = Application.isMobilePlatform;
         internal bool Pad { get; private set; }
 
@@ -48,6 +50,7 @@ namespace Cyber
             // Tap performs on release, when the stick has already returned to centre.
             if (context.action==flick && context.started) flickDirection=context.ReadValue<Vector2>().normalized;
             if (!context.performed) return;
+            if (context.action==press) finger=(context.control.device as Touchscreen)?.primaryTouch;
             if (context.action!=flick && context.action.type!=InputActionType.Button)
             {
                 if (context.action.name is not ("Move" or "Navigate" or "Focus")) return;
@@ -92,7 +95,7 @@ namespace Cyber
                 pressedEnemy=null;
                 flickDirection=Vector2.zero;
             }
-            if (PointerInput(shell,ui,hud)) return;
+            if (PointerInput(shell,ui,world,hud)) return;
             if (flickDirection!=Vector2.zero && flick.WasPerformedThisFrame())
             {
                 shell.FlickTarget(flickDirection);
@@ -102,21 +105,28 @@ namespace Cyber
             Buttons(shell,ui,hud);
         }
 
-        /// <summary>Hit test on press while the model is under the pointer. A drag cancels the selection.</summary>
-        bool PointerInput(Shell shell,Portal ui,bool hud)
+        Vector2 PointerPosition => finger?.position.ReadValue() ?? actions["UI/Point"].ReadValue<Vector2>();
+
+        /// <summary>Use the original touch even when both edges of a swipe arrive in one frame.</summary>
+        bool PointerInput(Shell shell,Portal ui,District world,bool hud)
         {
-            Vector2 pos = actions["UI/Point"].ReadValue<Vector2>();
+            Vector2 pos=PointerPosition;
             if (press.WasPressedThisFrame())
             {
-                last=pressOrigin=pos;
-                bool free=!ui.Click(pos) && hud;
-                swiping=free && shell.Compact && (pos.y<Screen.height*.34f || pos.y>Screen.height*.66f);
+                last=pressOrigin=finger?.startPosition.ReadValue() ?? pos;
+                pressedAt=Time.unscaledTime;
+                bool free=!ui.Click(pressOrigin) && hud && world.InView(pressOrigin);
+                stepping=shell.Compact && pressOrigin.y<Screen.height*.34f;
+                swiping=free && (finger!=null || stepping || shell.Compact && pressOrigin.y>Screen.height*.66f);
                 looking=free && !swiping;
-                pressedEnemy=free && shell.CanSwitchTarget && !ui.OverPanel(pos) ? shell.TargetAt(pos) : null;
-                if (!free || !press.WasReleasedThisFrame()) return true;
+                pressedEnemy=free && shell.CanSwitchTarget && !ui.OverPanel(pressOrigin) ? shell.TargetAt(pressOrigin) : null;
+                if (!free) return true;
             }
-            if (pressedEnemy!=null && (pos-pressOrigin).magnitude>Mathf.Max(6,Screen.height*.02f))
-                pressedEnemy=null;
+            var drag=pos-pressOrigin;
+            bool canceled=!hud || finger?.phase.ReadValue()==UnityEngine.InputSystem.TouchPhase.Canceled;
+            if (canceled || drag.magnitude>Mathf.Max(6,Screen.height*.02f)) pressedEnemy=null;
+            if (canceled) looking=swiping=false;
+            if (swiping && (press.IsPressed() || press.WasReleasedThisFrame()) && Swipe(shell,drag)) return true;
             if (!press.IsPressed())
             {
                 looking=swiping=false;
@@ -126,19 +136,26 @@ namespace Cyber
                 shell.SelectEnemy(picked);
                 return true;
             }
-            if (swiping && hud && shell.Compact)
-            {
-                Vector2 drag=pos-last;
-                if (drag.magnitude<Screen.height*.08f) return true;
-                swiping=false;
-                if (last.y>Screen.height*.66f)
-                {
-                    if (Mathf.Abs(drag.x)>Mathf.Abs(drag.y)) shell.Play(drag.x>0?"turn 1":"turn -1");
-                }
-                else shell.Play("move "+Direction(drag));
-                return true;
-            }
             return false;
+        }
+
+        /// <summary>Commit once at threshold. A hold or vertical drag reserves the gesture for free look.</summary>
+        bool Swipe(Shell shell,Vector2 drag)
+        {
+            bool horizontal=Mathf.Abs(drag.x)>Mathf.Abs(drag.y);
+            if (!stepping && finger!=null && (Time.unscaledTime-pressedAt>=.35f ||
+                !horizontal && drag.magnitude>=Screen.height*.08f))
+            {
+                swiping=false;
+                looking=true;
+                return false;
+            }
+            if (drag.magnitude<Screen.height*.08f) return false;
+            swiping=false;
+            pressedEnemy=null;
+            if (stepping) shell.Play("move "+Direction(drag));
+            else if (horizontal) shell.Play(drag.x>0?"turn 1":"turn -1");
+            return true;
         }
 
         void UpdateLook(District world,bool hud)
@@ -147,7 +164,7 @@ namespace Cyber
                 actions["Player/Look"].ReadValue<Vector2>() : Vector2.zero;
             if (hud && (looking || look.sqrMagnitude > .01f))
             {
-                Vector2 pos=actions["UI/Point"].ReadValue<Vector2>();
+                Vector2 pos=PointerPosition;
                 var v = world.Look + (looking ? (pos-last)*100/Screen.height : look*150*Time.unscaledDeltaTime);
                 world.Look = new(Mathf.Clamp(v.x,-115,115), Mathf.Clamp(v.y,-62,62));
                 last = pos;

@@ -180,10 +180,12 @@ namespace Cyber
             return feet.z>camera.nearClipPlane && head.z>camera.nearClipPlane;
         }
 
+        internal bool InView(Vector2 point) => camera.pixelRect.Contains(point);
+
         /// <summary>Test a padded body capsule in screen space. A nearer opponent covers a farther one.</summary>
         internal Mutant PickEnemy(Game game,Vector2 point)
         {
-            if (!camera.pixelRect.Contains(point)) return null;
+            if (!InView(point)) return null;
             Mutant hit=null;
             float depth=float.PositiveInfinity;
             foreach (var foe in game.Foes)

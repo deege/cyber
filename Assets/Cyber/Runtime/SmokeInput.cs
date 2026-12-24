@@ -170,7 +170,8 @@ namespace Cyber
             yield return null;
             if (drag)
             {
-                point.x+=Screen.height*.06f;
+                if (mouse==null) yield return new WaitForSecondsRealtime(.42f);
+                point.x+=Screen.height*.12f;
                 Send(UnityEngine.InputSystem.TouchPhase.Moved);
                 yield return null;
                 if (world.Look.sqrMagnitude<.01f) throw new Exception("Drag lost free look");
@@ -251,25 +252,57 @@ namespace Cyber
             else throw new Exception("Unsupported fixture command "+command);
         }
 
+        /// <summary>Keep the extra turns out of the recorded campaign and its expected event list.</summary>
+        IEnumerator CheckSwipeTurns()
+        {
+            var live=game;
+            game=Preview();
+            world.Sync(game,true);
+            Open("HUD");
+            var center=new Vector2(Screen.width*.33f,Screen.height*.5f);
+            int cell=S.cell;
+            foreach (bool compact in new[]{false,true})
+            {
+                if (Compact!=compact) ToggleHud();
+                int turns=S.turns;
+                yield return Swipe(center,Vector2.left);
+                if (S.facing!=3 || S.cell!=cell || S.turns!=turns+1) throw new Exception("Left swipe failed");
+                yield return Swipe(center,Vector2.right,true);
+                if (S.facing!=0 || S.cell!=cell || S.turns!=turns+2) throw new Exception("Fast right swipe failed");
+                yield return PointAt(null,center,true);
+                if (S.turns!=turns+2) throw new Exception("Free look consumed a turn");
+            }
+            ToggleHud();
+            game=live;
+            world.Sync(game,true);
+            Open("HUD");
+            Debug.Log("Verified touch turns and held free look in both HUD layouts");
+        }
+
+        IEnumerator Swipe(Vector2 origin,Vector2 direction,bool singleFrame=false)
+        {
+            var state=new TouchState { touchId=++touchId, position=origin, phase=UnityEngine.InputSystem.TouchPhase.Began };
+            InputSystem.QueueStateEvent(touch,state);
+            if (!singleFrame)
+            {
+                yield return null;
+                state.position+=direction*(Screen.height*.12f);
+                state.phase=UnityEngine.InputSystem.TouchPhase.Moved;
+                InputSystem.QueueStateEvent(touch,state);
+                yield return null;
+            }
+            state.position=origin+direction*(Screen.height*.18f);
+            state.phase=UnityEngine.InputSystem.TouchPhase.Ended;
+            InputSystem.QueueStateEvent(touch,state);
+            yield return null;
+        }
+
         IEnumerator CompactInput(bool step=false)
         {
             bool initial=Compact;
             int cell=S.cell;
             if (touch!=null && !step) yield return Press(Compact?"Show HUD":"Hide HUD");
-            else if (touch!=null)
-            {
-                var state=new TouchState { touchId=++touchId, position=new Vector2(Screen.width*.25f,Screen.height*.1f),
-                    phase=UnityEngine.InputSystem.TouchPhase.Began };
-                InputSystem.QueueStateEvent(touch,state);
-                yield return null;
-                state.position.y+=Screen.height*.18f;
-                state.phase=UnityEngine.InputSystem.TouchPhase.Moved;
-                InputSystem.QueueStateEvent(touch,state);
-                yield return null;
-                state.phase=UnityEngine.InputSystem.TouchPhase.Ended;
-                InputSystem.QueueStateEvent(touch,state);
-                yield return null;
-            }
+            else if (touch!=null) yield return Swipe(new Vector2(Screen.width*.25f,Screen.height*.1f),Vector2.up);
             else
             {
                 if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState(step?Key.W:Key.H));
@@ -438,6 +471,7 @@ namespace Cyber
                 yield return Capture(panel);
                 yield return Press("Back");
             }
+            if (touch!=null) yield return CheckSwipeTurns();
             yield return CompactInput();
             yield return Capture("compact");
             yield return Command(commands[0]);

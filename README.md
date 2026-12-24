@@ -73,12 +73,12 @@ Pick an alias and class, spend four points and enter Arrears Row. If guidance is
 | Action | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
 | Step and strafe | WASD or arrows | Left stick | Movement pad |
-| Turn 90° | Q / E | Shoulders | Bent arrows |
+| Turn 90° | Q / E | Shoulders | Swipe left or right across the view, or tap a curved arrow |
 | Toggle panel | H | Left stick click | Hide HUD / eye icon |
 | Interact or attack | Space | X | Contact or Attack |
 | Select enemy | Click a foe or its card. T cycles, Shift+T reverses | Flick the right stick toward a foe, cycle with left trigger or use D-pad and A | Tap a foe or its card |
 | Combat actions | 1–6 in panel order | Focus and A | Actions in compact mode |
-| Look around | Drag the view | Hold the right stick | Drag the view |
+| Look around | Drag the view | Hold the right stick | Hold for 0.35 seconds, then drag |
 | Focus and choose | Tab or Shift+Tab, Enter or click | D-pad or right trigger, A | Tap |
 | Sheet, inventory, rows | C / I / F | Select / Y / right stick click | Sheet / Pack / Rows |
 | Back or pause | Esc | B / Start | Back / Pause |
@@ -92,7 +92,7 @@ Compact Actions focuses the first available action. Closing it returns focus to 
 
 **Pause → Save game** offers three manual slots outside combat. Your original manual save appears in slot 1. The separate autosave updates when starting a run or entering an area, including the return with Sol. Loading that checkpoint restores Success and its chapter choice. Starting over asks before replacing an existing autosave. **Continue** opens the newest usable save. **Load game** lets you inspect the party, location, turn, credits and local save time. Confirm before replacing or deleting a manual save or loading over paused progress. **Retry checkpoint** reloads the last area entry or the save you loaded in that area.
 
-With the panel hidden, swipe in the bottom third to step or strafe, swipe horizontally in the upper third to turn, and drag in the middle to look. The six combat shortcuts are attack, class ability, nano, defend, item and change row. **Actions** also exposes Vent when available.
+With the panel hidden, swipes starting in the bottom third step or strafe. Start above that strip to turn or look around. The six combat shortcuts are attack, class ability, nano, defend, item and change row. **Actions** also exposes Vent when available.
 
 In combat the active character spends one action. Target selection is free. The camera looks toward a visible target. Movement and front-row protection still follow the party’s facing. Attacks need a clear cardinal line. Ranges display in metres at the current map scale. One step covers 5 m outdoors or 3.6 m underground. Close to one square or defend to draw melee enemies in. Only the lead can move or turn the party. Break contact around a corner or outside two squares. Spend AP on Attributes and SP on Training. Select worn gear to remove it. Use Inventory to install replacements. Landing stations restore critically low health. Save from Pause outside combat.
 
