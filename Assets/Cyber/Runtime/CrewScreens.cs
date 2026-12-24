@@ -13,6 +13,8 @@ namespace Cyber
                 "Walk south from the outfall to 5,5. Head west to 1,5 then north to 1,7 for the free crossing." :
                 "Read your bill at 2,1. Walk north to the courier at 2,3 and the hatch at 2,6. Ivy waits at 1,3. Hex is at 5,4." :
                 S.area=="mile" ? "Power the breaker at 5,4. The vault lift is at 2,6. Take the proof to Free Radio at 2,5." :
+                S.area=="2A" ? "Take the pump gate at 4,3 or follow the amber pipe from the west primer to the manifold. Both lead to the north ladder." :
+                S.area=="2B" ? "Head west for flood control. Release the shutter or take the crew walk south. Both routes rejoin below the relief bin." :
                 S.area=="vault" ? "Open the west aisle at 1,3. Copy the registry at 3,6. Follow the east aisle to the radio lift at 5,1." :
                 "Follow the amber ladders. Open the pump gate at 4,3 on 02 A. Free Sol at 4,4 on 03 and head east, then south.";
             int y=101;

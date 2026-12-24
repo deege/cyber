@@ -194,6 +194,8 @@ namespace Cyber
                 if (Compact && touch==null) yield return Shortcut(Key.Space,GamepadButton.West);
                 else yield return Press(game.Here.name);
                 if (game.Here.id=="Sol") yield return Capture("rescue");
+                if (game.Here.id is "primer" or "clock" or "manifold" or "nightshift")
+                    yield return Capture(game.Here.id+"-dialogue");
                 yield return Press(game.Here.choices[int.Parse(parts[1])].label);
                 if (game.Here.id=="bill") yield return Capture("denied");
                 if (screen=="Talk") yield return Press("Back");
@@ -219,6 +221,15 @@ namespace Cyber
             else if (parts[0]=="vent") yield return Press("Vent");
             else if (parts[0]=="ability") yield return Press("Breach");
             else if (parts[0]=="travel") yield return Press(game.Here.name);
+            else if (command=="equip lead treads")
+            {
+                yield return Press("Inventory");
+                yield return Press("Gear");
+                yield return Press(data.Items["treads"].name);
+                yield return Capture("treads");
+                yield return Press("Equip");
+                yield return Press("Back");
+            }
             else if (parts[0]=="use")
             {
                 yield return Press("Inventory");
@@ -454,6 +465,9 @@ namespace Cyber
                 else yield return Command(command);
                 if (S.area=="city" && S.cell==32 && game.Has("flyer")) yield return Capture("recruitment");
                 if (game.Here?.id=="hatch") yield return Capture("hatch");
+                if (game.Here?.id is "primer" or "manifold" or "sluice" or "clock")
+                    yield return Capture(game.Here.id+(command.StartsWith("choose")?"-after":"-before"));
+                if (S.area=="2B" && S.cell==23) yield return Capture("shift-board");
                 if (S.area=="1A" && S.won==1 && game.Searchable.Any()) yield return Capture("recovery");
                 if (S.area=="2A" && ShowingHints) throw new Exception("Guidance followed player downstairs");
                 if (game.Foes.Count>1 && !captured.Contains("targets"))

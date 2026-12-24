@@ -45,7 +45,25 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] 0.8.18 · Reuse Arrears Row on return, avoid unused save previews, reduce rules allocations and add a per-device 30/60 FPS target with thermal checks in the iOS QA player.
 - [x] 0.8.19 · Tune Medic equipment, salvage and refill prices. Give late recruits experience, restore a minimum charge before OR-9 and lower music during windups. Compare single recruits, resource use and boss tactics on paired seeds.
 
-### Remaining work
+### 0.8.20 through 0.8.30 · before the public demo
+
+- [x] **0.8.20 · Exploration** — Divert the Cold Storage pumps to open the west shortcut and flood the direct return. Backwash has a free flood release, a crew walk, a shift puzzle and a guarded staff locker. Both routes keep the rescue mandatory.
+- [ ] **0.8.21 · Tactical combat** — Give enemies ways to disrupt formation, interfere with equipment or call for help. Review repeated interrupts and defensive choices.
+- [ ] **0.8.22 · Boss identity** — Make OR-9's unnecessary surgery and the Trustee's repossessions require distinct tactics and give each a recognizable silhouette.
+- [ ] **0.8.23 · Corporate economy** — Make supplies, care, travel and helping companions compete for credits. Show the financial consequences on an expedition statement. Keep a viable no-purchase route.
+- [ ] **0.8.24 · Companions and storytelling** — Add party exchanges, reactions to discoveries and more expressive portraits.
+- [ ] **0.8.25 · Visual polish** — Vary landmarks, environmental details, animations and combat staging.
+- [ ] **0.8.26 · Sound** — Review ambience, positional cues, warnings and music transitions on speakers and headphones.
+- [ ] **0.8.27 · Narrative pacing** — Strengthen the rescue and give the broadcast a payoff that recalls the opening invoice without spoiling the campaign.
+- [ ] **0.8.28 · Interface and accessibility** — Refine first-use guidance, compact controls, readability and controller navigation.
+- [ ] **0.8.29 · Reliability** — Preserve the rescue before leaving Success, protect existing runs and test save upgrades, restarts, performance and target hardware.
+- [ ] **0.8.30 · External playtests** — Iterate on findings from human sessions, retest blockers and make a final balance pass.
+
+### Playtest targets
+
+Start informal sessions during 0.8. Aim for a 45–90 minute first run and a clear premise within two minutes. Watch at least five independent players play without coaching. Record discoveries, different boss strategies, memorable companions, spending decisions and whether players want the next district. Resolve progression blockers and save loss before 0.9.
+
+### Remaining checks
 
 - **Playtests** — Use Feedback → Balance to record when Medics run out of ammo, whether players buy the refill and whether boss warnings are audible. Check if players discover Defend restores energy. In 1,000 fixed solo Caster runs with BurnRate v3, 73 fell at OR-9. Defending on an empty charge during windups cleared OR-9 in all 1,000 runs, with one later loss in the vault.
 - **Device checks** — Repeat the cold return to Arrears Row on iPhone. Recheck first sewer entry and test touch comfort, longer thermal sessions and remaining device layouts.

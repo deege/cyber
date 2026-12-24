@@ -72,7 +72,7 @@ namespace Cyber
             var s = game.S;
             int doors=0;
             foreach (var edge in game.Data.Edges)
-                if (edge.area==s.area && game.Has(edge.key)) doors++;
+                if (edge.area==s.area && edge.Open(s.flags)) doors++;
             bool rebuild = restore || s.area != area || doors!=unlocked;
             if (rebuild) Build(game,doors);
             destination = Cell(s.cell) + up * 1.56f;
@@ -304,7 +304,7 @@ namespace Cyber
             if (Ruins) Auction();
             else if (Vault) ArchiveDetails();
             else if (city) { Skyline(); StreetLife(); }
-            else SewerDetails();
+            else SewerDetails(g);
             foreach (var site in g.Data.Sites.Values.Where(s => s.area == area)) Landmark(site, g);
             lighting.Finish();
         }
@@ -339,6 +339,7 @@ namespace Cyber
             if (s.id=="SolCity" && !g.Has("rescued")) return;
             if (s.kind == "hazard") { Warning(s,p); return; }
             int dir = Enumerable.Range(0,4).FirstOrDefault(d => !g.Open(s.cell, s.cell + Catalog.Steps[d]));
+            if (s.id is "manifold" or "sluice" or "nightshift") dir=3;
             var n = Quaternion.Euler(0, 90 * dir, 0) * forward;
             var edge = p + n * (city ? 1.62f : 1.17f);
             if (s.id == "Sol") edge = p + n*1.58f;
@@ -358,6 +359,8 @@ namespace Cyber
                     lighting.Lamp(edge - n*.74f, 3.48f, "#73ffec", .85f);
                 }
             }
+            else if (s.kind=="control")
+                ControlPanel(s,p,n,dir*90);
             else if (s.kind=="rail" || s.kind=="gate")
                 kit.Prop(root,"Prop_Vending_Machine",edge+up*1.15f,new(1.12f,2.3f,.76f),dir*90+180);
             else if (!string.IsNullOrEmpty(s.to))
@@ -365,7 +368,7 @@ namespace Cyber
                 kit.Prop(root, "Bld_Metal_Pipe_Frame", edge + up * 1.73f, new(2.16f,3.48f,.26f), dir * 90);
                 kit.Prop(root, "Prop_Ladder", edge + up * 1.72f - n * .16f, new(.96f,3.46f,.26f), dir * 90);
             }
-            else if (s.kind == "cache")
+            else if (s.kind == "cache" || s.id=="nightshift")
             {
                 kit.Panel(root,edge+down*.14f,new(1.28f,.28f,1), "#465055",0,dir*90);
                 kit.Prop(root, "Prop_Crate", edge + up * .45f, new(1.12f,.9f,.9f), dir * 90);
@@ -378,7 +381,7 @@ namespace Cyber
                 kit.Panel(root, p + right * sign * .81f + up * .015f, new(.04f,.02f,1.64f), hue, 1);
                 kit.Panel(root, p + forward * sign * .81f + up * .015f, new(1.64f,.02f,.04f), hue, 1);
             }
-            if (s.kind == "shop" && !Ruins || s.id == "bill") return;
+            if (s.kind=="control" || s.kind == "shop" && !Ruins || s.id == "bill") return;
             if (s.kind=="cache" && !city)
             {
                 var plate = edge+up*.71f-n*.47f;

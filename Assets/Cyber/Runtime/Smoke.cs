@@ -429,6 +429,10 @@ namespace Cyber
                 if (game.Foes.Any(game.WindingUp)) yield return Capture("windup");
                 if (S.area=="1A" && S.cell==42 && !game.Fighting) yield return WorldView("purge",90,-9);
                 if (S.area=="2A" && S.cell==22) yield return WorldView("lab",58,0);
+                if (S.area=="2A" && S.cell==31) yield return Capture(game.Has("diverted")?"west-open":"west-locked");
+                if (S.area=="2B" && S.cell==35) yield return WorldView("crew-entrance",180,0);
+                if (S.area=="2B" && S.cell==23) yield return Capture("shift-board");
+                if (S.area=="2B" && S.cell==31) yield return WorldView("night-locker",-90,0);
                 if (S.area=="3" && S.cell==44 && !game.Has("rescued")) yield return WorldView("cage",0,0);
                 if (S.area=="3" && S.cell==47)
                 {
@@ -437,7 +441,7 @@ namespace Cyber
                     world.Look=Vector2.zero;
                 }
                 if (S.area=="3" && S.cell==27) yield return WorldView("rise",-146,7);
-                if (!resume && S.area=="2A" && game.Has("open") && S.cell==54)
+                if (!resume && S.area=="2A" && (game.Has("open") && S.cell==54 || game.Has("diverted") && S.cell==41))
                 {
                     // Match the original 0.8.12 filename and snapshot key with the test prefix only.
                     ES3.Save("snapshot",JsonUtility.ToJson(S),"test-0813-manual.es3");

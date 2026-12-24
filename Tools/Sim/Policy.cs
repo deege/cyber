@@ -79,19 +79,43 @@ namespace Cyber
             Walk("NNNEENN");
             if (scope == "encounter" || G.Over) return;
             Do("travel");
-            Walk("NNEE");
-            Do("choose " + (G.Best("Tech") >= 4 ? 1 : 0));
-            Walk("NNWWNN");
+            if (variant=="detour") WestWalk();
+            else
+            {
+                Walk("NNEE");
+                Do("choose " + (G.Best("Tech") >= 4 ? 1 : 0));
+                Walk("NNWWNN");
+            }
             Do("travel");
             Walk("NNNEE");
             Do(variant!="Sol" && (solo || !nano && !crew) ? "choose 1" : "choose 0");
             Walk("EEESSS");
             Do("travel");
-            Walk("NNWWNNEENN");
+            if (variant=="detour") CrewWalk();
+            else Walk("NNWWNNEENN");
             Do("travel");
             Walk("NNNWWNN");
             Do("travel");
             if (scope=="demo" && G.S.success) SecondDistrict();
+        }
+
+        void WestWalk()
+        {
+            Walk("W");
+            Do("choose 0");
+            Walk("ENNW");
+            Do("choose 1");
+            Walk("NNENN");
+        }
+
+        void CrewWalk()
+        {
+            Walk("NNWWSWWN");
+            Do("choose 2");
+            Walk("WW");
+            Do("choose 0");
+            Do("equip lead treads");
+            Walk("EENEENEENN");
         }
 
         void SecondDistrict()

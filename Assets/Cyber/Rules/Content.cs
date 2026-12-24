@@ -68,9 +68,14 @@ namespace Cyber
 
     [Serializable] internal sealed class Edge
     {
-        public string area, key;
+        public string area, key, blockedBy;
         public int a, b;
         public int[] hidden;
+
+        /// <summary>A flood shutter starts open, closes on diversion and stays open after relief.</summary>
+        internal bool Open(List<string> flags) =>
+            !string.IsNullOrEmpty(blockedBy) && !flags.Contains(blockedBy) ||
+            !string.IsNullOrEmpty(key) && flags.Contains(key);
     }
 
     [Serializable] internal sealed class Quest
@@ -90,7 +95,7 @@ namespace Cyber
 
     [Serializable] internal sealed class Choice
     {
-        public string label, reply, flag, check, gift, fail, job;
+        public string label, reply, flag, check, gift, fail, job, requires;
         public int threshold;
         public bool recruit;
     }
@@ -145,7 +150,7 @@ namespace Cyber
             if (!Areas[area].Walk(b) || Math.Abs(a / 10 - b / 10) + Math.Abs(a % 10 - b % 10) != 1)
                 return false;
             return !Edges.Any(e => e.area == area && (e.a == a && e.b == b || e.b == a && e.a == b)
-                && (string.IsNullOrEmpty(e.key) || !flags.Contains(e.key)));
+                && !e.Open(flags));
         }
 
         void Validate()
@@ -177,12 +182,15 @@ namespace Cyber
             foreach (var e in Edges)
                 Require(Areas[e.area].Walk(e.a) && Areas[e.area].Walk(e.b) &&
                     (e.hidden==null || e.hidden.All(Areas[e.area].Walk)) &&
+                    (string.IsNullOrEmpty(e.blockedBy) || Quests.ContainsKey(e.blockedBy)) &&
                     (string.IsNullOrEmpty(e.key) || Quests.ContainsKey(e.key)), e.area);
             foreach (var s in Sites.Values)
             {
                 if (!string.IsNullOrEmpty(s.destination))
                     Require(Sites.ContainsKey(s.destination) && Effects.ContainsKey(s.perk) && Sites.ContainsKey(s.partner), s.id);
                 if (!string.IsNullOrEmpty(s.contact)) Require(Sites[s.contact].job==s.job, s.id);
+                if (s.kind == "control")
+                    Require(s.choices!=null && s.choices.Any(c=>!string.IsNullOrEmpty(c.flag)),s.id);
                 if (s.kind == "hazard")
                     Require(s.trap > 0 && s.loss > 0 && s.choices?.Length > 0, s.id);
                 Require(s.charge>=0 && s.experience>=0 && locations.TryAdd((s.area,s.cell),s) &&
@@ -193,6 +201,7 @@ namespace Cyber
                 foreach (var c in s.choices ?? Array.Empty<Choice>())
                     Require((string.IsNullOrEmpty(c.job) || Jobs.ContainsKey(c.job))
                         && (!c.recruit || Jobs.ContainsKey(s.job)) && (string.IsNullOrEmpty(c.flag) || Quests.ContainsKey(c.flag))
+                        && (string.IsNullOrEmpty(c.requires) || Quests.ContainsKey(c.requires) && !string.IsNullOrEmpty(c.fail))
                         && (string.IsNullOrEmpty(c.gift) || Items.ContainsKey(c.gift))
                         && (string.IsNullOrEmpty(c.check) || Stats.Names.Contains(c.check)), s.id);
             }
@@ -216,7 +225,8 @@ namespace Cyber
                     {
                         if (!string.IsNullOrEmpty(s.requires) && !flags.Contains(s.requires)) continue;
                         foreach (var c in s.choices ?? Array.Empty<Choice>())
-                            if (!string.IsNullOrEmpty(c.flag) && !flags.Contains(c.flag)) flags.Add(c.flag);
+                            if (!string.IsNullOrEmpty(c.flag) && !flags.Contains(c.flag) &&
+                                (string.IsNullOrEmpty(c.requires) || flags.Contains(c.requires))) flags.Add(c.flag);
                         if (!string.IsNullOrEmpty(s.to)) reached.Add((s.to, s.arrival));
                     }
                 }

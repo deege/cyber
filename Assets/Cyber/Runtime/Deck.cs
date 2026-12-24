@@ -239,12 +239,12 @@ namespace Cyber
         {
             ui.Plate("Compass",Edge+22,center-98,26,26,Mint);
             ui.Text(Edge+54,center-98,119,26,"N   /   SECTOR",17,White,true,true);
-            int[] cells=Enumerable.Range(0,80).Where(data.Areas[S.area].Walk).ToArray();
+            var cells=Enumerable.Range(0,80).Where(data.Areas[S.area].Walk)
+                .Where(p=>!data.Edges.Any(e=>e.area==S.area && e.hidden?.Contains(p)==true && !e.Open(S.flags))).ToArray();
             int left=84-(cells.Min(p=>p%10)+cells.Max(p=>p%10))*10;
             int bottom=center+2+(cells.Min(p=>p/10)+cells.Max(p=>p/10))*10;
             foreach (int p in cells)
             {
-                if (data.Edges.Any(e=>e.area==S.area && !game.Has(e.key) && e.hidden?.Contains(p)==true)) continue;
                 float x=Edge+left+p%10*20, y=bottom-p/10*20;
                 var site=data.At(S.area,p);
                 bool enemy=game.Local.Any(e=>e.revealed && e.cell==p);
@@ -252,6 +252,8 @@ namespace Cyber
                 if (site?.kind=="hazard" && seen || site?.id=="SolCity" && !game.Has("rescued")) site=null;
                 string tone=enemy?Red:site!=null?!string.IsNullOrEmpty(site.to)||site.kind=="hazard"?Gold:Mint:seen?"#79B69A":"#285B46";
                 ui.Box(x,y,18,18,p==S.cell?White:tone);
+                if (cells.Contains(p+10) && !game.Open(p,p+10)) ui.Box(x,y-3,18,4,Gold);
+                if (cells.Contains(p+1) && !game.Open(p,p+1)) ui.Box(x+17,y,4,18,Gold);
                 if (p==S.cell) ui.Text(x,y,18,18,"^>v<"[S.facing].ToString(),16,Ink,true,true);
                 else if (site!=null) ui.Text(x,y,18,18,site.kind=="ladder"?"H":site.kind=="shop"?"$":"!",16,Ink,true,true);
             }

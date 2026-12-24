@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.10";
+        internal const string Revision = "1.11";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -239,14 +239,19 @@ namespace Cyber
             return Say(charged ? F("Backup charge to {0} NE. {1}",share,arrival) : arrival);
         }
 
+        /// <summary>Resolve the chosen switch setting from the saved flags, including alternate skill solutions.</summary>
+        internal Choice CompletedControl(Site site) => site?.kind=="control"
+            ? site.choices.FirstOrDefault(c=>!string.IsNullOrEmpty(c.flag) && Has(c.flag)) : null;
+
         bool Choose(int index)
         {
             var site = Here;
-            if (site?.choices == null || index < 0 || index >= site.choices.Length || !Has(site.requires)) return false;
+            if (site?.choices == null || index < 0 || index >= site.choices.Length || !Has(site.requires)
+                || CompletedControl(site)!=null) return false;
             var c = site.choices[index];
             if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.Person))) return false;
             if (!string.IsNullOrEmpty(c.job) && !S.party.Any(m=>m.job==c.job && m.hp>0)) return false;
-            bool failed=!string.IsNullOrEmpty(c.check) && Best(c.check)<c.threshold;
+            bool failed=!Has(c.requires) || !string.IsNullOrEmpty(c.check) && Best(c.check)<c.threshold;
             S.journal.Add(new Exchange {site=site.id,choice=index,failed=failed,turn=S.turns});
             if (failed) return Say(c.fail);
             if (!Has(c.flag)) S.flags.Add(c.flag);

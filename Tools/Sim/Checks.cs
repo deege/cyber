@@ -93,6 +93,8 @@ namespace Cyber
             Reject(p => p.products.Single(i=>i.id=="round").bulkCost=5);
             Reject(p => p.sites.Single(s=>s.id=="lift").charge=-1);
             Reject(p => p.sites.Single(s=>s.id=="Rue").experience=-1);
+            Reject(p => p.sites.Single(s=>s.id=="manifold").choices[1].requires="missing");
+            Reject(p => p.edges.Single(e=>e.blockedBy=="diverted").blockedBy="missing");
             Reject(p => p.jobs[1].id = p.jobs[0].id);
             Reject(p => p.jobs[0].kit[0] = "unlisted");
             Reject(p => p.areas.Single(x=>x.id=="3").rows[4] = "#...#...#");

@@ -29,7 +29,9 @@ namespace Cyber
                 return data.Quests[game.Has("unseal")?"proof":"unseal"].hint;
             }
             if (S.area == "3" && !game.Has("rescued")) return data.Quests["rescued"].hint;
-            if (S.area == "2A" && !game.Has("open")) return data.Quests["open"].hint;
+            if (S.area=="2A" && !game.Has("open") && !game.Has("diverted"))
+                return game.Has("primed")?"West manifold · 1,3":"East gate or west pump";
+            if (S.area=="2B" && S.cell==35 && !game.Open(35,45)) return "Drain here or go south";
             return F("Find ladder  /  {0}",data.Sites.Values.First(s => s.area == S.area && s.kind == "ladder").name);
         }
 
@@ -53,7 +55,12 @@ namespace Cyber
             if (portrait) ui.Portrait(45,130,180,kit.Portraits[s.model]);
             int x = portrait ? 252 : 45;
             string prompt = s.id == "Sol" && game.Has("rescued") ? "Sol is free. Take the eastern branch south to the return ladder." : s.text;
+            var solved=game.CompletedControl(s);
+            bool clear=s.id=="sluice" && game.Open(35,45);
+            if (clear) prompt="North walk clear. The crew walk starts south of here. Check the shift board before punching out.";
+            else if (solved!=null) prompt=solved.reply;
             ui.Text(x,111,W-x-52,215,prompt,30);
+            if (clear || solved!=null) return;
             for (int i=0;i<s.choices.Length;i++)
             {
                 int index=i;

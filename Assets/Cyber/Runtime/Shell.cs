@@ -213,7 +213,11 @@ namespace Cyber
                 Autosave();
                 return;
             }
-            if (screen=="Talk" && game.Fighting) { Open("HUD"); return; }
+            if (screen=="Talk" && (game.Fighting || game.CompletedControl(game.Here)!=null))
+            {
+                Open("HUD");
+                return;
+            }
             if (screen=="Talk" || screen=="Contact" || screen=="Coverage")
             {
                 if (game.Here?.id!="bill" || screen!="Talk") note = game.LastLine;

@@ -28,6 +28,8 @@ namespace Cyber
             Battle(data);
             Phases(data);
             Rooms(data,json);
+            Pumps(data,json);
+            TimeClock(data,json);
             Impacts(data);
             Recovery(data,json);
             Crew(data,json);
@@ -197,6 +199,49 @@ namespace Cyber
                 alt.S.cell=start;
                 Check(alt.Act("choose "+bypass) && alt.Open(start,start+1),"attribute bypass");
             }
+        }
+
+        static void Pumps(Catalog data,JsonSerializerOptions json)
+        {
+            var g=Fresh(data);
+            g.S.area="2A";
+            g.S.cell=31;
+            Check(!g.Open(31,41) && !g.Open(51,41) && !g.Act("move 0"),"sealed west walk");
+            Check(g.Act("choose 1") && g.S.journal.Last().failed && !g.Has("diverted"),"primer required");
+            Check(g.Act("choose 3") && g.S.journal.Last().failed && !g.Has("diverted"),"override check");
+            g.S.cell=11;
+            Check(g.Act("choose 0") && g.Has("primed"),"prime");
+            g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
+            g.S.cell=31;
+            Check(g.Act("choose 0") && g.Act("choose 2") && !g.Open(31,41),"retry wrong flows");
+            Check(g.Act("choose 1") && !g.Act("choose 1") && g.Open(31,41) && g.Open(51,41) && !g.Open(34,44),"independent bypass");
+            var tech=Fresh(data,"Tech");
+            tech.S.area="2A";
+            tech.S.cell=31;
+            Check(tech.Act("choose 3") && !tech.Has("primed") && tech.Open(31,41),"override primer");
+            g.S.area="2B";
+            g.S.cell=35;
+            Check(!g.Act("move 0") && !g.Sight(45,35) && g.Open(35,25),"flooded return");
+            Check(g.Act("choose 0") && g.S.credits==1 && g.Act("move 0"),"free emergency release");
+            g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
+            Check(g.Open(45,35) && g.Has("purged") && g.Has("diverted"),"release survives reload");
+        }
+
+        static void TimeClock(Catalog data,JsonSerializerOptions json)
+        {
+            var g=Fresh(data);
+            g.S.area="2B";
+            g.S.cell=35;
+            Check(g.Open(35,45) && g.Act("choose 0") && !g.Has("purged"),"legacy return stays open");
+            g.S.cell=33;
+            Check(g.Act("choose 0") && g.Act("choose 1") && !g.Sight(31,33) && !g.Act("move 3"),"unpaid shift");
+            Check(g.Act("choose 2") && g.Act("move 3") && g.Fighting && g.Foes.Single().id=="foreman","clock ambush");
+            while (g.Fighting && !g.Over && g.S.turns<40) Check(g.Act("attack foreman"),"guard fight");
+            Check(g.Act("move 3") && g.Act("choose 0") && g.S.bag.Contains("treads"),"locker reward");
+            g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
+            int reflex=g.Sheet(g.Lead)["Reflexes"];
+            Check(g.Act("choose 0") && g.S.bag.Count(id=>id=="treads")==1 && g.Act("equip lead treads") &&
+                g.Sheet(g.Lead)["Reflexes"]==reflex+2 && g.Open(32,33),"persistent unique reward");
         }
 
         static void Phases(Catalog data)

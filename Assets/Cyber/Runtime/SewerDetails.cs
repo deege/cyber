@@ -5,12 +5,12 @@ namespace Cyber
 {
     internal sealed partial class District
     {
-        void SewerDetails()
+        void SewerDetails(Game game)
         {
             if (area=="1A") Intake();
-            if (area=="2A") ColdStorage();
+            if (area=="2A") ColdStorage(game);
             if (area=="3") Wash();
-            if (area=="2B") Backwash();
+            if (area=="2B") Backwash(game);
             if (area=="1B") Outfall();
         }
 
@@ -81,7 +81,7 @@ namespace Cyber
             Signboard(Cell(44)+right*1.95f+up*1.98f,"WASTE IN   /   LIFE OUT",3.05f,90);
         }
 
-        void ColdStorage()
+        void ColdStorage(Game game)
         {
             Signboard(Cell(32)+up*2.72f+forward*.35f,"TRIAL 17   /   THAW",3.51f);
             foreach (int i in new[]{-1,1})
@@ -89,7 +89,7 @@ namespace Cyber
                 PipeRun(22,i*2.19f,3.78f,10.6f);
                 WorkLight(Cell(22)+up*3.19f+right*i*2.15f,90,"#61DFFF",5.92f);
             }
-            foreach (int cell in new[]{21,23,31,61,63})
+            foreach (int cell in new[]{21,23,61,63})
             {
                 int side=cell%10==1 ? -1 : 1;
                 var p=Cell(cell)-right*side*.7f;
@@ -107,6 +107,46 @@ namespace Cyber
             Plant("Prop_Console_02",Cell(34)+right*1.25f+up*.58f,new(1.78f,1.16f,.77f),-90);
             Plant("Prop_Cable_Pile_07",Cell(33)+back*.69f+up*.06f,new(.92f,.12f,1.9f),90);
             Spill(Cell(44)+left*1.28f,3.9f,.18f);
+            WestWalk(game);
+        }
+
+        /// <summary>Trace the feed line across the specimen bay, leaving the shortcut clear at eye height.</summary>
+        void WestWalk(Game game)
+        {
+            var pipe=Cell(21)+left*.77f+up*3.38f;
+            Plant("Prop_Pipe_Large_Bundle_01",pipe,new(8.7f,.64f,.82f),90);
+            kit.Panel(root,pipe+right*.43f+down*.24f,new(.09f,.12f,8.7f),"#FF991F",2);
+            Signboard(Cell(51)+forward*.77f+up*2.76f,"STAFF EXIT   >",2.85f);
+            for (int i=-1;i<=1;i++)
+            {
+                var tank=Cell(41)+left*1.46f+forward*i*.93f;
+                kit.Prop(root,"Prop_Propane_Tank",tank+up*1.49f,new(.76f,3.41f,.76f));
+                WorkLight(tank+right*.43f+up*1.89f,-90,"#FF991F",.58f);
+            }
+            if (!game.Open(31,41)) FloodDoor(31);
+        }
+
+        void ControlPanel(Site site,Vector3 p,Vector3 n,float yaw)
+        {
+            var edge=p+n*1.38f;
+            Plant("Prop_Console_02",edge+up*.58f,new(1.13f,1.16f,.68f),yaw+180);
+            var board=edge+up*1.64f;
+            kit.Panel(root,board,new(1.67f,.76f,.14f),"#0C1620",.12f,yaw);
+            kit.Sign(root,site.name,board-n*.09f+up*.14f,yaw,1.31f,Portal.Gold,true,.29f);
+            if (site.id=="primer")
+                kit.Sign(root,"3 x 20 L/s",board-n*.09f+down*.16f,yaw,.89f,"#9CF8FF");
+            else
+                kit.Panel(root,board-n*.09f+down*.16f,new(.94f,.05f,.03f),accent,1.2f,yaw);
+            WorkLight(edge+up*2.06f,yaw,"#FF9A22",1.54f);
+        }
+
+        void FloodDoor(int cell)
+        {
+            var p=Cell(cell)+forward*1.47f;
+            kit.Panel(root,p+up*1.79f,new(2.18f,.55f,.1f),"#371518",.1f);
+            kit.Sign(root,"FLOOD LOCK",p+up*1.79f+back*.07f,0,1.71f,"#FFBC51");
+            WorkLight(p+up*2.18f,0,"#FF570E",2.43f);
+            foreach (int i in new[]{-1,1}) Spill(p+right*i*1.22f+back*.13f,2.74f,.32f);
         }
 
         void Wash()
@@ -134,8 +174,10 @@ namespace Cyber
             Plant("Prop_Body_Bag_01",Cell(37)+right*.84f+up*.16f,new(.65f,.32f,1.94f));
         }
 
-        void Backwash()
+        void Backwash(Game game)
         {
+            if (!game.Open(35,45)) FloodDoor(35);
+            CrewWalk();
             PipeRun(26,0,2.24f,10.8f);
             PipeRun(28,0,3.72f,13.7f);
             foreach (int cell in new[]{16,28,46,54,56,68})
@@ -150,6 +192,29 @@ namespace Cyber
             Spill(Cell(27)+right*1.6f,4.7f,.32f);
             Plant("Prop_Barrel_01",Cell(35)+right*.75f+up*.61f,new(.7f,1.22f,.7f));
             Plant("Prop_Cable_Pile_07",Cell(27)+left*.74f+up*.06f,new(.85f,.12f,1.72f));
+        }
+
+        /// <summary>The deductions on the board are the clue to the time clock below it.</summary>
+        void CrewWalk()
+        {
+            Signboard(Cell(25)+up*2.83f+back*.87f,"CREW WALK   >",2.9f,180);
+            var board=Cell(33)+up*2.99f;
+            kit.Panel(root,board,new(3.17f,1.19f,.17f),"#180F21",.1f);
+            foreach (int yaw in new[]{0,180})
+            {
+                var face=board+(yaw==0?back:forward)*.1f;
+                kit.Sign(root,"SHIFT   /   12 h",face+up*.25f,yaw,2.21f,"#FFCD75");
+                kit.Sign(root,"UNPAID BREAK   /   12 h",face+down*.22f,yaw,2.86f,"#FF827C");
+            }
+            WorkLight(board+up*.65f,0,"#FF9228",3.1f);
+            foreach (int sign in new[]{-1,1})
+            {
+                kit.Panel(root,board+right*sign*1.36f+up*1.44f,new(.08f,2.84f,.08f),"#435061");
+                WorkLight(Cell(24)+right*sign*.8f+up*.06f,0,"#FF992B",.73f);
+            }
+            Plant("Prop_Body_Bag_01",Cell(31)+forward*1.06f+up*.18f,new(.63f,.38f,1.9f),90);
+            Plant("Prop_Cable_Pile_07",Cell(32)+back*.86f+up*.07f,new(1.36f,.15f,.63f));
+            WorkLight(Cell(31)+left*1.25f+up*2.67f,-90,"#F7A438",1.96f);
         }
 
         void Outfall()

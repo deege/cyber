@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.19",
+  "revision": "1.8.20",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -51,6 +51,7 @@
     }
   ],
   "products": [
+    {"id": "treads", "name": "Graveyard treads", "kind": "Gear", "slot": "Feet", "effect": "Overtime", "note": "Clock out before the floor opens. +2 Reflexes.", "weight": 1, "cost": 17},
     {"id": "waiver", "name": "Waiver gloves", "kind": "Gear", "slot": "Hands", "effect": "Grip", "note": "Insulated against liability. +2 Strength.", "weight": 1, "cost": 13},
     {"id": "buffer", "name": "Escrow heart", "kind": "Implant", "slot": "Internal", "effect": "Reserve", "note": "Keeps a second pulse off the books. +3 Focus.", "weight": 1, "cost": 19},
     {"id": "where", "name": "WhereAmI™", "kind": "Service", "cost": 5, "note": "Restore the full minimap after Intake. Valid through this demo run."},
@@ -330,6 +331,7 @@
     }
   ],
   "effects": [
+    {"id": "Overtime", "stat": "Reflexes", "amount": 2, "stacking": "refresh"},
     {"id": "Steady", "stat": "Ranged", "amount": 5, "stacking": "refresh"},
     {"id": "Grip", "stat": "Strength", "amount": 2, "stacking": "refresh"},
     {"id": "Reserve", "stat": "Focus", "amount": 3, "stacking": "refresh"},
@@ -510,6 +512,7 @@
     }
   ],
   "spawns": [
+    {"id": "foreman", "area": "2B", "beast": "debt", "path": [31], "surprise": 9},
     {"id": "arrears", "area": "1A", "beast": "rat", "path": [15], "surprise": 8},
     {"id": "custodian", "area": "vault", "beast": "clerk", "path": [38], "surprise": 10},
     {"area": "mile", "id": "collector", "beast": "clerk", "path": [42], "surprise": 0},
@@ -615,7 +618,7 @@
       "name": "02 A   /   Cold storage",
       "parent": "sewer",
       "color": "#64baff",
-      "rows": ["#..##","#..##","##.#.","##...","####.","#....","##.##","##..#"],
+      "rows": ["#..##","#..##","##.#.","#....","#.##.","#....","##.##","##..#"],
       "scene": "SampleScene"
     },
     {
@@ -631,7 +634,7 @@
       "name": "02 B   /   Backwash",
       "parent": "sewer",
       "color": "#cd83ff",
-      "rows": ["######..#","#######..","#####.#.#","#####...#","####..###","#####...#","#######.#","######..#"],
+      "rows": ["######..#","#######..","###...#.#","#...#...#","###...###","#####...#","#######.#","######..#"],
       "scene": "SampleScene"
     },
     {
@@ -644,6 +647,10 @@
     }
   ],
   "edges": [
+    {"area": "2A", "a": 31, "b": 41, "key": "diverted", "hidden": [41]},
+    {"area": "2A", "a": 41, "b": 51, "key": "diverted"},
+    {"area": "2B", "a": 35, "b": 45, "blockedBy": "diverted", "key": "purged"},
+    {"area": "2B", "a": 33, "b": 32, "key": "clocked", "hidden": [32,31]},
     {"area": "1A", "a": 13, "b": 14, "key": "overflow", "hidden": [14,15]},
     {"area": "vault", "a": 36, "b": 37, "key": "escrowed", "hidden": [37,38]},
     {"area": "vault", "a": 31, "b": 41, "key": "unseal"},
@@ -661,6 +668,30 @@
     }
   ],
   "sites": [
+    {"id": "primer", "area": "2A", "cell": 11, "kind": "control", "name": "Primer",
+      "text": "ClotCo cold chain. Three tanks share one relief line. Each delivers 20 L/s. Follow the amber pipe north to the west manifold.",
+      "choices": [
+        {"label": "Prime all three tanks", "flag": "primed", "reply": "Three valves click. Set the west manifold to their combined flow."}]},
+    {"id": "manifold", "area": "2A", "cell": 31, "kind": "control", "name": "West manifold",
+      "text": "Drain the west walk into Backwash. The direct return will flood. Prime the tanks by the south landing first, or override the interlock.",
+      "choices": [
+        {"label": "Divert 40 L/s", "reply": "Low flow. The third tank is still full. No charge for this attempt."},
+        {"label": "Divert 60 L/s", "requires": "primed", "flag": "diverted", "reply": "The west walk drains. Both shutters rise. Backwash reports a flood.", "fail": "Dry pump. Use the primer west of the landing."},
+        {"label": "Divert 80 L/s", "reply": "Overpressure. The bypass trips. Check the tank ratings."},
+        {"label": "Tech 5  /  Spoof the flow meter", "check": "Tech", "threshold": 5, "flag": "diverted", "reply": "Interlock waived. West walk clear. Backwash reports a flood.", "fail": "Access denied. Use the primer west of the landing."}]},
+    {"id": "sluice", "area": "2B", "cell": 35, "kind": "control", "name": "Flood control",
+      "text": "North to the lift. The crew walk runs south past the time clock and rejoins beyond the shutter. Manual flood relief is free by court order.",
+      "choices": [
+        {"label": "Pull the emergency release", "requires": "diverted", "flag": "purged", "reply": "The water recedes. The direct walk north is clear.", "fail": "No flood detected. The north walk is already clear."}]},
+    {"id": "clock", "area": "2B", "cell": 33, "kind": "control", "name": "Time clock",
+      "text": "To unlock the staff room, enter the hours Vestige paid for the last shift. Check the shift board on the crew walk.",
+      "choices": [
+        {"label": "12 hours", "reply": "Those are hours worked. Check the deductions."},
+        {"label": "8 hours", "reply": "Eight hours? Your optimism has been reported."},
+        {"label": "0 hours", "flag": "clocked", "reply": "Correct. The foreman is still on duty. The west door opens."}]},
+    {"id": "nightshift", "area": "2B", "cell": 31, "kind": "talk", "name": "Staff locker", "requires": "clocked",
+      "text": "NOTICE   /   Walking to safety constitutes a break. All breaks are unpaid. These boots belonged to the last person who tried.",
+      "choices": [{"label": "Take the Graveyard treads", "gift": "treads", "reply": "Graveyard treads recovered. +2 Reflexes when equipped."}]},
     {"id": "gauge", "area": "1A", "cell": 13, "kind": "panel", "name": "Leaking seam",
       "text": "Vestige maintenance. The gauge reads 90 kPa. Release enough pressure to leave 30 kPa. The first leak is free.",
       "choices": [
@@ -879,7 +910,7 @@
       "id": "drop",
       "name": "Down to 02 A",
       "kind": "ladder",
-      "text": "Cold storage. No refunds for thawed goods.",
+      "text": "Cold storage. Amber pipe to the west. No refunds for thawed goods.",
       "to": "2A",
       "arrival": 12,
       "facing": 0,
@@ -1198,6 +1229,10 @@
     }
   ],
   "quests": [
+    {"id": "primed", "target": "primer", "hint": "Prime the three cold tanks"},
+    {"id": "diverted", "target": "manifold", "hint": "Drain the west walk into Backwash"},
+    {"id": "purged", "target": "sluice", "hint": "Drain the Backwash flood"},
+    {"id": "clocked", "target": "clock", "hint": "Unlock the staff room"},
     {"id": "overflow", "target": "gauge", "hint": "Drain the overflow room"},
     {"id": "escrowed", "target": "audit", "hint": "Open the off-book reserve"},
     {"id": "power", "target": "breaker", "hint": "Power the ward · 5,4"},

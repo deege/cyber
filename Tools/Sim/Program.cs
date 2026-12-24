@@ -15,6 +15,9 @@ if (args.Contains("test"))
 int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
 string scope = args.Contains("demo") ? "demo" : args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
 bool same = args.Contains("fixed");
+bool detour = args.Contains("detour");
+if (detour && (scope=="encounter" || args.Contains("compare")))
+    throw new ArgumentException("Use detour with dungeon, campaign or demo outside comparison mode.");
 if (args.Contains("compare"))
 {
     Comparison.Report(data,count,scope,same,args.Contains("trace"));
@@ -29,17 +32,19 @@ foreach (string policy in profiles)
     long startBytes = GC.GetAllocatedBytesForCurrentThread();
     foreach (int seed in Enumerable.Range(1, count))
     {
-        var run = new Policy(data, seed, policy, same, scope);
+        var run = new Policy(data, seed, policy, same, scope,detour?"detour":"standard");
         run.Run();
         var g = run.G;
         var s = g.S;
         bool complete = scope == "encounter" ? s.won > 0 : s.success && (scope!="demo" || g.Has("broadcast"));
         if (complete) wins++;
+        if (complete && detour && (!g.Has("diverted") || g.Has("purged") || !g.Lead.gear.Contains("treads")))
+            throw new Exception("Missed the crew walk or locker");
         if (args.Contains("test") && complete == (policy == "failure")) throw new Exception(policy + " " + seed);
         turns += s.turns;
         damage += s.taken;
         if (args.Contains("trace"))
-            Console.WriteLine(JsonSerializer.Serialize(new { policy, scope, same, pack.revision, rules = Game.Revision,
+            Console.WriteLine(JsonSerializer.Serialize(new { policy, scope, same, detour, pack.revision, rules = Game.Revision,
                 complete, lost = s.failure == null ? 0 : 1, run.Spent, run.DryAttacks, run.Last, run.Commands, g.Events, state = s }, options));
         if (policy=="crew" && s.party.Count!=crewSize) throw new Exception($"Expected {crewSize} members in {scope}");
         if (args.Contains("replay") && seed == 1 && (policy=="failure" || policy=="crew"))
