@@ -94,7 +94,7 @@ namespace Cyber
                 return;
             }
             if (ui.Resized || (hintTouch!=controls.Touch || hintPad!=controls.Pad) && ShowingHints) Draw();
-            controls.Poll(this, ui, world, screen == "HUD");
+            controls.Poll(this, ui, world, screen == "HUD" && !choosingShot);
             world.Tick(screen=="Menu");
             score.Tick();
             ui.AnimateFaces(Time.unscaledTime);
@@ -126,6 +126,7 @@ namespace Cyber
 
         internal void Back()
         {
+            if (choosingShot) { CancelScreenshot(); return; }
             if (screen == "Menu") return;
             if (screen == "Contact") { Open("Formation"); return; }
             if (screen == "Slots") { CloseSlots(); return; }
@@ -146,7 +147,15 @@ namespace Cyber
             score.Mix(game,screen=="Menu" || screen=="Settings" && settingsParent=="Menu" || info && infoParent=="Menu");
             ui.Begin(reset);
             SyncTarget();
-            world.SetView(screen=="HUD" && !Compact ? ui.WorldFraction(Dock) : 1);
+            bool preview=choosingShot || cleanShot;
+            world.SetView(screen=="HUD" && !Compact && !preview ? ui.WorldFraction(Dock) : 1);
+            world.Effects.OverlayVisible=!preview;
+            if (preview)
+            {
+                if (choosingShot) ScreenshotOptions();
+                ui.End();
+                return;
+            }
             kit.HideScan();
             if (screen == "Menu" || screen == "Pause" || screen=="Result") Menu();
             else if (screen == "Settings") Settings();
@@ -154,7 +163,7 @@ namespace Cyber
             else if (screen=="Credits") Credits();
             else if (screen=="Feedback") Feedback();
             else if (screen == "Create") Creation();
-            else if (screen == "HUD") { Hud(); Orientation(); }
+            else if (screen == "HUD") { Hud(); Orientation(); CameraButton(); }
             else if (screen == "Loot") LootScreen();
             else if (screen == "Inspect") Inspect();
             else if (screen == "Talk" && game.Here.id=="bill") Invoice();
@@ -272,7 +281,8 @@ namespace Cyber
                 Pair("Resume",Back,"Settings",OpenSettings);
                 if (Opening) Option(TipsLabel(S.guided),()=>{ S.guided=!S.guided; Draw(); });
                 Option("Save game",game.Fighting ? null : ()=>BrowseSlots(true));
-                Pair("Screenshot",Screenshot,"Feedback",OpenFeedback);
+                if (CanScreenshot) Pair("Screenshot",ChooseScreenshot,"Feedback",OpenFeedback);
+                else Option("Feedback",OpenFeedback);
             }
             if (!(result && S.success))
             {

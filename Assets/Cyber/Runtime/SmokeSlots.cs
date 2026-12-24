@@ -11,20 +11,52 @@ namespace Cyber
 {
     internal sealed partial class Shell
     {
-        /// <summary>Exercise the user-facing shortcut or Pause button, separate from the automation gallery.</summary>
+        /// <summary>Verify both HUD layouts and the clean capture path without spending an action.</summary>
+        IEnumerator CheckCameraButton()
+        {
+            string before=JsonUtility.ToJson(S);
+            bool compact=Compact;
+            int count=ShotCount();
+            yield return Press("Screenshot");
+            yield return Capture("screenshot-options");
+            yield return Press("Cancel");
+            if (choosingShot || ShotCount()!=count) throw new Exception("Cancelled screenshot wrote a file");
+            yield return Press("Screenshot");
+            yield return Press("Capture without HUD");
+            yield return null;
+            if (Compact!=compact || !ui.Labels.Contains("Screenshot") || choosingShot || cleanShot)
+                throw new Exception("Screenshot lost HUD mode");
+            VerifyShot(count,before);
+            Debug.Log("Verified clean capture / compact="+compact);
+        }
+
+        int ShotCount() => Directory.Exists(ScreenshotDirectory()) ? Directory.GetFiles(ScreenshotDirectory(),"*.png").Length : 0;
+
+        /// <summary>Check shortcuts and Pause access while the optional icon is off.</summary>
         IEnumerator CheckScreenshot()
         {
             var before=JsonUtility.ToJson(S);
-            string directory=ScreenshotDirectory();
-            int count=Directory.Exists(directory)?Directory.GetFiles(directory,"*.png").Length:0;
-            if (keys!=null) yield return Shortcut(Key.P,GamepadButton.North);
-            else
-            {
-                yield return Press("Pause");
-                if (touch!=null) yield return Press("Screenshot");
-                else yield return Shortcut(Key.P,GamepadButton.North);
-            }
+            int count=ShotCount();
+            yield return Press("Pause");
+            yield return Press("Screenshot");
+            yield return Press("Capture with HUD");
             yield return null;
+            VerifyShot(count,before);
+            if (touch==null)
+            {
+                if (pad!=null) yield return Press("Pause");
+                yield return Shortcut(Key.P,GamepadButton.North);
+                yield return null;
+                VerifyShot(count+1,before);
+            }
+            yield return Capture("screenshot-saved");
+            Debug.Log("Verified player screenshot and unchanged turn");
+        }
+
+        void VerifyShot(int count,string before)
+        {
+            string directory=ScreenshotDirectory();
+            if (Path.GetFileName(directory)!="Terms of Survival") throw new Exception("Wrong screenshot directory");
             var files=new DirectoryInfo(directory).GetFiles("*.png");
             if (files.Length!=count+1 || screen!="HUD" || shotNotice.Empty || before!=JsonUtility.ToJson(S))
                 throw new Exception("Screenshot shortcut or turn preservation failed");
@@ -33,8 +65,6 @@ namespace Cyber
                 || image.width!=Screen.width || image.height!=Screen.height)
                 throw new Exception("Invalid screenshot");
             Destroy(image);
-            yield return Capture("screenshot-saved");
-            Debug.Log("Verified player screenshot and unchanged turn");
         }
 
         /// <summary>Only runs in a capture player with isolated Easy Save files.</summary>

@@ -80,7 +80,8 @@ namespace Cyber
 
         internal void Poll(Shell shell, Portal ui, District world, bool hud)
         {
-            if (screenshot.WasPressedThisFrame() || !hud && bag.WasPressedThisFrame() && bag.activeControl?.device is Gamepad)
+            if (Shell.CanScreenshot && (screenshot.WasPressedThisFrame() ||
+                !hud && bag.WasPressedThisFrame() && bag.activeControl?.device is Gamepad))
             {
                 shell.Screenshot();
                 return;

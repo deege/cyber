@@ -12,6 +12,7 @@ namespace Cyber
         readonly Camera camera;
         readonly Kit kit;
         readonly Canvas canvas;
+        internal bool OverlayVisible { set => canvas.enabled=value; }
         readonly Material glow=new(Resources.Load<Shader>("Trace"));
         readonly Mesh streaks=new() { name="Impact trails" };
         readonly List<Vector3> vertices=new();

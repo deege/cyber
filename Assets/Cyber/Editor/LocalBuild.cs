@@ -47,16 +47,15 @@ namespace Cyber
             finally { PlayerSettings.SetApplicationIdentifier(target,original); }
         }
 
-        /// <summary>Only request permission to add a player-initiated capture, never to read the library.</summary>
+        /// <summary>Keep the player-facing title independent of the signing identifier.</summary>
         [UnityEditor.Callbacks.PostProcessBuild]
-        static void ConfigureScreenshots(BuildTarget target,string path)
+        static void ConfigureDisplayName(BuildTarget target,string path)
         {
             if (target!=BuildTarget.iOS) return;
             string file=System.IO.Path.Combine(path,"Info.plist");
             var plist=new UnityEditor.iOS.Xcode.PlistDocument();
             plist.ReadFromFile(file);
             plist.root.SetString("CFBundleDisplayName","Terms of Survival");
-            plist.root.SetString("NSPhotoLibraryAddUsageDescription","Save screenshots you take in Terms of Survival to Photos.");
             plist.WriteToFile(file);
         }
 #endif

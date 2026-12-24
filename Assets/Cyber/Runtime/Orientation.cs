@@ -53,7 +53,8 @@ namespace Cyber
             if (!ShowingHints || !note.Empty || Compact && !NearbyHazard().Empty && !game.Fighting) return;
             var (title,body)=S.area=="city"?StreetTip():IntakeTip();
             if (body.Empty) return;
-            float w=Math.Min(588,W-Dock-36);
+            float cameraSpace=ShowCamera && !Compact && !game.Fighting ? 88 : 0;
+            float w=Math.Min(588,W-Dock-36-cameraSpace);
             int y=game.Fighting?Compact?503:526:16;
             if (Compact)
             {

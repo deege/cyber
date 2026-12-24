@@ -86,6 +86,7 @@ namespace Cyber
             yield return Press(TargetName(first).Render());
             if (Mark!=first) throw new Exception("Compact selection failed");
             yield return Capture("targets-compact",.75f);
+            if (CanScreenshot) yield return CheckCameraButton();
             yield return CheckWorldTarget(other);
             if (touch==null)
             {
@@ -323,6 +324,9 @@ namespace Cyber
         IEnumerator CheckSettings()
         {
             yield return Press("Settings");
+            if (Preferences.ScreenshotIcon || ui.Labels.Any(s=>s.StartsWith("Screenshot icon"))!=CanScreenshot)
+                throw new Exception("Wrong platform or default for the screenshot icon");
+            if (CanScreenshot) yield return Press("Screenshot icon");
             yield return Press("Text size +");
             yield return Press("Text size +");
             yield return Press("High contrast");
@@ -334,7 +338,7 @@ namespace Cyber
             yield return Press("Ambience -");
             yield return Capture("settings");
             Preferences.Load();
-            if (Preferences.TextSize!=130 || !Preferences.Contrast || !Preferences.ReducedMotion ||
+            if (Preferences.ScreenshotIcon!=CanScreenshot || Preferences.TextSize!=130 || !Preferences.Contrast || !Preferences.ReducedMotion ||
                 !Preferences.Muted || Preferences.Music!=90 || Preferences.Effects!=90 || Preferences.Ambience!=80)
                 throw new Exception("Settings controls or persistence failed");
             yield return Press("Sound");
@@ -365,6 +369,7 @@ namespace Cyber
             yield return Press("Enter Arrears");
             yield return CheckOrientation();
             yield return Press("Pause");
+            if (ui.Labels.Contains("Screenshot")!=CanScreenshot) throw new Exception("Unexpected Pause capture controls");
             yield return Capture("pause");
             yield return CheckReport();
             yield return Press("Settings");
@@ -372,6 +377,8 @@ namespace Cyber
             if (screen!="Pause" || S.turns!=0) throw new Exception("Lost paused state");
             yield return Press("Resume");
             yield return Capture("city");
+            if (CanScreenshot) yield return CheckCameraButton();
+            else if (ui.Labels.Contains("Screenshot")) throw new Exception("Unexpected mobile camera");
             foreach (string panel in new[]{"Field guide","Coverage"})
             {
                 yield return Press(panel);
@@ -442,7 +449,7 @@ namespace Cyber
             yield return Press("Main menu");
             yield return Press("Settings");
             yield return Press("Restore defaults");
-            if (Preferences.TextSize!=100 || Preferences.Contrast || Preferences.ReducedMotion ||
+            if (Preferences.ScreenshotIcon || Preferences.TextSize!=100 || Preferences.Contrast || Preferences.ReducedMotion ||
                 Preferences.Muted || Preferences.Music!=100 || Preferences.Effects!=100 || Preferences.Ambience!=100)
                 throw new Exception("Restore defaults failed");
             yield return Press("Back");
@@ -457,7 +464,8 @@ namespace Cyber
             if (!game.Has("refused")) throw new Exception("Skipped opening blocked progression");
             Debug.Log("Verified unguided opening");
             if (screen=="Talk") yield return Press("Back");
-            yield return CheckScreenshot();
+            if (ui.Labels.Contains("Screenshot")) throw new Exception("Camera visible after restoring defaults");
+            if (CanScreenshot) yield return CheckScreenshot();
             yield return CheckSlots();
             string result="Verified full input route / "+method;
             File.WriteAllText(Path.Combine(folder,"input.txt"),result);

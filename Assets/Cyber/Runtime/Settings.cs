@@ -33,11 +33,13 @@ namespace Cyber
 
             ui.Text(left,102,width,53,"Display",29,ui.Accent,true);
             ui.Text(right,102,width,53,"Audio",29,ui.Accent,true);
+            float row=Language.Multiple && CanScreenshot?78:97;
             Level(left,172,width,"Text size",TextSize,100,130,15,v=>TextSize=v);
-            Option(left,269,Toggle("High contrast",Contrast),()=>Contrast=!Contrast);
-            Option(left,366,Toggle("Reduce motion",ReducedMotion),()=>ReducedMotion=!ReducedMotion);
+            Option(left,172+row,Toggle("High contrast",Contrast),()=>Contrast=!Contrast);
+            Option(left,172+2*row,Toggle("Reduce motion",ReducedMotion),()=>ReducedMotion=!ReducedMotion);
             Phrase color=Accent==Mint?"Cyber green":Accent==Gold?"Amber":"Ice";
-            Option(left,463,F("Accent   /   {0}",color),()=>Accent=Accent==Mint?Gold:Accent==Gold?Blue:Mint);
+            Option(left,172+3*row,F("Accent   /   {0}",color),()=>Accent=Accent==Mint?Gold:Accent==Gold?Blue:Mint);
+            if (CanScreenshot) Option(left,172+4*row,Toggle("Screenshot icon",ScreenshotIcon),()=>ScreenshotIcon=!ScreenshotIcon);
             if (Language.Multiple) Option(left,560,F("Language   /   {0}",Language.Name),()=>
             {
                 Language.Next();
