@@ -239,8 +239,9 @@ namespace Cyber
             bool done = game.Has("broadcast");
             Phrase text = main ? "Your right to exist renews automatically." :
                 !result ? "Your debt continues to accrue." : S.success ?
-                done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
-                "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : game.Defeat;
+                done ? "You read the names. A thousand voices answer. “I never signed.”" :
+                S.party.Any(m=>m.id=="Sol") ? "Sol smooths the last flyer on your sleeve. One address survived the flood." :
+                "Sol is waiting under the tracks. He kept the last flyer dry." : game.Defeat;
             if (main) TitlePanel(text);
             else
             {
@@ -254,7 +255,7 @@ namespace Cyber
                 ui.Text(84,101,480,110,title,94,ui.Accent,true);
                 ui.Text(90,218,463,78,text,25);
             }
-            if (result && W>=1010) Statement(623,101,W-660);
+            if (result) Statement(618,101,W-638);
             bool tight=screen=="Pause" && Opening;
             int y = tight ? 284 : 313;
             void Option(Phrase label, Action fn)
@@ -268,7 +269,11 @@ namespace Cyber
                 ui.Button(326,y,230,tight?55:61,b,second);
                 y+=tight?60:67;
             }
-            if (result && S.success && !done) Option("Follow Sol to Hollow Mile",()=>Play("continue"));
+            if (result && S.success && !done)
+            {
+                Option("Follow Sol to Hollow Mile",()=>Play("continue"));
+                ui.Text(90,528,458,90,"THE LAST FLYER   /   Hollow Mile\nFind the first Life™ contract. Look for Free Radio.",22,Gold,true);
+            }
             if (result && done)
             {
                 ui.Panel(86,474,470,104,Ink);
@@ -280,6 +285,8 @@ namespace Cyber
                 Total(90,S.turns,"Turns");
                 Total(246,S.won,"Wins");
                 Total(402,S.credits,"Credits");
+                ui.Text(86,584,470,74,"End of demo   /   The original deed holds the cancellation key.",21,White,true);
+                ui.Text(623,610,W-646,72,F("LIFE™   /   {0} cr   /   DISPUTED\nConsent by first breath withdrawn.",data.Sites["bill"].fee),23,Gold,true);
             }
             if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
             else if (!result)

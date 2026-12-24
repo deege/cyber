@@ -60,7 +60,7 @@ namespace Cyber
             if (clear) prompt="North walk clear. The crew walk starts south of here. Check the shift board before punching out.";
             else if (solved!=null) prompt=solved.reply;
             ui.Text(x,111,W-x-52,215,prompt,30);
-            if (clear || solved!=null) return;
+            if (clear || solved!=null || s.id=="Sol" && game.Has("rescued")) return;
             for (int i=0;i<s.choices.Length;i++)
             {
                 int index=i;

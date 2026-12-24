@@ -33,6 +33,13 @@ namespace Cyber
             Check(pair.Reflecting(ivy) && pair.ExchangeFor(ivy).Render()==data.Sites[ivy.id].response,"rescue reaction");
             pair.S.party.Last().hp=0;
             Check(pair.ExchangeFor(ivy).Empty,"no downed speaker");
+            var printer=Fresh(data);
+            printer.S.area=data.Sites["Sol"].area;
+            printer.S.cell=data.Sites["Sol"].cell;
+            Check(printer.Act("choose 1") && !printer.Act("choose 0") && printer.S.party.Count==1,"Sol left the cage");
+            printer.S.area="city";
+            printer.S.cell=data.Sites["SolCity"].cell;
+            Check(printer.Act("choose 0") && printer.S.party.Last().id=="Sol","meet Sol under the tracks");
             Benefits(data);
             Supplies(data);
             Landing(data);

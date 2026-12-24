@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.15";
+        internal const string Revision = "1.16";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -247,7 +247,7 @@ namespace Cyber
         {
             var site = Here;
             if (site?.choices == null || index < 0 || index >= site.choices.Length || !Has(site.requires)
-                || CompletedControl(site)!=null) return false;
+                || CompletedControl(site)!=null || site.id=="Sol" && Has("rescued")) return false;
             var c = site.choices[index];
             if (c.recruit && (S.party.Count >= 4 || S.party.Any(m => m.id == site.Person))) return false;
             if (!string.IsNullOrEmpty(c.job) && !S.party.Any(m=>m.job==c.job && m.hp>0)) return false;

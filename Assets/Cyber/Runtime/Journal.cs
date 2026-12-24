@@ -29,8 +29,8 @@ namespace Cyber
             void Line(Phrase name,int credits,bool total=false)
             {
                 ui.Box(x+13,y,width-26,37,total?"#104031":"#0C211E");
-                ui.Text(x+24,y,width-179,37,name,20,total?Mint:White,true);
-                ui.Text(x+width-144,y,126,37,F("{0} cr",credits),20,credits<0?Red:Mint,true,true);
+                ui.Text(x+24,y,width-132,37,name,20,total?Mint:White,true);
+                ui.Text(x+width-105,y,90,37,F("{0} cr",credits),20,credits<0?Red:Mint,true,true);
                 y+=43;
             }
             Line("Opening balance",S.OpeningBalance);

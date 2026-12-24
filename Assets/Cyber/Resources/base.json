@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.26",
+  "revision": "1.8.27",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -719,7 +719,7 @@
     {"id": "walkHome", "cell": 11, "area": "mile", "name": "Arrears Row", "text": "Back under Vestige jurisdiction.", "kind": "gate", "to": "city", "arrival": 71, "requires": "rescued", "recovery": 70},
     {"id": "platform", "cell": 15, "area": "mile", "name": "FareWell Rail", "text": "Express to Arrears Row.", "kind": "rail", "to": "city", "arrival": 55, "requires": "rescued", "recovery": 70},
     {"id": "breaker", "cell": 45, "area": "mile", "name": "Ward breaker", "text": "The lights went to auction. The meter stayed. Restore power to open the Birth Vault.", "kind": "talk", "choices": [{"label": "Pedal the backup generator", "reply": "The lift wakes up.", "flag": "power"},{"label": "Tech / Route the meter to management", "reply": "A refund in stored energy.", "flag": "power", "gift": "cell", "job": "Tech"},{"label": "Medic / Prioritize intensive care", "reply": "A nurse hands you her last Rehire kit.", "flag": "power", "gift": "shock", "job": "Medic"}]},
-    {"id": "relay", "cell": 52, "area": "mile", "name": "Free radio", "text": "A Walkout receiver. Bring the original registration records from the vault to broadcast proof.", "kind": "talk", "requires": "proof", "choices": [{"label": "Broadcast the originals", "reply": "No contract at birth. A thousand people hear their own names.", "flag": "broadcast"}]},
+    {"id": "relay", "cell": 52, "area": "mile", "name": "Free radio", "text": "The receiver clicks. “Read the consent field.” On your first invoice Vestige called a breath a signature. Here, the same signature appears on every birth record.", "kind": "talk", "requires": "proof", "choices": [{"label": "Broadcast the originals", "reply": "You read the first name. A voice answers. Then another. Across Hollow Mile, a thousand people dispute their first bill.", "flag": "broadcast"}]},
     {"id": "kiosk", "cell": 54, "area": "mile", "name": "Estate sale", "text": "Final inventory. All sales survive bankruptcy.", "kind": "shop", "stock": ["spark3", "spark", "patch", "cell", "round", "rifle", "shock", "jack", "lung"]},
     {"id": "mill", "cell": 41, "area": "mile", "name": "Rook & Rook", "text": "We bought a city for one credit. The labor force has been converted to a fixed asset.", "kind": "talk", "choices": [{"label": "Open the severance locker", "reply": "Unclaimed payroll.", "flag": "", "gift": "wage"}]},
     {"id": "vaultLift", "cell": 62, "area": "mile", "name": "Birth Vault", "text": "The registrar stored citizens before they could sign a Life™ contract.", "kind": "ladder", "to": "vault", "arrival": 12, "requires": "power", "recovery": 70},
@@ -984,17 +984,17 @@
       "exchange": "Sol   “Do you remember my number?”    Ivy   “I remember your name.”",
       "name": "Sol",
       "kind": "talk",
-      "text": "A man in a pump cage whispers, “The Walkouts are real. They moved before Vestige flushed the camp. I have their next address. Cut me loose.”",
+      "text": "A wet flyer sticks to the bars. “I’m Sol. I printed that. The Walkouts got out before the purge. I stayed to print one more address.” He holds out the key. It only turns from outside.",
       "choices": [
         {
           "label": "Join my crew",
-          "reply": "Contract waived. Count me in.",
+          "reply": "The lock clicks. Sol folds the last flyer and puts it in your hand. “I can show you the way.”",
           "flag": "rescued",
           "recruit": true
         },
         {
           "label": "Meet in the city",
-          "reply": "Sol takes the service crawlway. Follow the east branch, then south to the return ladder.",
+          "reply": "Sol slips the last flyer through the bars. The lock clicks. “Meet me under the tracks.”",
           "flag": "rescued"
         }
       ],
