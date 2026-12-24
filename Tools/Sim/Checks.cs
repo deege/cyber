@@ -90,6 +90,9 @@ namespace Cyber
                 throw new InvalidOperationException("Invalid manifest accepted");
             }
             Reject(p => p.beasts.Single(b=>b.id=="trustee").phaseAt=200);
+            Reject(p => p.products.Single(i=>i.id=="round").bulkCost=5);
+            Reject(p => p.sites.Single(s=>s.id=="lift").charge=-1);
+            Reject(p => p.sites.Single(s=>s.id=="Rue").experience=-1);
             Reject(p => p.jobs[1].id = p.jobs[0].id);
             Reject(p => p.jobs[0].kit[0] = "unlisted");
             Reject(p => p.areas.Single(x=>x.id=="3").rows[4] = "#...#...#");

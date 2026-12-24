@@ -342,18 +342,23 @@ namespace Cyber
             Say(F("{0} down.",m.name));
         }
 
-        void Reward(Beast b)
+        /// <summary>Apply field or joining experience without reviving an incapacitated member.</summary>
+        void GainExperience(Member m, int amount)
         {
-            foreach (var m in S.party)
+            m.xp += amount;
+            var job = Data.Jobs[m.job];
+            while (m.xp >= (long)m.level * job.step)
             {
-                m.xp += b.xp;
-                var job = Data.Jobs[m.job];
-                if (m.xp < m.level * job.step) continue;
                 m.level++;
                 m.points++;
                 m.skills += job.skillPoints;
-                Heal(m, job.growth);
+                if (m.hp > 0) Heal(m, job.growth);
             }
+        }
+
+        void Reward(Beast b)
+        {
+            foreach (var m in S.party) GainExperience(m,b.xp);
             if (Foes.Count == 0) S.won++;
             Say(F("{0} recalled  /  +{1} XP per member",b.name,b.xp));
         }

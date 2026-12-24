@@ -17,10 +17,12 @@ string scope = args.Contains("demo") ? "demo" : args.Contains("encounter") ? "en
 bool same = args.Contains("fixed");
 if (args.Contains("compare"))
 {
-    Comparison.Report(data,count,scope,same);
+    Comparison.Report(data,count,scope,same,args.Contains("trace"));
     return;
 }
 var profiles = args.Contains("test") ? new[]{"Fighter","Medic","Tech","Caster","failure","crew"} : new[]{"tank","nano"};
+// The encounter ends before the rescue. The dungeon route skips the two city recruits.
+int crewSize = scope=="encounter" ? 1 : scope=="dungeon" ? 2 : 4;
 foreach (string policy in profiles)
 {
     int wins = 0, turns = 0, damage = 0;
@@ -38,8 +40,8 @@ foreach (string policy in profiles)
         damage += s.taken;
         if (args.Contains("trace"))
             Console.WriteLine(JsonSerializer.Serialize(new { policy, scope, same, pack.revision, rules = Game.Revision,
-                complete, lost = s.failure == null ? 0 : 1, run.Last, run.Commands, g.Events, state = s }, options));
-        if (policy=="crew" && s.party.Count!=4) throw new Exception("Expected four members");
+                complete, lost = s.failure == null ? 0 : 1, run.Spent, run.DryAttacks, run.Last, run.Commands, g.Events, state = s }, options));
+        if (policy=="crew" && s.party.Count!=crewSize) throw new Exception($"Expected {crewSize} members in {scope}");
         if (args.Contains("replay") && seed == 1 && (policy=="failure" || policy=="crew"))
             File.WriteAllLines("Builds/"+policy+".txt",run.Commands);
         if (args.Contains("replay") && seed == 1 && policy == "Fighter")

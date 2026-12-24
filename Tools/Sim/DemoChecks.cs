@@ -23,6 +23,8 @@ namespace Cyber
             Check(Phrase.Compatible("{0} -{1}","{1} / {0}") && !Phrase.Compatible("{0}","{1}") &&
                 !Phrase.Compatible("{0}","{0}{") && !Phrase.Compatible("{0}","lost"),"placeholder safety");
             Benefits(data);
+            Supplies(data);
+            Landing(data);
             Battle(data);
             Phases(data);
             Rooms(data,json);
@@ -73,6 +75,46 @@ namespace Cyber
             Check(g.Act("turn 1") && g.Act("turn -1"),"face north");
             while (g.S.turns<40 && g.Has("recall") && !g.Over) g.Act("defend");
             Check(!g.Has("recall") && g.S.party.Last().hp>0 && g.S.downs==1,"one claim");
+        }
+
+        static void Supplies(Catalog data)
+        {
+            var g=Fresh(data,"Medic");
+            int ranged=g.Sheet(g.Lead)["Ranged"];
+            Check(g.Act("remove lead glove") && g.Sheet(g.Lead)["Ranged"]==ranged-5 &&
+                g.Act("equip lead glove") && g.Sheet(g.Lead)["Ranged"]==ranged,"stabilizer");
+            int Rounds() => g.S.bag.Count(item=>item=="round");
+            int start=Rounds();
+            g.S.cell=33;
+            Check(!g.Act("bulk round") && g.S.credits==1 && Rounds()==start,"no credit");
+            g.S.credits=9;
+            Check(!g.Act("bulk rifle") && g.Act("bulk round") && g.S.credits==0 && Rounds()==start+6,"discount");
+            Check(g.Act("sell round") && g.S.credits==1 && Rounds()==start+5,"single resale");
+            g.S.cell=21;
+            g.S.credits=9;
+            Check(!g.Act("bulk round") && g.S.credits==9 && Rounds()==start+5,"not stocked");
+        }
+
+        static void Landing(Catalog data)
+        {
+            var g=Fresh(data,"Caster");
+            g.S.cell=31;
+            Check(g.Act("choose 0"),"recruit for lift");
+            var ivy=g.S.party.Last();
+            g.S.area="2B";
+            g.S.cell=77;
+            g.Lead.nano=20;
+            ivy.nano=0;
+            Check(g.Act("travel") && ivy.nano==6 && g.Lead.nano==20,"split charge without draining");
+            g.S.area="2B";
+            g.S.cell=77;
+            g.Lead.nano=ivy.nano=ivy.hp=0;
+            Check(g.Act("travel") && ivy.hp==0 && ivy.nano==0 && g.Lead.nano==12,"living members only");
+            ivy.xp=data.Jobs[ivy.job].step-1;
+            g.S.cell=27;
+            Check(g.Act("turn 1") && g.Fighting,"start OR-9");
+            g.Foes.Single(e=>e.id=="sponsor").hp=1;
+            Check(g.Act("cast spark sponsor") && ivy.level==2 && ivy.hp==0,"XP cannot revive");
         }
 
         static void Impacts(Catalog data)
@@ -219,6 +261,8 @@ namespace Cyber
                 g.S.cell=site.cell;
                 Check(g.Act("choose 0"),"join "+site.id);
                 var m=g.S.party.Last();
+                if (m.id=="Ada" || m.id=="Rue")
+                    Check(m.level==3 && m.points==2 && m.skills==2 && m.hp==g.Sheet(m)["Health"],"experienced recruit");
                 var end=data.Sites[site.destination];
                 g.S.area=end.area;
                 g.S.cell=end.cell;
@@ -229,7 +273,8 @@ namespace Cyber
                 g.S.area=site.area;
                 g.S.cell=site.cell;
                 if (m.id=="Sol") {g.S.area="city"; g.S.cell=74;}
-                Check(g.Act("choose 0") && !g.Pending(g.S.party.Last()) && g.Act("dismiss "+m.id),"saved favor");
+                Check(g.Act("choose 0") && !g.Pending(g.S.party.Last()) && g.S.party.Last().xp==m.xp &&
+                    g.S.party.Last().points==m.points && g.Act("dismiss "+m.id),"saved favor and joining XP");
             }
         }
     }

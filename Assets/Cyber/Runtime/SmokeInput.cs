@@ -358,6 +358,34 @@ namespace Cyber
             Debug.Log("Verified settings and live mix under mute");
         }
 
+        IEnumerator CheckRefill()
+        {
+            var title=game;
+            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            S.cell=33;
+            S.credits=9;
+            world.Sync(game);
+            Open("Shop");
+            yield return Press(data.Items["round"].name);
+            yield return Capture("refill");
+            yield return Press("Buy 6");
+            if (S.credits!=0 || S.bag.Count(i=>i=="round")!=6) throw new Exception("Refill failed");
+            game=title;
+            world.Sync(game);
+            Open("Menu");
+            Debug.Log("Verified shop refill");
+        }
+
+        IEnumerator CheckMusic(bool warning)
+        {
+            yield return new WaitForSecondsRealtime(1.6f);
+            var music=UnityEngine.Object.FindObjectsByType<AudioSource>().First(a=>a.clip && a.clip.name=="Collection");
+            float expected=warning?.34f*.55f:0;
+            if (!Mathf.Approximately(music.volume,expected*Preferences.Music*.01f) || AudioListener.volume!=0)
+                throw new Exception("Combat mix or mute failed");
+            Debug.Log("Verified combat music under mute / warning "+warning);
+        }
+
         IEnumerator InputRoute(string method, string[] commands)
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
@@ -368,6 +396,7 @@ namespace Cyber
             yield return Capture("menu");
             yield return CheckSettings();
             yield return CheckCredits();
+            yield return CheckRefill();
             yield return CheckReport();
             yield return Press("New game");
             yield return Capture("creation");
@@ -405,7 +434,7 @@ namespace Cyber
             if (world.Moving) throw new Exception("Camera still interpolating");
             yield return CompactInput();
             yield return Capture("movement");
-            bool first=true;
+            bool first=true, checkedRelease=false;
             foreach (string command in commands.Skip(2))
             {
                 if (first && game.Fighting && command.StartsWith("ability"))
@@ -438,13 +467,23 @@ namespace Cyber
                     yield return Press("Back");
                 }
                 if (game.Boss!=null && game.InFinalPhase(game.Boss)) yield return Capture(game.Type(game.Boss).id+"-phase",.7f);
-                if (game.Foes.Any(game.WindingUp)) yield return Capture("charge");
+                if (game.Foes.Any(game.WindingUp) && !captured.Contains("charge"))
+                {
+                    yield return CheckMusic(true);
+                    yield return Capture("charge");
+                }
+                if (command=="collect" && captured.Contains("charge") && !checkedRelease)
+                {
+                    yield return CheckMusic(false);
+                    checkedRelease=true;
+                }
                 if (game.Fighting) yield return Capture("combat");
                 if (game.Foes.Any(e=>e.id=="batch7")) yield return Capture("surgeon");
                 if (S.success && !game.Has("second")) yield return Capture("rescue-success");
                 if (command=="travel" && !S.success) yield return Capture(S.area=="3"?"3A":S.area);
                 if (S.area=="3" && S.cell==47) yield return Capture("3B");
             }
+            if (!checkedRelease) throw new Exception("Missing combat mix check");
             if (!S.success || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
                 throw new Exception("Device replay mismatch");
             yield return Capture("success");

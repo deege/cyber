@@ -213,7 +213,13 @@ namespace Cyber
             ui.Text(M+18,372,M-72,61,p.note,22,Muted);
             Phrase compare=gear ? F("On {0}   /   {1}",m.name,Join(", ",game.Replaced(m,p).Select(id=>Description(data.Items[id])).DefaultIfEmpty((Phrase)"Empty"))) :
                 shop?game.Here.text:F("{0}    {1} HP   /   {2} NE",m.name,m.hp,m.nano);
-            ui.Text(M+18,434,M-72,clinic?60:80,compare,21);
+            if (buying && p.bulk>1)
+            {
+                bool affordable=S.credits>=p.bulkCost && game.Weight+(long)p.weight*p.bulk<=game.Capacity;
+                ui.Button(M+15,452,M-58,72,F("Buy {0}   /   {1} cr",p.bulk,p.bulkCost),
+                    affordable?()=>Play("bulk "+p.id):null);
+            }
+            else ui.Text(M+18,434,M-72,clinic?60:80,compare,21);
             ui.Button(M+15,clinic?498:546,M-58,clinic?62:72,label,valid?()=>Play(command):null,true);
         }
     }

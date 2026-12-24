@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.9";
+        internal const string Revision = "1.10";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -102,7 +102,7 @@ namespace Cyber
             if (op == "clinic") return Treat(member);
             if (op == "choose") return Choose(int.Parse(id));
             if (op == "travel") return Travel();
-            if (op == "buy" || op == "sell") return Trade(op, id);
+            if (op == "buy" || op == "bulk" || op == "sell") return Trade(op, id);
             if (member == null) return false;
             if (op == "dismiss") return Dismiss(member);
             if (op == "favor") return Favor(member);
@@ -219,15 +219,24 @@ namespace Cyber
             Discover();
             if (site.id=="exit" && Has("rescued")) S.success = true;
             // Landing stations keep a low-health autosave recoverable without a purchase.
-            bool treated = false;
+            bool treated = false, charged = false;
+            int share = site.charge > 0 ? site.charge / S.party.Count(m => m.hp > 0) : 0;
             foreach (var m in S.party.Where(m => m.hp > 0))
             {
-                int floor = Sheet(m)["Health"] * site.recovery / 100;
+                var stats = Sheet(m);
+                int charge = Math.Min(stats["Energy"],share);
+                if (m.nano < charge)
+                {
+                    m.nano = charge;
+                    charged = true;
+                }
+                int floor = stats["Health"] * site.recovery / 100;
                 if (m.hp >= floor) continue;
                 m.hp = floor;
                 treated = true;
             }
-            return Say(treated ? F("{0} Emergency care applied.",site.text) : site.text);
+            Phrase arrival = treated ? F("{0} Emergency care applied.",site.text) : site.text;
+            return Say(charged ? F("Backup charge to {0} NE. {1}",share,arrival) : arrival);
         }
 
         bool Choose(int index)
@@ -254,6 +263,7 @@ namespace Cyber
                 if (m == null)
                 {
                     m = Create(site.Person, Data.Sites[site.Person].name, site.job, new int[7]);
+                    GainExperience(m,site.experience);
                     if (Weapon(m)?.ammo == true) Give("round", 6);
                 }
                 S.reserve.Remove(m);
@@ -277,11 +287,14 @@ namespace Cyber
         bool Trade(string op, string id)
         {
             if (Here?.kind != "shop" || !Data.Items.TryGetValue(id, out var p) || p.kind=="Service") return false;
-            if (op == "buy")
+            if (op == "buy" || op == "bulk")
             {
-                if (!Here.stock.Contains(id) || S.credits < p.cost || Weight + p.weight > Capacity) return false;
-                S.credits -= p.cost;
-                Give(id);
+                int count = op == "bulk" ? p.bulk : 1;
+                int cost = op == "bulk" ? p.bulkCost : p.cost;
+                if (count < 1 || !Here.stock.Contains(id) || S.credits < cost || Weight + (long)p.weight * count > Capacity) return false;
+                S.credits -= cost;
+                Give(id,count);
+                if (count > 1) return Say(F("{0} x{1}  /  -{2} cr",p.name,count,cost));
             }
             else
             {

@@ -11,7 +11,8 @@ namespace Cyber
         readonly Dictionary<string,AudioClip> cues=new();
         readonly AudioSource output;
         string district;
-        bool combat, alarm;
+        bool combat, alarm, warning;
+        float musicGain=1;
 
         internal Score(Transform owner)
         {
@@ -39,16 +40,23 @@ namespace Cyber
             };
             combat=!menu && game.Fighting && !game.Over;
             alarm=combat && game.Boss!=null;
+            warning=false;
+            if (combat)
+                foreach (var foe in game.Foes)
+                    if (game.WindingUp(foe)) { warning=true; break; }
         }
 
         internal void Tick()
         {
+            // Leave room for the warning and the impact, then ease the music back in.
+            float speed=warning?3f:.8f;
+            musicGain=Mathf.MoveTowards(musicGain,warning?.55f:1,Time.unscaledDeltaTime*speed);
             foreach (var (id,layer) in beds)
             {
                 float target=id==district?(combat?.13f:.21f):
                     id=="Collection" && combat?.34f:id=="Default" && alarm?.18f:0;
                 fades[id]=Mathf.MoveTowards(fades[id],target,Time.unscaledDeltaTime*.26f);
-                layer.volume=fades[id]*Preferences.Music*.01f;
+                layer.volume=fades[id]*musicGain*Preferences.Music*.01f;
             }
         }
 

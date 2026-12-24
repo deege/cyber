@@ -28,7 +28,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] Replay both chapters in a muted local Mac player and compare events with the simulator. Check both HUD modes at phone, tablet, handheld and desktop sizes.
 - [x] 0.8.5 · Add weapon-specific reactions, muzzle flashes, impact sparks, nano effects and enemy collapses. Show searchable remains with a receipt for credits, ammunition and Life™ deductions.
 
-### 0.8.6 through 0.8.18 · implemented
+### 0.8.6 through 0.8.19 · implemented
 
 - [x] 0.8.6 · Introduce OR-9 and the Trustee with distinct half-health phases, vulnerabilities and attack warnings.
 - [x] 0.8.7 · Animate portraits and add a skill tree, objectives, saved dialogue, combat previews and sponsor ads.
@@ -43,10 +43,11 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] 0.8.16 · First impressions. Add a skippable Vestige login, live Arrears Row title menu, sponsored transfers, Terms of Survival app icon and local gameplay trailer.
 - [x] 0.8.17 · Offer desktop captures with or without the HUD, an optional camera icon off by default and a Terms of Survival pictures folder. Use system screenshots on iPhone and iPad.
 - [x] 0.8.18 · Reuse Arrears Row on return, avoid unused save previews, reduce rules allocations and add a per-device 30/60 FPS target with thermal checks in the iOS QA player.
+- [x] 0.8.19 · Tune Medic equipment, salvage and refill prices. Give late recruits experience, restore a minimum charge before OR-9 and lower music during windups. Compare single recruits, resource use and boss tactics on paired seeds.
 
 ### Remaining work
 
-- **Playtests** — Check Medic attrition, gun and nano efficiency, and the audio mix with human players. In the 0.8.10 fixed comparison, solo Casters with all four points in Reflexes fell at OR-9 in 4 of 100 runs with BurnRate v1 and 7 with v3.
+- **Playtests** — Use Feedback → Balance to record when Medics run out of ammo, whether players buy the refill and whether boss warnings are audible. Check if players discover Defend restores energy. In 1,000 fixed solo Caster runs with BurnRate v3, 73 fell at OR-9. Defending on an empty charge during windups cleared OR-9 in all 1,000 runs, with one later loss in the vault.
 - **Device checks** — Repeat the cold return to Arrears Row on iPhone. Recheck first sewer entry and test touch comfort, longer thermal sessions and remaining device layouts.
 
 ## Proposed milestones

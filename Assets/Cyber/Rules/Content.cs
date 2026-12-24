@@ -32,7 +32,7 @@ namespace Cyber
     [Serializable] internal sealed class Product
     {
         public string id, name, kind, slot, effect, note, revision, service;
-        public int cost, range, power, energy, weight, percent;
+        public int cost, range, power, energy, weight, percent, bulk, bulkCost;
         public bool twoHands, ammo;
     }
 
@@ -83,7 +83,7 @@ namespace Cyber
         public string id, area, name, kind, text, requires, to, job, model, contact;
         public string errand, destination, perk, thanks, reaction, partner, exchange;
         internal string Person => string.IsNullOrEmpty(contact) ? id : contact;
-        public int cell, arrival, facing, recovery, trap, loss, fee;
+        public int cell, arrival, facing, recovery, trap, loss, fee, charge, experience;
         public string[] stock;
         public Choice[] choices;
     }
@@ -157,7 +157,9 @@ namespace Cyber
             foreach (var j in Jobs.Values)
                 Require(j.stats.Length == 7 && j.step > 0 && j.kit.Concat(j.programs).All(Items.ContainsKey), j.id);
             foreach (var i in Items.Values)
-                Require(i.cost > 1 && (string.IsNullOrEmpty(i.slot) || Stats.Slots.Contains(i.slot))
+                Require((i.bulk==0 && i.bulkCost==0 || i.bulk>1 && i.bulkCost>1 &&
+                    i.bulkCost>=(long)(i.cost/2)*i.bulk && i.bulkCost<(long)i.cost*i.bulk)
+                    && i.cost > 1 && (string.IsNullOrEmpty(i.slot) || Stats.Slots.Contains(i.slot))
                     && (string.IsNullOrEmpty(i.effect) || Effects.ContainsKey(i.effect)), i.id);
             foreach (var b in Beasts.Values)
             {
@@ -183,7 +185,7 @@ namespace Cyber
                 if (!string.IsNullOrEmpty(s.contact)) Require(Sites[s.contact].job==s.job, s.id);
                 if (s.kind == "hazard")
                     Require(s.trap > 0 && s.loss > 0 && s.choices?.Length > 0, s.id);
-                Require(locations.TryAdd((s.area,s.cell),s) &&
+                Require(s.charge>=0 && s.experience>=0 && locations.TryAdd((s.area,s.cell),s) &&
                     Areas[s.area].Walk(s.cell) && (string.IsNullOrEmpty(s.to) || Areas[s.to].Walk(s.arrival))
                     && (string.IsNullOrEmpty(s.requires) || Quests.ContainsKey(s.requires))
                     && (string.IsNullOrEmpty(s.job) || Jobs.ContainsKey(s.job))

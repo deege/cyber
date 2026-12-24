@@ -11,14 +11,16 @@ namespace Cyber
         internal readonly List<(string key,int turns,int taken,int energy,int ammo,bool lost)> Battles=new();
         string encounter;
         int start, damage, power, rounds;
-        readonly string scope;
+        readonly string scope, variant;
+        internal int Spent, DryAttacks;
         internal readonly Game G;
         internal readonly List<string> Commands = new();
         internal string Last => Commands.LastOrDefault();
 
-        internal Policy(Catalog data, int seed, string policy, bool fixedStart, string scope)
+        internal Policy(Catalog data, int seed, string policy, bool fixedStart, string scope, string variant="standard")
         {
             this.scope = scope;
+            this.variant = variant;
             gunner=policy=="gun-heavy";
             frugal=policy=="frugal";
             balanced=policy=="balanced";
@@ -65,6 +67,13 @@ namespace Cyber
                     Walk("SWWW");
                 }
             }
+            if (variant=="Ivy" || variant=="Hex")
+            {
+                Walk(variant=="Ivy"?"W":"EEEN");
+                Do("choose 0");
+                Do("row "+variant);
+                Walk(variant=="Ivy"?"E":"SWWW");
+            }
             Walk("NNN");
             Do("travel");
             Walk("NNNEENN");
@@ -75,7 +84,7 @@ namespace Cyber
             Walk("NNWWNN");
             Do("travel");
             Walk("NNNEE");
-            Do(solo || !nano && !crew ? "choose 1" : "choose 0");
+            Do(variant!="Sol" && (solo || !nano && !crew) ? "choose 1" : "choose 0");
             Walk("EEESSS");
             Do("travel");
             Walk("NNWWNNEENN");
@@ -94,9 +103,22 @@ namespace Cyber
                 Do("subscribe recall");
                 if (nano) Do("subscribe rail");
             }
-            Walk(nano?"SS":"SSWWWWNN");
+            if (variant=="refill")
+            {
+                Walk("SSWWWSSE");
+                Do("bulk round");
+                Walk("WNNWNN");
+            }
+            else Walk(nano?"SS":"SSWWWWNN");
             Do("travel");
             Walk("N");
+            if (variant=="Rue" || variant=="Ada")
+            {
+                Walk(variant=="Rue"?"W":"EEE");
+                Do("choose 0");
+                Do("row "+variant);
+                Walk(variant=="Rue"?"E":"WWW");
+            }
             if (!solo && !crew && !frugal)
             {
                 if (!nano) Walk("W");
@@ -169,6 +191,7 @@ namespace Cyber
             if (lose) Do("defend");
             else if (G.Lead.hp < 13 && G.S.bag.Contains("patch")) Do("use lead patch");
             else if (a.job == "Medic" && a.nano >= 2 && G.Lead.hp < 24) Do("medic lead");
+            else if (variant=="spark3-guard" && G.WindingUp(e) && a.nano<G.Data.Items["spark3"].energy) Do("defend");
             else if (gunner && G.Sheet(a).Weapon?.ammo==true && G.S.bag.Contains("round") && G.CanAttack(e)) Do("attack "+e.id);
             else if (a.job=="Tech" && a.nano>=2 && G.CanOverride(e) && (G.WindingUp(e) || G.Resistance(e)>0))
                 Do("ability "+e.id);
@@ -187,9 +210,12 @@ namespace Cyber
         void Do(string action)
         {
             if (G.Over && action!="continue") return;
-            int turn=G.S.turns, taken=G.S.taken;
+            int turn=G.S.turns, taken=G.S.taken, credits=G.S.credits;
+            bool dry=action.StartsWith("attack ") && G.Weapon(G.Actor)?.ammo==true && !G.S.bag.Contains("round");
             if (Commands.Count >= 500 || !G.Act(action))
                 throw new InvalidOperationException($"{G.S.area}/{G.S.cell}: {action} after {Last} / {G.Message}");
+            Spent+=Math.Max(0,credits-G.S.credits);
+            if (dry) DryAttacks++;
             Commands.Add(action);
             if (encounter==null && G.Fighting)
             {
