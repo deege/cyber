@@ -151,8 +151,8 @@ namespace Cyber
             Phrase load=slot.number==0?"Load autosave":F("Load {0}",slot.number);
             ui.Button(W-314,y,slot.number==0?264:128,72,load,slot.state==null?null:()=>
             {
-                if (slotParent=="Pause") Confirm(slot,"Discard unsaved progress and load this save?","Load",()=>Load(slot.id));
-                else Load(slot.id);
+                if (slotParent=="Pause") Confirm(slot,"Discard unsaved progress and load this save?","Load",()=>Restore(slot));
+                else Restore(slot);
             });
             if (slot.number!=0) ui.Button(W-178,y,128,72,"Delete",!slot.occupied?null:()=>
                 Confirm(slot,F("Permanently delete {0}?",SlotName(slot)),"Delete save",()=>DeleteManual(slot)));

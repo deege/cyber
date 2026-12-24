@@ -39,7 +39,7 @@ namespace Cyber
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("Cyber").AddComponent<Shell>();
 
-        void Start()
+        System.Collections.IEnumerator Start()
         {
 #if CYBER_SMOKE
             if (Environment.GetEnvironmentVariable("CYBER_CAPTURE") != null)
@@ -47,19 +47,28 @@ namespace Cyber
 #endif
             Language.Load();
             Preferences.Load();
+#if CYBER_SMOKE
+            if (Environment.GetEnvironmentVariable("CYBER_CAPTURE")!=null && Environment.GetEnvironmentVariable("CYBER_RESUME")!="1")
+                Preferences.Load(true);
+#endif
             Soundscape.Apply();
+            ui = new Portal();
+            controls = new Controls();
+            if (!Preferences.ReducedMotion)
+            {
+                ShowCover(null,null);
+                yield return null;
+            }
             chime = Soundscape.Source(transform,"Notice",.22f,loop:false,effect:true);
             var packs = Resources.LoadAll<TextAsset>("Packs").OrderBy(a => a.name, StringComparer.Ordinal)
                 .Prepend(Resources.Load<TextAsset>("base")).Select(a => JsonUtility.FromJson<Pack>(a.text));
             data = new Catalog(packs.ToArray());
             kit = new Kit(transform);
             StartCoroutine(kit.FinishPortraits());
-            ui = new Portal();
             score=new Score(transform);
             ui.Clicked=score.Click;
-            controls = new Controls();
             world = new District(Camera.main, kit);
-            game = Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game = Preview();
             world.Sync(game);
             nextNotice = Time.unscaledTime + 24;
             slots=Saves.List(data);
@@ -78,9 +87,15 @@ namespace Cyber
 
         void Update()
         {
+            if (world==null) return;
+            if (coverVisible)
+            {
+                UpdateCover();
+                return;
+            }
             if (ui.Resized || (hintTouch!=controls.Touch || hintPad!=controls.Pad) && ShowingHints) Draw();
             controls.Poll(this, ui, world, screen == "HUD");
-            world.Tick();
+            world.Tick(screen=="Menu");
             score.Tick();
             ui.AnimateFaces(Time.unscaledTime);
             ExpireScreenshot();
@@ -117,12 +132,14 @@ namespace Cyber
             if (screen is "Credits" or "Feedback") Open(infoParent);
             else if (screen == "Settings") Open(settingsParent);
             else if (screen == "HUD") Open("Pause");
-            else if (screen == "Create" || game.Over) Open("Menu");
+            else if (game.Over) ReturnToTitle();
+            else if (screen == "Create") Open("Menu");
             else Open("HUD");
         }
 
         void Draw(bool reset = false)
         {
+            if (coverVisible) return;
             hintTouch=controls.Touch;
             hintPad=controls.Pad;
             bool info=screen is "Credits" or "Feedback";
@@ -210,20 +227,15 @@ namespace Cyber
                 !result ? "Your debt continues to accrue." : S.success ?
                 done ? "Proof broadcast. Find the original deed to cancel Life™. End of demo." :
                 "Sol is safe. The Walkouts traced the first Life™ contract to Hollow Mile." : game.Defeat;
-            ui.Box(-W,-720,W*3,2160,"#020B0980");
-            ui.Window(44,31,558,660,true);
-            ui.Plate("BasicPanelGradient",62,61,394,main?190:151,"#00FF8816");
-            ui.Barcode(476,72);
-            ui.Plate("GlowingLineThin",90,main?227:188,466,42,ui.Accent);
-            Phrase header=main?"V E S T I G E    /    PREVIEW":F("V E S T I G E    /    {0}   PREVIEW",Application.version);
-            ui.Text(88,68,372,36,header,21,Mint,true);
-            if (main)
-            {
-                ui.Logo(125,98,396);
-                ui.Text(90,251,463,54,text,25);
-            }
+            if (main) TitlePanel(text);
             else
             {
+                ui.Box(-W,-720,W*3,2160,"#020B0980");
+                ui.Window(44,31,558,660,true);
+                ui.Plate("BasicPanelGradient",62,61,394,151,"#00FF8816");
+                ui.Barcode(476,72);
+                ui.Plate("GlowingLineThin",90,188,466,42,ui.Accent);
+                ui.Text(88,68,372,36,F("V E S T I G E    /    {0}   PREVIEW",Application.version),21,Mint,true);
                 string title = !result ? "Paused" : S.success ? done ? "On air" : "Success" : "Failure";
                 ui.Text(84,101,480,110,title,94,ui.Accent,true);
                 ui.Text(90,218,463,78,text,25);
@@ -267,7 +279,7 @@ namespace Cyber
                 if (main || result)
                 {
                     var checkpoint=result?slots.FirstOrDefault(s=>s.id==retrySlot && s.state!=null):Latest;
-                    Option(result?"Retry checkpoint":"Continue",checkpoint==null?null:()=>Load(checkpoint.id));
+                    Option(result?"Retry checkpoint":"Continue",checkpoint==null?null:()=>Restore(checkpoint));
                 }
                 Option("Load game",()=>BrowseSlots(false));
             }
@@ -282,7 +294,7 @@ namespace Cyber
             else
             {
                 if (result) Pair("Credits",OpenCredits,"Feedback",OpenFeedback);
-                Option("Main menu", () => Open("Menu"));
+                Option("Main menu", ReturnToTitle);
             }
         }
 

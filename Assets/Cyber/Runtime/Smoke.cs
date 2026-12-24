@@ -152,10 +152,33 @@ namespace Cyber
             Directory.CreateDirectory(folder);
             controls.Isolate();
             AudioListener.volume=0;
-            Application.runInBackground=true;
+#if UNITY_IOS && !UNITY_EDITOR
+            Screen.sleepTimeout=SleepTimeout.NeverSleep;
+#endif
+            if (Environment.GetEnvironmentVariable("CYBER_TRAILER")=="1")
+            {
+                yield return RecordTrailer();
+                yield break;
+            }
+            if (coverVisible && Environment.GetEnvironmentVariable("CYBER_PROFILE")==null)
+            {
+                while (coverVisible && lastStep<33) yield return null;
+                if (!coverVisible) throw new Exception("Missing sign-in screen");
+                yield return Capture("login",0);
+            }
+            while (coverVisible) yield return null;
             yield return new WaitForSecondsRealtime(1);
             string[] commands=File.ReadAllLines(Path.Combine(folder,"commands.txt"));
             string path=Path.Combine(folder,"events.txt");
+            if (Environment.GetEnvironmentVariable("CYBER_PREVIOUS")=="1")
+            {
+                Load("salvage");
+                if (screen!="HUD" || !game.Act("collect") || game.Act("collect"))
+                    throw new Exception("Previous checkpoint invalid");
+                Debug.Log("Verified existing pending recovery save");
+                Application.Quit();
+                yield break;
+            }
             if (Environment.GetEnvironmentVariable("CYBER_PROFILE")=="1")
             {
                 yield return ProfileRoute(commands);
@@ -467,6 +490,8 @@ namespace Cyber
                     yield return Capture("credits-default");
                     Back();
                     if (screen!="Result" || !ui.Labels.Contains("Load game")) throw new Exception("Lost failure options");
+                    Back();
+                    if (screen!="Menu" || S.area!="city" || game.Over) throw new Exception("Lost title backdrop");
                 }
                 Debug.Log("Verified "+policy);
             }

@@ -74,6 +74,10 @@ namespace Cyber
         }
 #endif
 
+        /// <summary>Consume dismissal here so a tap or press cannot activate the screen behind a transition.</summary>
+        internal bool Dismissed => press.WasPressedThisFrame() || pause.WasPressedThisFrame() ||
+            accept.WasPressedThisFrame() || actions["UI/Submit"].WasPressedThisFrame() || actions["UI/Cancel"].WasPressedThisFrame();
+
         internal void Poll(Shell shell, Portal ui, District world, bool hud)
         {
             if (screenshot.WasPressedThisFrame() || !hud && bag.WasPressedThisFrame() && bag.activeControl?.device is Gamepad)

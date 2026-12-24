@@ -28,7 +28,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] Replay both chapters in a muted local Mac player and compare events with the simulator. Check both HUD modes at phone, tablet, handheld and desktop sizes.
 - [x] 0.8.5 · Add weapon-specific reactions, muzzle flashes, impact sparks, nano effects and enemy collapses. Show searchable remains with a receipt for credits, ammunition and Life™ deductions.
 
-### 0.8.6 through 0.8.15 · implemented
+### 0.8.6 through 0.8.16 · implemented
 
 - [x] 0.8.6 · Introduce OR-9 and the Trustee with distinct half-health phases, vulnerabilities and attack warnings.
 - [x] 0.8.7 · Animate portraits and add a skill tree, objectives, saved dialogue, combat previews and sponsor ads.
@@ -40,6 +40,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] 0.8.13 · Add three manual slots, save previews, overwrite and deletion confirmations, and player screenshots.
 - [x] 0.8.14 · Add studio credits and optional playtest reports by clipboard or email draft.
 - [x] 0.8.15 · Reuse prepared props and verify the two-chapter profile and automated touch replay on iPhone 14 Pro Max.
+- [x] 0.8.16 · First impressions. Add a skippable Vestige login, live Arrears Row title menu, sponsored transfers, Terms of Survival app icon and local gameplay trailer.
 
 ### Remaining work
 

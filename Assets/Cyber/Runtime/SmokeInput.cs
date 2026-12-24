@@ -17,7 +17,21 @@ namespace Cyber
         Gamepad pad;
         int touchId;
 
-        IEnumerator Press(string prefix, int n=0)
+        IEnumerator Press(string prefix,int n=0)
+        {
+            yield return PressButton(prefix,n);
+            if (!coverVisible) yield break;
+            yield return Capture("transfer-"+coverArea,.28f);
+            if (coverVisible)
+            {
+                int events=game.Events.Count;
+                yield return PressButton("Skip",0);
+                if (coverVisible || game.Events.Count!=events) throw new Exception("Transfer skip affected the game");
+                Debug.Log("Verified transfer skip / "+S.area);
+            }
+        }
+
+        IEnumerator PressButton(string prefix,int n)
         {
             var matches = ui.Labels.Select((text,i)=>(text,i)).Where(b=>b.text.StartsWith(prefix,StringComparison.Ordinal)).ToList();
             if (matches.Count<=n)
@@ -448,6 +462,9 @@ namespace Cyber
             string result="Verified full input route / "+method;
             File.WriteAllText(Path.Combine(folder,"input.txt"),result);
             Debug.Log(result);
+#if UNITY_IOS && !UNITY_EDITOR
+            Screen.sleepTimeout=SleepTimeout.SystemSetting;
+#endif
             Application.Quit();
         }
     }

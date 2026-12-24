@@ -3,11 +3,11 @@ guid: a4da3121647e4c0bb6392f1814b9714f
 TextureImporter:
   serializedVersion: 13
   mipmaps:
-    enableMipMap: 1
+    enableMipMap: 0
     sRGBTexture: 1
   textureSettings:
     serializedVersion: 2
-    filterMode: 2
+    filterMode: 1
     wrapU: 1
     wrapV: 1
     wrapW: 1

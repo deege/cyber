@@ -96,6 +96,7 @@ namespace Cyber
                 image.type=Image.Type.Simple;
                 image.pixelsPerUnitMultiplier=1;
             }
+            if (g is RawImage raw) raw.uvRect=new Rect(0,0,1,1);
             var t = g.rectTransform;
             t.anchorMin = t.anchorMax = t.pivot = new(0, 1);
             t.localRotation = Quaternion.identity;
@@ -106,8 +107,15 @@ namespace Cyber
 
         internal void Box(float x, float y, float w, float h, string color = Card) => Part<Image>(x,y,w,h,color);
 
-        internal void Logo(float x, float y, float width) =>
-            Part<RawImage>(x,y,width,width*logo.height/logo.width,"#FFFFFF").texture = logo;
+        /// <summary>Reveal the wordmark without stretching it or leaking the crop into pooled portraits.</summary>
+        internal void Logo(float x,float y,float width,float reveal=1)
+        {
+            float height=width*logo.height/logo.width;
+            var image=Part<RawImage>(x,y,width,height*reveal,"#FFFFFF");
+            image.texture=logo;
+            image.uvRect=new Rect(0,1-reveal,1,reveal);
+            if (reveal<1) Box(x-8,y+height*reveal,width+16,3,White);
+        }
 
         /// <summary>Use the original HONETi slice borders and keep the tint independent of the source files.</summary>
         internal Image Plate(string id,float x,float y,float w,float h,string tone,float density=1)

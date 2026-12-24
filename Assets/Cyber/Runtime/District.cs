@@ -215,17 +215,30 @@ namespace Cyber
             }
         }
 
-        internal void Tick()
+        bool atTitle;
+        internal void Tick(bool title=false)
         {
             float dt = Time.unscaledDeltaTime;
             var t = camera.transform;
+            if (atTitle && !title) t.SetPositionAndRotation(destination,facing);
+            atTitle=title;
             t.position = Preferences.ReducedMotion ? destination : MoveTowards(t.position, destination, dt * 16);
             var rot = facing * Quaternion.Euler(-Look.y, (Effects.HoldAim?impactYaw:TargetYaw)+Look.x, 0);
             t.rotation = Preferences.ReducedMotion ? rot : Quaternion.RotateTowards(t.rotation, rot, dt * 430);
+            if (title) TitleView(t);
             if (!Preferences.ReducedMotion)
                 foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
             foreach (var mutant in mutants.Values) mutant.Tick(t.position, dt);
             Effects.Tick();
+        }
+
+        /// <summary>Slowly track the market from the entry lane without moving the party.</summary>
+        void TitleView(Transform view)
+        {
+            float phase=Preferences.ReducedMotion?0:Time.unscaledTime*.16f;
+            float drift=Mathf.Sin(phase);
+            var eye=new Vector3(10.35f+drift*.67f,1.56f+.12f*Mathf.Sin(phase*2),6.85f+Mathf.Cos(phase)*.7f);
+            view.SetPositionAndRotation(eye,Quaternion.Euler(-5f,-11f-4*drift,0));
         }
 
         void Build(Game g)

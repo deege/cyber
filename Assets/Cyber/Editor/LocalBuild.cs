@@ -8,7 +8,17 @@ namespace Cyber
     /// <summary>Local players only. Keep replay code out of the distributable demo.</summary>
     internal static class LocalBuild
     {
-        static void Smoke() => Build(true);
+        /// <summary>Allow headless input injection even when a player opens behind another window.</summary>
+        static void Smoke()
+        {
+            bool background=PlayerSettings.runInBackground;
+            try
+            {
+                PlayerSettings.runInBackground=true;
+                Build(true);
+            }
+            finally { PlayerSettings.runInBackground=background; }
+        }
 
         /// <summary>Give the local demo its own bundle ID without moving existing player preferences.</summary>
         static void Demo()
@@ -32,7 +42,7 @@ namespace Cyber
             try
             {
                 PlayerSettings.SetApplicationIdentifier(target,"games.deege.cyber.qa");
-                Build(true,BuildTarget.iOS,"Builds/iOS/QA");
+                Build(true,BuildTarget.iOS,"Builds/iOS/QA-"+PlayerSettings.bundleVersion);
             }
             finally { PlayerSettings.SetApplicationIdentifier(target,original); }
         }
@@ -57,7 +67,7 @@ namespace Cyber
             {
                 scenes = new[] { "Assets/Scenes/SampleScene.unity" },
                 target = target,
-                locationPathName = path ?? (smoke ? "Builds/Mac/cyber_v" : "Builds/Mac/cyber_demo_v") + PlayerSettings.bundleVersion + ".app",
+                locationPathName = path ?? "Builds/Mac/" + PlayerSettings.productName + (smoke ? " QA v" : " Demo v") + PlayerSettings.bundleVersion + ".app",
                 extraScriptingDefines = smoke ? new[] { "CYBER_SMOKE" } : Array.Empty<string>()
             });
             if (report.summary.result != BuildResult.Succeeded) throw new Exception(report.summary.result.ToString());

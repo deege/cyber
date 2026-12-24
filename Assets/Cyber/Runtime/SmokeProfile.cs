@@ -47,6 +47,9 @@ namespace Cyber
             string result=$"Verified profile route / {commands.Length} commands / {expected.Length} events";
             File.WriteAllText(Path.Combine(folder,"profile.txt"),info+"\n"+result);
             Debug.Log(result);
+#if UNITY_IOS && !UNITY_EDITOR
+            Screen.sleepTimeout=SleepTimeout.SystemSetting;
+#endif
             Application.Quit();
         }
 

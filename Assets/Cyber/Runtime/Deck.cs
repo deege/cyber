@@ -213,7 +213,7 @@ namespace Cyber
                 if (game.Searchable.Any()) Open("Loot");
                 return;
             }
-            if (!string.IsNullOrEmpty(here.to)) Play("travel");
+            if (!string.IsNullOrEmpty(here.to)) ShowCover(here.to,()=>Play("travel"));
             else Open(here.kind=="shop"?"Shop":"Talk");
         }
 
