@@ -282,6 +282,11 @@ namespace Cyber
                 yield return ReviewRoute(commands);
                 yield break;
             }
+            if (Environment.GetEnvironmentVariable("CYBER_RESCUE") is string step)
+            {
+                yield return CheckRescue(commands,step=="resume");
+                yield break;
+            }
             if (Environment.GetEnvironmentVariable("CYBER_PREVIOUS")=="1")
             {
                 Load("salvage");

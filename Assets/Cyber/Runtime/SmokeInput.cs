@@ -413,6 +413,7 @@ namespace Cyber
             yield return Capture("creation");
             foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
             yield return Press("Enter Arrears");
+            if (screen=="Slots") yield return Press("Start new run");
             yield return CheckOrientation();
             yield return Press("Pause");
             if (ui.Labels.Contains("Screenshot")!=CanScreenshot) throw new Exception("Unexpected Pause capture controls");
@@ -529,7 +530,14 @@ namespace Cyber
             if (screen!="Create" || !ui.Labels.Contains("Fighter")) throw new Exception("Cannot replay from ending");
             yield return Press("Guided opening");
             foreach (int point in Enumerable.Range(0,data.Points)) yield return Press("+",2);
+            string before=JsonUtility.ToJson(Saves.Read(data,"auto").S);
             yield return Press("Enter Arrears");
+            yield return Capture("protect-run");
+            yield return Press("Cancel");
+            if (screen!="Create" || before!=JsonUtility.ToJson(Saves.Read(data,"auto").S))
+                throw new Exception("Cancelled game replaced autosave");
+            yield return Press("Enter Arrears");
+            yield return Press("Start new run");
             if (screen!="HUD" || ShowingHints || game.Has("refused")) throw new Exception("Skipped opening failed");
             yield return Press("Life™ billing");
             yield return Press("Cancel Life™");

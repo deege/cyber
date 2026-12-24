@@ -33,7 +33,7 @@ namespace Cyber
                 world.Sync(restored,restore:true);
                 game=restored;
                 retrySlot=id;
-                Open("HUD");
+                Open(game.RescueCheckpoint?"Result":"HUD");
             }
             catch (Exception error) { SlotError("Cannot load this save.",error); }
         }
@@ -81,7 +81,7 @@ namespace Cyber
 
         void CloseSlots()
         {
-            if (pendingSlot==null) { Open(slotParent); return; }
+            if (pendingSlot==null || slotParent=="Create") { pendingSlot=null; Open(slotParent); return; }
             pendingSlot=null;
             Draw(true);
         }
@@ -98,7 +98,7 @@ namespace Cyber
 
         void SlotScreen()
         {
-            Frame(saving?"Save game":"Load game");
+            Frame(slotParent=="Create"?"New game":saving?"Save game":"Load game");
             if (pendingSlot!=null)
             {
                 ui.Text(42,140,W-84,100,prompt,30,White,true,true);
@@ -130,7 +130,7 @@ namespace Cyber
                 ui.Portrait(271,y+19,80,kit.Portraits[lead.job]);
                 float width=W-378-(actions?313:40);
                 ui.Text(367,y+6,width,38,F("{0}  /  {1}  ·  Lv {2}",lead.name,lead.job,lead.level),22,White,true);
-                ui.Text(367,y+44,width,32,data.Areas[state.area].name,21,Mint,true);
+                ui.Text(367,y+44,width,32,state.success?"Sol rescued · Chapter complete":data.Areas[state.area].name,21,Mint,true);
                 ui.Text(367,y+76,width,34,F("Turn {0}  /  Party {1}  /  {2} cr",state.turns,state.party.Count,state.credits),19,Muted);
             }
             if (actions) SlotActions(slot,y+23);

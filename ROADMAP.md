@@ -56,7 +56,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [ ] **0.8.26 · Sound** — Automated muted checks cover ambience, positional routing, warnings and music transitions. Listening review on speakers and headphones remains open.
 - [x] **0.8.27 · Narrative pacing** — Strengthen the rescue and give the broadcast a payoff that recalls the opening invoice without spoiling the campaign.
 - [x] **0.8.28 · Interface and accessibility** — Refine first-use guidance, compact controls, readability and controller navigation.
-- [ ] **0.8.29 · Reliability** — Preserve the rescue before leaving Success, protect existing runs and test save upgrades, restarts, performance and target hardware.
+- [x] **0.8.29 · Reliability** — Saved the rescue at Success, protected existing autosaves and verified recovery and upgrades on Mac. [Profiled Mac, iPhone and iPad](README.md#0829-checkpoint-and-device-checks).
 - [ ] **0.8.30 · External playtests** — Iterate on findings from human sessions, retest blockers and make a final balance pass.
 
 ### Playtest targets
@@ -66,7 +66,7 @@ Start informal sessions during 0.8. Aim for a 45–90 minute first run and a cle
 ### Remaining checks
 
 - **Playtests** — Use Feedback → Balance to record when Medics run out of ammo, whether players buy the refill and whether boss warnings are audible. Check if players discover Defend restores energy. In 1,000 fixed solo Caster runs with BurnRate v3, 73 fell at OR-9. Defending on an empty charge during windups cleared OR-9 in all 1,000 runs, with one later loss in the vault.
-- **Device checks** — Repeat the cold return to Arrears Row on iPhone. Recheck first sewer entry and test touch comfort, longer thermal sessions and remaining device layouts.
+- **Device checks** — Check touch comfort and sustained thermals on mobile. Verify Windows and a physical Steam Deck. Recheck the first sewer transfer, which took 46–48 ms on the mobile QA runs.
 
 ## Proposed milestones
 

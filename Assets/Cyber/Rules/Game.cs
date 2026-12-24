@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.16";
+        internal const string Revision = "1.17";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -19,6 +19,9 @@ namespace Cyber
         internal string Message { get; private set; }
         internal Member Lead => S.party[0];
         internal bool Over => S.success || Lead.hp <= 0;
+        /// <summary>Only the first chapter result can resume into active gameplay.</summary>
+        internal bool RescueCheckpoint => S.success && Lead.hp>0 && S.area=="city" && Has("rescued")
+            && !Has("second") && !Has("broadcast");
         internal Site Here => Data.At(S.area,S.cell);
         internal IEnumerable<Mutant> Local => S.enemies.Where(e => e.hp > 0 && Data.Spawns[e.id].area == S.area);
         internal Stats Sheet(Member m) => new(Data, m);
@@ -82,7 +85,7 @@ namespace Cyber
             Strikes.Clear();
             Impacts.Clear();
             SupportPulse = null;
-            if (command=="continue" && S.success && S.area=="city" && Has("rescued") && !Has("second"))
+            if (command=="continue" && RescueCheckpoint)
             {
                 S.success=false;
                 S.flags.Add("second");

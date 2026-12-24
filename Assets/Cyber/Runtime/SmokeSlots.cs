@@ -11,6 +11,52 @@ namespace Cyber
 {
     internal sealed partial class Shell
     {
+        /// <summary>Stop exactly at the rescue so the next process exercises the real autosave.</summary>
+        IEnumerator CheckRescue(string[] commands,bool resume)
+        {
+            string path=Path.Combine(folder,"rescue.json");
+            if (!resume)
+            {
+                game=Preview();
+                world.Sync(game,true);
+                Open("HUD");
+                foreach (string command in commands)
+                {
+                    if (command=="continue") break;
+                    if (command.StartsWith("choose")) Open("Talk");
+                    Play(command);
+                    if (screen=="Talk") Open("HUD");
+                    yield return null;
+                }
+                if (!game.RescueCheckpoint || screen!="Result") throw new Exception("Missing rescue");
+                File.WriteAllText(path,JsonUtility.ToJson(S));
+                yield return Capture("rescue-checkpoint");
+                Debug.Log("Verified rescue autosave before exit");
+            }
+            else
+            {
+                Load("auto");
+                if (screen!="Result" || !game.RescueCheckpoint || JsonUtility.ToJson(S)!=File.ReadAllText(path))
+                    throw new Exception("Rescue checkpoint lost");
+                Play("continue");
+                if (screen!="HUD" || !Saves.Read(data,"auto").Has("second")) throw new Exception("Missing second chapter");
+                Debug.Log("Verified rescue restart and continuation");
+                string previous=Path.Combine(folder,"previous.json");
+                if (File.Exists(previous))
+                {
+                    ES3.Save("snapshot",File.ReadAllText(previous),"test-0813-upgrade.es3");
+                    var old=Saves.Read(data,"upgrade");
+                    if (!old.Has("diverted") || old.S.area!="2A" || old.S.OpeningBalance!=old.S.credits)
+                        throw new Exception("Old Cold Storage checkpoint lost");
+                    Saves.Write(old,"upgrade");
+                    if (JsonUtility.ToJson(old.S)!=JsonUtility.ToJson(Saves.Read(data,"upgrade").S))
+                        throw new Exception("Upgraded snapshot changed on load");
+                    Debug.Log("Verified legacy Cold Storage save upgrade");
+                }
+            }
+            Application.Quit();
+        }
+
         /// <summary>Verify both HUD layouts and the clean capture path without spending an action.</summary>
         IEnumerator CheckCameraButton()
         {

@@ -54,7 +54,7 @@ namespace Cyber
         internal static bool Exists(string slot) => ES3.FileExists(Path(slot));
         internal static void Write(Game game, string slot)
         {
-            if (game.Fighting || game.Over) throw new InvalidOperationException("Cannot save now.");
+            if (game.Fighting || game.Over && !(slot=="auto" && game.RescueCheckpoint)) throw new InvalidOperationException("Cannot save now.");
             ES3.Save("snapshot", JsonUtility.ToJson(game.S), Path(slot));
         }
 
@@ -63,7 +63,7 @@ namespace Cyber
             string payload = ES3.Load<string>("snapshot", Path(slot));
             var state=JsonUtility.FromJson<State>(payload);
             var game=new Game(data,state);
-            if (state.party.Count is <1 or >4 || game.Over || state.facing is <0 or >3 ||
+            if (state.party.Count is <1 or >4 || game.Over && !game.RescueCheckpoint || state.facing is <0 or >3 ||
                 state.bag.Any(id=>!data.Items.ContainsKey(id)) || state.enemies.Any(e=>!data.Spawns.ContainsKey(e.id)))
                 throw new ArgumentException("Invalid party or map data.");
             foreach (var member in state.party.Concat(state.reserve))

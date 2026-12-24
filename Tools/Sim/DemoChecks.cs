@@ -40,6 +40,12 @@ namespace Cyber
             printer.S.area="city";
             printer.S.cell=data.Sites["SolCity"].cell;
             Check(printer.Act("choose 0") && printer.S.party.Last().id=="Sol","meet Sol under the tracks");
+            printer.S.success=true;
+            Check(printer.RescueCheckpoint && printer.Act("continue") && !printer.RescueCheckpoint &&
+                !printer.Act("continue"),"resume rescue only once");
+            printer.S.success=true;
+            printer.S.flags.Add("broadcast");
+            Check(!printer.RescueCheckpoint && !printer.Act("continue"),"final result is not a rescue checkpoint");
             Benefits(data);
             Supplies(data);
             Landing(data);

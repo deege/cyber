@@ -206,7 +206,12 @@ namespace Cyber
             world.Sync(game);
             world.Feedback(game);
             score.Respond(game,command);
-            if (game.Over) { Open("Result"); return; }
+            if (game.Over)
+            {
+                Open("Result");
+                if (game.RescueCheckpoint) Autosave();
+                return;
+            }
             if (S.area != area || command=="continue")
             {
                 Open("HUD");
@@ -359,8 +364,9 @@ namespace Cyber
                 ui.Button(W-97,y,66,59,"+",remaining==0 ? null : () => { extra[n]++; Draw(); });
             }
             ui.Button(32,623,300,72,TipsLabel(guideNewGame),()=>{ guideNewGame=!guideNewGame; Draw(); });
-            ui.Button(344,623,W-376,72,remaining==0 ? "Enter Arrears Row" : "Allocate remaining points",remaining==0 ? () =>
+            void StartRun()
             {
+                pendingSlot=null;
                 int seed = Environment.TickCount;
 #if CYBER_SMOKE
                 if (folder != null) seed = 1;
@@ -370,7 +376,16 @@ namespace Cyber
                 world.Sync(game);
                 Open(S.guided?"Talk":"HUD");
                 Autosave();
-            } : null,true);
+            }
+            void Enter()
+            {
+                if (!Saves.Exists("auto")) { StartRun(); return; }
+                slotParent="Create";
+                slots=Saves.List(data);
+                screen="Slots";
+                Confirm(slots[0],"Replace this autosave? Your manual saves will stay intact.","Start new run",StartRun);
+            }
+            ui.Button(344,623,W-376,72,remaining==0 ? "Enter Arrears Row" : "Allocate remaining points",remaining==0?Enter:null,true);
         }
     }
 }
