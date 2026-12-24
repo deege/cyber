@@ -1,0 +1,7 @@
+# Terms of Survival development
+
+## Local build disk budget
+
+- Prefer `python3 Tools/build-hygiene.py mac qa` or `python3 Tools/build-hygiene.py mac demo` instead of invoking the local Unity build directly; these call the existing Smoke/Demo method and apply retention only after success. If invoking Unity directly, after a successful verified Mac QA or demo build run `python3 Tools/build-hygiene.py mac-retention --apply`. It keeps the newest two distinct numbered, structurally verified local apps per QA/demo identity and skips in-use bundles. Without `--apply` it only lists candidates.
+- For command-line iOS QA builds run `python3 Tools/build-hygiene.py xcode -- -project Builds/iOS/QA-<version>/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -destination generic/platform=iOS build` (add applicable signing flags). The wrapper allocates job-owned DerivedData and, only after a successful build with the expected QA product and no open handles, removes its intermediates. It retains the product, symbols and logs, and preserves failed/in-use scratch for diagnosis. Xcode GUI builds bypass this wrapper.
+- Don't delete arbitrary build trees, Unity Library caches, editable source/media, save files or active outputs. iOS exports, deployment packages and manual QA records are not pruned by the Mac rule. Keep generated previews/renders and source audio if output verification fails; remove only job-owned disposable frame sequences once a finished matching video has been verified.
