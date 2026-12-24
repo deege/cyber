@@ -41,6 +41,8 @@ Open **Credits** from the main menu or results to see the Deege Games credit and
 
 ## 0.7 · Local demo
 
+For the 0.8.30 playtest round, use the [player introduction](Playtests/Start.md) and keep the [facilitator guide and tracking sheets](Playtests/README.md) separate.
+
 Run both chapters from New game. At the first Success, select **Follow Sol** to keep your party and begin the next chapter. Open **Field guide** for routes and controls. Save manually before replacing a run. The rescue reflects whether Sol followed you or met you under the tracks. The last broadcast closes the demo with a disputed copy of the opening invoice.
 
 - **0.3 Combat** — Claims aides halve damage to allies. Select an enemy by name. Breach interrupts a charge once until that enemy strikes. Cover and Foam block Repo husk pushes and Repo clerk sight jams. Defend also clears a jam. Use Breach, spend Override once per enemy per fight, or vent a live pipe. Defend restores 2 NE. Ad vectors resist nano damage and drop ammo. ClotCo OR-9 guards the outfall.

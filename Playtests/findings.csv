@@ -1,0 +1,1 @@
+finding_id,session_id,build,input,area,elapsed_min,action,player_words,expected,observed,workaround,impact,interpretation,repro_steps,fix_reference,retest_build,retest_result
