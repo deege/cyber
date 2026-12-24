@@ -74,7 +74,7 @@ namespace Cyber
             {
                 var job=data.Jobs[game.Actor.job];
                 ui.Text(Edge+12,325,99,58,job.ability,19,Blue,true);
-                ui.Text(Edge+127,325,241,58,job.brief,19,White);
+                ui.Text(Edge+127,325,241,58,game.Braced(Mark) && job.id=="Fighter"?"Guard only · cannot interrupt":job.brief,19,White);
             }
         }
 
@@ -93,7 +93,7 @@ namespace Cyber
             if (game.WindingUp(foe))
             {
                 ui.Plate("Warning02",x+14,y+51,24,24,Gold);
-                ui.Text(x+47,y+49,317,29,"INCOMING SWEEP",19,Gold,true);
+                ui.Text(x+47,y+49,317,29,game.Threat(foe),19,Gold,true);
                 return;
             }
             ui.Text(x+14,y+49,170,28,F("Attack reach  {0} m",world.Metres(type.range)),18,Muted,true);
@@ -201,9 +201,10 @@ namespace Cyber
             ui.Text(x+6,y,72,29,a.name,19,ui.Accent,true);
             ui.Plate("Bolt",x+80,y+3,23,23,ui.Accent);
             ui.Text(x+105,y,40,29,a.nano.ToString(),19,ui.Accent,true);
-            if (!game.Foes.Any(game.WindingUp)) return;
+            var threat=game.WindingUp(Mark)?Mark:game.Foes.FirstOrDefault(game.WindingUp);
+            if (threat==null) return;
             ui.Box(x+149,y,231,29,"#702128");
-            ui.Text(x+149,y,231,29,"INCOMING SWEEP",18,White,true,true);
+            ui.Text(x+149,y,231,29,game.Threat(threat),18,White,true,true);
         }
 
         void VentKey(float x,int y)

@@ -8,7 +8,12 @@ namespace Cyber
     internal sealed partial class Game
     {
         readonly List<string> order = new();
-        readonly HashSet<string> winding = new(), overridden = new();
+        readonly HashSet<string> winding = new(), overridden = new(), braced = new();
+
+        /// <summary>A second Breach still guards and hits, but cannot cancel the follow-up strike.</summary>
+        internal bool Braced(Mutant e) => braced.Contains(e.id);
+        internal Phrase Threat(Mutant e) => Braced(e) ? "BRACED · DEFEND" :
+            Type(e).shove ? "ROW PUSH · DEFEND" : Type(e).status=="Scrambled" ? "AIM JAM · DEFEND" : "INCOMING SWEEP";
         internal bool Shielded(Mutant enemy) => Foes.Any(x => x != enemy && x.hp > 0 && Type(x).behavior == "ward");
         internal bool CanOverride(Mutant enemy) => !overridden.Contains(enemy.id) && InRange(enemy,3)
             && (order.Contains(enemy.id) || WindingUp(enemy));
@@ -81,6 +86,7 @@ namespace Cyber
             if (op == "defend")
             {
                 Apply(m, "Cover");
+                m.statuses.RemoveAll(s=>s.id=="Scrambled");
                 m.nano = Math.Min(Sheet(m)["Energy"],m.nano + 2);
                 Say(F("{0} takes cover and recharges.",m.name));
                 return EndAction();
@@ -163,7 +169,7 @@ namespace Cyber
             {
                 Apply(m, "Cover");
                 Hit(foe,BreachPower(foe),Weapon(m)?.id=="bar" ? "bar" : "strike");
-                winding.Remove(foe.id);
+                if (!Braced(foe) && winding.Remove(foe.id)) braced.Add(foe.id);
             }
             else if (m.job == "Tech" && CanOverride(foe))
             {
@@ -203,7 +209,7 @@ namespace Cyber
         internal int Resolved(Mutant foe,int damage) =>
             Math.Min(foe.hp, Math.Max(1, Shielded(foe) ? damage / 2 : damage));
 
-        internal int BreachPower(Mutant foe) => Sheet(Actor)["Melee"] + (WindingUp(foe) ? 6 : 2);
+        internal int BreachPower(Mutant foe) => Sheet(Actor)["Melee"] + (WindingUp(foe) && !Braced(foe) ? 6 : 2);
 
         void Hit(Mutant foe, int damage, string source, bool critical=false)
         {
@@ -246,6 +252,7 @@ namespace Cyber
                 Foes.Clear();
                 winding.Clear();
                 overridden.Clear();
+                braced.Clear();
                 order.Clear();
                 foreach (var m in S.party) m.statuses.Clear();
                 return true;
@@ -295,12 +302,16 @@ namespace Cyber
             }
             if (b.windupBonus > 0 && winding.Add(e.id))
             {
-                if (InFinalPhase(e)) Say(F("{0} charges {1}. {2}",b.name,b.phase,b.warning));
+                if (Braced(e)) Say(F("{0} resists Breach until it strikes. Defend or use Override.",b.name));
+                else if (b.shove) Say(F("{0} will knock a row back. Defend to hold position.",b.name));
+                else if (b.status=="Scrambled") Say(F("{0} targets weapon sights. Defend to block the jam.",b.name));
+                else if (InFinalPhase(e)) Say(F("{0} charges {1}. {2}",b.name,b.phase,b.warning));
                 else Say(F(b.id == "surgeon" ? "{0} / Quota unmet. Scheduling elective amputation." :
                     "{0} winds up a row sweep. Defend or move away.",b.name));
                 return;
             }
             winding.Remove(e.id);
+            braced.Remove(e.id);
             Strikes.Add(e.id);
             var candidates = Targets(e).ToList();
             var victim = b.behavior == "hunt" ? candidates.OrderBy(x => x.hp).First()
@@ -329,8 +340,19 @@ namespace Cyber
             m.hp -= damage;
             if (b.drain>0 && InFinalPhase(e)) m.nano=Math.Max(0,m.nano-b.drain);
             S.taken += damage;
-            if (!string.IsNullOrEmpty(b.status) && Roll(ref S.combat) >= stats["Neural"]) Apply(m, b.status);
             Say(F("{0} hit {1} for {2}.",b.name,m.name,damage));
+            bool covered=m.statuses.Any(s=>s.id=="Cover" || s.id=="Foam");
+            if (m.hp>0 && b.shove && !covered && !m.rear)
+            {
+                m.rear=true;
+                Say(F("{0} knocked to the rear.",m.name));
+            }
+            if (!string.IsNullOrEmpty(b.status) && (b.status!="Scrambled" || !covered) &&
+                Roll(ref S.combat)>=stats["Neural"])
+            {
+                Apply(m,b.status);
+                if (b.status=="Scrambled") Say(F("{0} lost 35 accuracy. Defend to reset sights.",m.name));
+            }
             if (m.hp != 0) return;
             S.downs++;
             if (Recall(m)) return;

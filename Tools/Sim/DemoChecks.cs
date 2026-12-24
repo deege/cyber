@@ -26,6 +26,7 @@ namespace Cyber
             Supplies(data);
             Landing(data);
             Battle(data);
+            Tactics(data);
             Phases(data);
             Rooms(data,json);
             Pumps(data,json);
@@ -242,6 +243,43 @@ namespace Cyber
             int reflex=g.Sheet(g.Lead)["Reflexes"];
             Check(g.Act("choose 0") && g.S.bag.Count(id=>id=="treads")==1 && g.Act("equip lead treads") &&
                 g.Sheet(g.Lead)["Reflexes"]==reflex+2 && g.Open(32,33),"persistent unique reward");
+        }
+
+        static void Tactics(Catalog data)
+        {
+            Game Charge(bool clerk)
+            {
+                var g=Fresh(data);
+                g.S.area=clerk?"mile":"2B";
+                g.S.cell=clerk?41:32;
+                g.S.flags.Add("clocked");
+                foreach (var e in g.Local)
+                {
+                    if (e.id==(clerk?"collector":"foreman")) e.revealed=true;
+                    else e.hp=0;
+                }
+                Check(g.Act("turn 1") && g.Fighting,"tactic contact");
+                if (!g.WindingUp(g.Foes.Single())) Check(g.Act("turn 1"),"charge");
+                Check(g.WindingUp(g.Foes.Single()),"tactic telegraph");
+                g.S.combat=11;
+                return g;
+            }
+
+            var push=Charge(false);
+            Check(push.Act("turn 1") && push.Lead.rear,"exposed front pushed");
+            var guard=Charge(false);
+            Check(guard.Act("defend") && !guard.Lead.rear,"cover holds row");
+            var jam=Charge(true);
+            int aim=jam.Sheet(jam.Lead)["Accuracy"];
+            Check(jam.Act("turn 1") && jam.Sheet(jam.Lead)["Accuracy"]==aim-35,"sights jammed");
+            Check(jam.Act("defend") && jam.Sheet(jam.Lead)["Accuracy"]==aim,"reset sights");
+            var block=Charge(true);
+            Check(block.Act("defend") && block.Sheet(block.Lead)["Accuracy"]==aim,"prevent jam");
+            var duel=Charge(false);
+            var foe=duel.Foes.Single();
+            foe.hp=60;
+            Check(duel.Act("ability foreman") && duel.Braced(foe) && !duel.Strikes.Any(),"interrupt");
+            Check(duel.Act("ability foreman") && !duel.Braced(foe) && duel.Strikes.Contains(foe.id),"follow-up strike");
         }
 
         static void Phases(Catalog data)

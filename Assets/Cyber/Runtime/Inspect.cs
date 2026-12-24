@@ -32,7 +32,7 @@ namespace Cyber
                 Math.Min(100,stats["Accuracy"]),Math.Min(100,stats["Critical"]),gun?"1 round":stats.Weapon?.ammo==true?"Empty · melee":"Melee"),game.CanAttack(e),
                 !gun && game.Protected(a)?"Rear row":"Out of range");
             Phrase effect=a.job=="Medic"?F("Restore up to {0} HP, revive, purge and shield.",14+stats["Nano"]):
-                a.job=="Fighter"?F("{0} dmg, guard and interrupt.",game.Resolved(e,game.BreachPower(e))):
+                a.job=="Fighter"?F(game.Braced(e)?"{0} dmg and guard. Target resists interrupt.":"{0} dmg, guard and interrupt.",game.Resolved(e,game.BreachPower(e))):
                 a.job=="Tech"?F("{0} dmg, interrupt or cancel a turn.",game.Resolved(e,stats["Tech"]+6)):
                 F("{0} dmg, arcs to another target.",game.Resolved(e,stats["Nano"]+3));
             Row(F("{0}   /   2 NE",data.Jobs[a.job].ability),effect,CombatAction(1).click!=null,
@@ -46,7 +46,7 @@ namespace Cyber
                     world.Metres(p.range)):p.note;
                 Row(F("{0}   /   {1} NE",p.name,p.energy),info,a.nano>=p.energy && (!offensive || game.InRange(e,p.range)),a.nano<p.energy?"Low energy":"Out of range");
             }
-            Row("Defend","Take cover and restore up to 2 NE.",true);
+            Row("Defend","Block pushes, clear aim jams and regain 2 NE.",true);
             ui.Text(31,666,W-62,40,"Damage includes defenses and remaining health. Critical hits may deal more.",19,Muted);
         }
     }

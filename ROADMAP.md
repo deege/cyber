@@ -48,7 +48,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 ### 0.8.20 through 0.8.30 · before the public demo
 
 - [x] **0.8.20 · Exploration** — Divert the Cold Storage pumps to open the west shortcut and flood the direct return. Backwash has a free flood release, a crew walk, a shift puzzle and a guarded staff locker. Both routes keep the rescue mandatory.
-- [ ] **0.8.21 · Tactical combat** — Give enemies ways to disrupt formation, interfere with equipment or call for help. Review repeated interrupts and defensive choices.
+- [x] **0.8.21 · Tactical combat** — Give enemies ways to disrupt formation, interfere with equipment or call for help. Review repeated interrupts and defensive choices.
 - [ ] **0.8.22 · Boss identity** — Make OR-9's unnecessary surgery and the Trustee's repossessions require distinct tactics and give each a recognizable silhouette.
 - [ ] **0.8.23 · Corporate economy** — Make supplies, care, travel and helping companions compete for credits. Show the financial consequences on an expedition statement. Keep a viable no-purchase route.
 - [ ] **0.8.24 · Companions and storytelling** — Add party exchanges, reactions to discoveries and more expressive portraits.

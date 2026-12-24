@@ -47,7 +47,7 @@ namespace Cyber
         public string id, name, behavior, status, model;
         public string intro, phase, warning;
         public int phaseAt, drain;
-        public bool allRows;
+        public bool allRows, shove;
         public int hp, initiative, range, damage, armor, reward, xp, windupBonus, resist, ammo;
     }
 

@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "revision": "1.8.20",
+  "revision": "1.8.21",
   "schema": 1,
   "points": 4,
   "scenes": ["SampleScene"],
@@ -8,7 +8,7 @@
     {
       "id": "Fighter",
       "ability": "Breach",
-      "brief": "Interrupt a windup and guard",
+      "brief": "Guard and break a charge",
       "stats": [5,3,5,1,2,2,2],
       "kit": ["bar","vest","plate"],
       "programs": [],
@@ -432,6 +432,7 @@
       "duration": 3,
       "stacking": "refresh"
     },
+    {"id": "Scrambled", "stat": "Accuracy", "amount": -35, "duration": 3, "stacking": "refresh"},
     {
       "id": "Lag",
       "stat": "Reflexes",
@@ -448,7 +449,7 @@
     }
   ],
   "beasts": [
-    {"id": "clerk", "name": "Repo clerk", "ammo": 5, "model": "Porter", "hp": 37, "range": 2, "damage": 9, "initiative": 7, "reward": 9, "xp": 15, "behavior": "hunt", "status": "Lag", "resist": 6},
+    {"id": "clerk", "name": "Repo clerk", "ammo": 5, "model": "Porter", "hp": 37, "range": 2, "damage": 9, "initiative": 7, "reward": 9, "xp": 15, "behavior": "hunt", "windupBonus": 3, "status": "Scrambled", "resist": 6},
     {"id": "copy", "name": "Spare citizen", "model": "Brute", "hp": 45, "range": 1, "damage": 11, "initiative": 6, "reward": 9, "xp": 16, "behavior": "random", "armor": 3},
     {"id": "trustee", "name": "The Trustee",
       "intro": "You own your memories. We own the originals.", "phaseAt": 54, "phase": "Asset seizure",
@@ -481,7 +482,7 @@
       "xp": 12
     },
     {
-      "id": "debt",
+      "id": "debt", "shove": true,
       "name": "Repo husk",
       "hp": 30,
       "windupBonus": 4,

@@ -29,7 +29,7 @@ namespace Cyber
             Row("Navigation","North increases the second coordinate. Use WASD or the left stick to step, Q/E or shoulders to turn. Stand on a contact square to interact.");
             Row("Hide HUD","H or left stick click toggles the panel. Space or X interacts or attacks. In compact view swipe low to step, swipe high to turn, drag centrally to look. Tap the eye to restore the panel.");
             Row("Targeting","Tap or click a foe or its card. T cycles, Shift+T reverses. Flick the right stick toward a foe or cycle with the left trigger. Selecting is free. Attack separately.");
-            Row("Combat","Defend restores 2 NE. Breach interrupts. Override works once per target. Vent clears a hazard. Search remains after combat for credits and ammo.");
+            Row("Combat","Defend clears aim jams and restores 2 NE. Cover or foam stops pushes and jams. After Breach interrupts, the next charge resists Breach. Override works once per foe.");
             Row("Party","Sheet spends points on attributes and training. Rows opens Formation so you can talk and finish favors. Coverage sells maps and insurance for game credits.");
         }
 
