@@ -27,6 +27,10 @@ namespace Cyber
                 Play(command);
                 if (screen=="Talk") Open("HUD");
                 yield return null;
+                if (S.area=="mile" && S.cell==45)
+                    yield return WorldView(game.Has("power")?"ward-online":"ward-sold",0,14);
+                if (S.area=="vault" && S.cell==22 && !game.Fighting)
+                    yield return WorldView("vault-lots",90,8);
                 var boss=game.Boss;
                 if (boss!=null && game.WindingUp(boss))
                     yield return Capture(game.Type(boss).id+(game.InFinalPhase(boss)?"-phase":"-charge"),.9f);
@@ -34,6 +38,18 @@ namespace Cyber
             }
             if (!game.Has("broadcast") || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
                 throw new Exception("Review route diverged");
+            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game.S.cell=31;
+            game.Act("choose 0");
+            game.S.cell=data.Sites["Hex"].cell;
+            game.Act("choose 0");
+            game.S.flags.Add("rescued");
+            game.Lead.hp=1;
+            world.Sync(game,true);
+            Open("Formation");
+            yield return Capture("party-poses");
+            Contact(S.party[1]);
+            yield return Capture("debrief");
             Debug.Log("Verified demo review route");
             Application.Quit();
         }

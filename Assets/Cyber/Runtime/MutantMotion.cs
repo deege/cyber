@@ -168,7 +168,16 @@ namespace Cyber
         /// <summary>Apply recoil and knee flexion to the freshly sampled humanoid pose, in actor space.</summary>
         void LateUpdate()
         {
-            if (settled || !spine || hp>0 && flinch<=0) return;
+            if (settled || !spine) return;
+            if (hp>0 && primed && !walk.Moving && flinch<=0 && !Preferences.ReducedMotion)
+            {
+                // Lean over the target while holding the swipe, without shifting the planted feet.
+                float lean=8+3*Mathf.Sin(Time.time*4);
+                spine.Rotate(transform.right,lean,Space.World);
+                head.Rotate(transform.right,-lean*.7f,Space.World);
+                armR.Rotate(transform.right,-lean,Space.World);
+            }
+            if (hp>0 && flinch<=0) return;
             float hit=Impact;
             bool electric=source=="nano" || source=="override";
             float twist=source=="bar" || source=="strike"?32:electric?18*Mathf.Sin(flinch*72):6;

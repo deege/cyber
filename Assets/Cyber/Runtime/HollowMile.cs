@@ -36,6 +36,27 @@ namespace Cyber
             if (cell%2==0) lighting.Lamp(end-n,4.86f,"#FF9963",.72f);
         }
 
+        GameObject darkWard,liveWard;
+
+        /// <summary>The breaker also powers the dialysis sign and the lift guide strips.</summary>
+        GameObject WardCircuit(bool live)
+        {
+            var circuit=new GameObject(live?"Ward power":"Ward blackout").transform;
+            circuit.SetParent(root,false);
+            var face=Cell(45)+forward*4.38f+up*3.16f;
+            string color=live?"#50FFC4":"#FF7046";
+            kit.Panel(circuit,face,new(4.32f,1.02f,.18f),"#141729");
+            kit.Sign(circuit,live?"DIALYSIS   /   ONLINE":"DIALYSIS   /   SOLD",face+back*.11f,0,3.9f,color,true,.67f);
+            foreach (int side in new[]{-1,1})
+            {
+                var post=Cell(45)+forward*4.38f+right*side*2.04f;
+                kit.Panel(circuit,post+up*1.34f,new(.11f,2.68f,.16f),color,live?2:.35f);
+                kit.Panel(circuit,Cell(62)+right*side*2.1f+back*.52f+up*1.68f,new(.15f,3.36f,.12f),color,1.4f);
+            }
+            if (live) kit.Air(circuit,face+back*.2f,new(6,2.6f),"#56FFC94B",AirEffect.Halo);
+            return circuit.gameObject;
+        }
+
         void Auction()
         {
             kit.Panel(root,new(14,-.39f,17),new(85,.5f,85),"#4B3B40");
@@ -63,7 +84,12 @@ namespace Cyber
                 kit.Air(root,foot+up*1.32f,new(2,3),"#EEB16880");
                 lighting.Lamp(foot,3.55f,"#FF592E",1.05f);
             }
+            darkWard=WardCircuit(false);
+            liveWard=WardCircuit(true);
             Module("Prop_Antenna_03",Cell(52)+left*1.83f);
+            var relay=Cell(52)+left*1.83f;
+            kit.Prop(root,"Prop_Antenna_03",relay+up*5.1f,new(1.35f,6.4f,1.35f),90);
+            kit.Air(root,relay+up*8.34f,new(1.35f,1.35f),"#FF463BAC",AirEffect.Halo);
             kit.Prop(root,"Bld_Pipe_Large_Group",Cell(43)+up*5.88f,new(18,1.48f,1.28f));
             Marquee(Cell(35)+up*3.9f,0,"R & R    /    100% DIVESTED",accent);
         }
@@ -104,7 +130,11 @@ namespace Cyber
                     var pod=end+side*i*.79f;
                     Plant("Prop_Specimen_Tank_01",pod+up*1.62f,new(1.41f,3.24f,1.32f),yaw+180);
                     Plant("Prop_Alien_Specimen_01",pod+up*1.61f-n*.24f,new(.66f,1.55f,.57f),yaw+180);
-                    lighting.Lamp(pod-n,2.81f,i==1?"#34E5DC":"#FF4361",.92f);
+                    string hue=i==1?"#34E5DC":"#FF4361";
+                    lighting.Lamp(pod-n,2.81f,hue,.92f);
+                    var plate=pod-n*.7f+up*1.82f;
+                    kit.Panel(root,plate,new(1.1f,.31f,.06f),"#07182C",0,yaw);
+                    kit.Sign(root,Phrase.F("LOT {0}",cell*10+dir*2+(i+1)/2),plate-n*.04f,yaw,.91f,hue,true,.23f);
                 }
             }
             else Plant("Bld_Wall_Reactor_01",end+n*.31f+up*1.92f,new(3.15f,3.84f,.81f),yaw+180);

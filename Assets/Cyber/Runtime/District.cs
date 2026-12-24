@@ -78,6 +78,12 @@ namespace Cyber
             destination = Cell(s.cell) + up * 1.56f;
             facing = Quaternion.Euler(0, s.facing * 90, 0);
             if (rebuild) camera.transform.SetPositionAndRotation(destination, facing);
+            if (Ruins)
+            {
+                bool power=game.Has("power");
+                liveWard.SetActive(power);
+                darkWard.SetActive(!power);
+            }
             SyncWarnings(game);
             foreach (var e in s.enemies)
             {
@@ -150,7 +156,9 @@ namespace Cyber
                 if (Game.Distance(other.cell,game.S.cell)<Game.Distance(enemy.cell,game.S.cell)) nearer++;
                 else farther++;
             }
-            return center+Cross(up,ray)*(.74f*(nearer-farther)/Mathf.Max(1,nearer+farther));
+            // Leave a clear lane to the taller unit behind a Claims aide.
+            float offset=game.Type(enemy).behavior=="ward"?1.02f:.74f;
+            return center+Cross(up,ray)*(offset*(nearer-farther)/Mathf.Max(1,nearer+farther));
         }
 
         internal void Track(string id) =>
