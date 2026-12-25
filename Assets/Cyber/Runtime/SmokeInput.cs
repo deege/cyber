@@ -440,6 +440,7 @@ namespace Cyber
                 string label=S.area=="city" && S.cell==22 && S.party.Count==1 ? "city" :
                     command=="buy mesh" ? "compare" :
                     S.area=="1A" && S.cell==42 && !game.Fighting ? "hazard" :
+                    game.Foes.Any(game.WindingUp) && !captured.Contains("warning") ? "warning" :
                     S.party.Count<4 || game.Over ? null :
                     game.Fighting ? game.Foes.Count>1 ? "group" : "battle" :
                     game.MapAvailable ? "party-map" : "party-route";
@@ -469,10 +470,21 @@ namespace Cyber
                 }
                 if (label=="group")
                 {
+                    var target=Mark;
+                    yield return Press("Inspect");
+                    yield return Capture("inspect");
+                    yield return Press("Back");
+                    if (game.Actor.programs.Count>0)
+                    {
+                        yield return Press("Nano");
+                        yield return Capture("programs");
+                        yield return Press("Back");
+                    }
                     yield return Press("Hide HUD");
                     yield return Press("Actions");
                     yield return Capture("group-compact");
                     yield return Press("Show HUD");
+                    if (Mark!=target) throw new Exception("Lost combat target");
                 }
                 if (S.turns!=turn) throw new Exception("Layout check spent a turn");
             }

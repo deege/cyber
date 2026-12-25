@@ -80,14 +80,20 @@ namespace Cyber
             }
         }
 
+        string ProgramBlock(Product p) => game.Actor.nano<p.energy ? "Low energy" :
+            string.IsNullOrEmpty(p.effect) && !game.InRange(Mark,p.range) ? "Out of range" : null;
+
         void Programs()
         {
-            Frame(F("Programs   /   {0} NE",game.Actor.nano));
+            Frame(F("Programs   /   {0} · {1} NE",game.Actor.name,game.Actor.nano));
             int i=0;
             foreach (var id in game.Actor.programs)
             {
                 var p = data.Items[id];
-                ui.Button(42,126+i*98,W-84,78,F("{0}    /    {1} NE    /    {2}",p.name,p.energy,p.range>0 ? F("{0} dmg before resistance",game.NanoDamage(game.Actor,p)) : (Phrase)p.note),game.Actor.nano<p.energy ? null : ()=>
+                string block=ProgramBlock(p);
+                Phrase info=block!=null ? block : !string.IsNullOrEmpty(p.effect) ? p.note :
+                    F("{0} dmg to {1}",game.Resolved(Mark,game.NanoDamage(game.Actor,p)-game.Resistance(Mark)),TargetName(Mark));
+                ui.Button(42,126+i*98,W-84,78,F("{0}    /    {1} NE    /    {2}",p.name,p.energy,info),block!=null ? null : ()=>
                 {
                     if (string.IsNullOrEmpty(p.effect)) Play("cast "+id+" "+action);
                     else { action="cast "+id+" "; Open("Target"); }
@@ -102,7 +108,8 @@ namespace Cyber
             int i=0;
             foreach (var m in S.party)
             {
-                ui.Button(42,126+i*98,W-84,78,F("{0}    /    {1} HP",m.name,m.hp),()=>Play(action+m.id));
+                ui.Button(42,126+i*98,W-84,78,F("{0}    /    {1} HP",m.name,m.hp),
+                    m.hp==0 && action!="medic " ? null : ()=>Play(action+m.id));
                 i++;
             }
         }

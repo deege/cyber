@@ -73,8 +73,9 @@ namespace Cyber
             else
             {
                 var job=data.Jobs[game.Actor.job];
-                ui.Text(Edge+12,325,99,58,job.ability,19,Blue,true);
-                ui.Text(Edge+127,325,241,58,game.Braced(Mark) && job.id=="Fighter"?"Guard only · cannot interrupt":job.brief,19,White);
+                string block=AbilityBlock();
+                ui.Text(Edge+12,325,109,58,job.ability,19,Blue,true);
+                ui.Text(Edge+127,325,241,58,block??(game.Braced(Mark) && job.id=="Fighter"?"Hit and guard · no interrupt":job.brief),19,block==null?White:Gold);
             }
         }
 
@@ -86,9 +87,10 @@ namespace Cyber
             string tone=selected?Red:Muted;
             if (selectable) ui.Button(x,y,380,TargetHeight,TargetName(foe),()=>SelectEnemy(foe),caption:"");
             else ui.Panel(x,y,380,TargetHeight,"#101C1BFA","#46605B");
-            ui.Plate("Crosshair",x+13,y+9,24,24,tone);
-            ui.Text(x+44,y+5,80,32,selected?"TARGET":"ENEMY",18,tone,true);
-            ui.Text(x+131,y+4,235,33,TargetName(foe),23,White,true);
+            if (selected) ui.Plate("Crosshair",x+10,y+7,28,28,Red);
+            ui.Text(x+42,y+5,76,32,selected?"Target":"Enemy",18,tone,true);
+            ui.Text(x+122,y+4,163,33,TargetName(foe),22,White,true);
+            ui.Text(x+288,y+5,81,32,F("{0} HP",foe.hp),18,tone,true,true);
             Gauge(x+14,y+40,352,7,foe.hp,type.hp,tone);
             if (game.WindingUp(foe))
             {
@@ -96,18 +98,23 @@ namespace Cyber
                 ui.Text(x+47,y+49,317,29,game.Threat(foe),19,Gold,true);
                 return;
             }
-            ui.Text(x+14,y+49,170,28,F("Attack reach  {0} m",world.Metres(type.range)),18,Muted,true);
-            ui.Text(x+192,y+49,174,28,F("Blocks {0} nano dmg",game.Resistance(foe)),18,Muted,true);
+            ui.Text(x+14,y+49,170,28,F("Reach  {0} m",world.Metres(type.range)),18,Muted,true);
+            if (game.Shielded(foe)) ui.Text(x+192,y+49,174,28,"Aide shield",18,Gold,true);
+            else if (game.Resistance(foe)>0)
+                ui.Text(x+192,y+49,174,28,F("Blocks {0} nano dmg",game.Resistance(foe)),18,Muted,true);
         }
 
-        /// <summary>Keep targeting available during boss broadcasts.</summary>
+        /// <summary>Keep Inspect with the targets and boss broadcasts below the overhead marker.</summary>
         void EncounterTools()
         {
             int y=Compact ? ListBottom+36 : TargetsOnLeft ? 14+game.Foes.Count*TargetStep :
                 game.Foes.Count>1 ? ListBottom : 14;
+            if (!Compact || tray)
+                ui.Button(16,y+(Compact && !note.Empty?68:0),174,59,"Inspect",()=>Open("Inspect"),icon:"Map_Target",size:21);
             var boss=game.Boss;
             if (boss!=null && note.Empty)
             {
+                y=Compact?455:517;
                 var b=game.Type(boss);
                 bool final=game.InFinalPhase(boss);
                 string tone=final?Red:Gold;
@@ -115,27 +122,25 @@ namespace Cyber
                 ui.Plate(final?"WarningTriangle":"SignalFull",28,y+10,30,30,tone);
                 ui.Text(66,y+5,280,39,final?F("II   /   {0}",b.phase):F("I   /   {0}",b.name),21,tone,true);
                 ui.Text(30,y+45,314,60,final?b.warning:b.intro,20,White,true);
-                y+=119;
             }
-            if (!Compact || tray)
-                ui.Button(16,y+(Compact && !note.Empty?68:0),174,59,"Inspect",()=>Open("Inspect"),icon:"Map_Target",size:21);
+        }
+
+        Phrase TurnName(string id)
+        {
+            var ally=S.party.Find(m=>m.id==id);
+            return ally!=null?ally.name:TargetName(game.Foes.Find(e=>e.id==id));
         }
 
         void Initiative()
         {
-            Phrase Name(string id)
-            {
-                var ally=S.party.Find(m=>m.id==id);
-                return ally!=null?ally.name:TargetName(game.Foes.Find(e=>e.id==id));
-            }
-            var next=game.Upcoming.Select(Name).ToArray();
+            var next=game.Upcoming.Select(TurnName).ToArray();
             int y=BelowRoster+(TargetsOnLeft?0:TargetStep);
             int height=317-y;
             ui.Panel(Edge,y,380,height);
             ui.Box(Edge+111,y+9,2,height-18,"#27624D");
-            ui.Text(Edge+14,y+4,91,21,"ACTING",17,ui.Accent,true);
+            ui.Text(Edge+14,y+4,91,21,"Acting",17,ui.Accent,true);
             ui.Text(Edge+14,y+24,91,height-28,game.Actor.name,23,White,true);
-            ui.Text(Edge+127,y+4,239,21,"UP NEXT",17,Muted,true);
+            ui.Text(Edge+127,y+4,239,21,"Up next",17,Muted,true);
             ui.Text(Edge+127,y+24,239,height-28,next.Length==0?"End of round":Join("  ›  ",next),20,White,true);
         }
 
@@ -219,11 +224,10 @@ namespace Cyber
             var threat=game.WindingUp(Mark)?Mark:game.Foes.FirstOrDefault(game.WindingUp);
             if (threat==null)
             {
-                if (game.Foes.Count>1)
-                {
-                    ui.Box(x+149,y,231,29,Ink);
-                    ui.Text(x+149,y,231,29,TargetHint(),18,White,true,true);
-                }
+                var next=game.Upcoming.FirstOrDefault();
+                ui.Box(x+149,y,231,29,Ink);
+                ui.Text(x+149,y,231,29,ShowingHints && game.Foes.Count>1?TargetHint():
+                    next==null?"End of round":F("Next · {0}",TurnName(next)),18,White,true,true);
                 return;
             }
             ui.Box(x+149,y,231,29,"#702128");
@@ -253,6 +257,29 @@ namespace Cyber
             for (int i=0;i<6;i++) ActionTile(i,x+i%3*(w+4),y+i/3*(h+4),w,h);
         }
 
+        /// <summary>Empty guns fall back to melee, including the front row requirement.</summary>
+        string AttackBlock()
+        {
+            if (game.CanAttack(Mark)) return null;
+            bool ranged=game.Weapon(game.Actor)?.ammo==true;
+            bool empty=ranged && !S.bag.Contains("round");
+            if (game.Protected(game.Actor) && (empty || !ranged)) return "Rear row";
+            return empty?"No ammo":"Out of range";
+        }
+
+        /// <summary>Use the same eligibility check for ability buttons, shortcuts and inspection.</summary>
+        string AbilityBlock()
+        {
+            var a=game.Actor;
+            if (a.nano<2) return "Need 2 NE";
+            if (a.job=="Medic") return null;
+            if (a.job=="Fighter" && game.Protected(a)) return "Rear row";
+            if (!game.InRange(Mark,a.job=="Fighter"?1:3)) return "Out of range";
+            return a.job=="Tech" && !game.CanOverride(Mark)?"Override locked":null;
+        }
+
+        int Recharge => Math.Min(2,game.Sheet(game.Actor)["Energy"]-game.Actor.nano);
+
         (Phrase label,string icon,Action click) CombatAction(int index)
         {
             var a=game.Actor;
@@ -265,16 +292,14 @@ namespace Cyber
             }
             if (index==1)
             {
-                bool ready=a.nano>=2 && (a.job=="Tech"?game.CanOverride(e):a.job=="Fighter"?
-                    game.InRange(e,1) && !game.Protected(a):a.job=="Medic" || game.InRange(e,3));
-                return (F("{0}  -2",data.Jobs[a.job].ability),"Map_Lightning",ready?()=>
+                return (F("{0}  ·  2 NE",data.Jobs[a.job].ability),"Map_Lightning",AbilityBlock()==null?()=>
                 {
                     if (a.job=="Medic") { action="medic "; Open("Target"); }
                     else Play("ability "+e.id);
                 }:null);
             }
             if (index==2) return ("Nano","Inventory_Science",a.programs.Count>0?()=>{ action=e.id; Open("Nano"); }:null);
-            if (index==3) return ("Defend +2 NE","Inventory_Armor",()=>Play("defend"));
+            if (index==3) return ("Defend","Inventory_Armor",()=>Play("defend"));
             if (index==4) return ("Use item","Inventory_Healing",()=>Open("Inventory"));
             return (a.rear?"To front":"To rear","Inventory_Helmet",()=>Play("row "+a.id));
         }
@@ -288,17 +313,25 @@ namespace Cyber
                 QuickIcon(index,x+width/2,y,icon,label,click==null?"#638D7A":index==0?Ink:Mint);
                 return;
             }
-            if (Compact)
-            {
-                string shade=click==null?Muted:index==0?Ink:White;
-                if (index==3) ui.Plate("Shield",x+width/2-17,y+4,34,34,shade);
-                else ui.Icon(x+width/2-17,y+4,34,icon,shade);
-                ui.Text(x+4,y+38,width-8,30,label,18,shade,true,true);
-                return;
-            }
             string tone=click==null?Muted:index==0?Ink:White;
-            ui.Icon(x+width/2-16,y+4,32,icon,click==null?"#638D7A":index==0?Ink:Mint);
-            ui.Text(x+4,y+34,width-8,height-36,label,19,tone,true,true);
+            string tint=click==null?"#638D7A":index==0?Ink:Mint;
+            float center=x+width/2;
+            int top=Compact?38:32;
+            if (index==1 || index==3)
+            {
+                bool cost=index==1;
+                int gain=cost?0:Recharge;
+                ui.Plate(cost?"Bolt":"Shield",center-(cost || gain>0?44:14),y+4,27,27,tint);
+                if (cost || gain>0)
+                    ui.Text(center-16,y+3,64,28,cost?"2 NE":F("+{0} NE",gain),17,click==null?Muted:cost?Blue:Mint,true,true);
+                label=cost?data.Jobs[game.Actor.job].ability:"Defend";
+            }
+            else
+            {
+                if (index==0 && click==null) label=AttackBlock();
+                ui.Icon(center-15,y+3,30,icon,tint);
+            }
+            ui.Text(x+4,y+top,width-8,height-top-3,label,18,tone,true,true);
         }
 
         /// <summary>Preserve the full button identity while showing only tactical details beside the glyph.</summary>
@@ -311,9 +344,11 @@ namespace Cyber
             }
             else if (index==3)
             {
-                ui.Plate("Shield",center-44,y+13,46,46,tone);
+                int gain=Recharge;
+                ui.Plate("Shield",center-(gain>0?44:23),y+13,46,46,tone);
+                if (gain==0) return;
                 ui.Plate("Bolt",center+23,y+24,24,24,tone);
-                ui.Text(center-1,y+11,31,50,"+2",20,tone,true,true);
+                ui.Text(center-1,y+11,31,50,F("+{0}",gain),20,tone,true,true);
             }
             else if (index==4) ui.Plate("HealthKit",center-23,y+13,46,46,tone);
             else if (index==5)
@@ -334,7 +369,7 @@ namespace Cyber
             if (!game.Fighting) return;
             var click=CombatAction(index).click;
             if (click!=null) click();
-            else { note="Unavailable · check range, row or energy."; Draw(); }
+            else { note=index==0?AttackBlock():index==1?AbilityBlock():"No programs learned"; Draw(); }
         }
     }
 }
