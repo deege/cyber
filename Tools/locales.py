@@ -19,7 +19,7 @@ INTERNAL.update(["L 90", "R 90", "Facing ", "Allocate all points.",
 
 
 def sources():
-    yield from ("buy", "sell", "N", "E", "S", "W", "H", "$", "!", "+", "-")
+    yield from ("buy", "sell", "N", "E", "S", "W", "+", "-")
     resources = ROOT / "Resources"
     for path in [resources / "base.json", *(resources / "Packs").rglob("*.json")]:
         data = json.loads(path.read_text(encoding="utf-8"))

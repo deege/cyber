@@ -7,32 +7,38 @@ namespace Cyber
 {
     internal sealed partial class Shell
     {
-        Phrase Goal()
+        /// <summary>Keep the destination and its instructions together. A choice of routes has no single pin.</summary>
+        (Phrase text,string target) Goal()
         {
-            if (S.party.Any(game.AtErrand)) return "Favor ready · Formation";
+            (Phrase,string) Quest(string flag)
+            {
+                var quest=data.Quests[flag];
+                return (quest.hint,quest.target);
+            }
+            if (S.party.Any(game.AtErrand)) return ("Open Rows for a favor",null);
             if (S.area=="mile")
             {
-                if (game.Has("proof")) return data.Quests["broadcast"].hint;
-                return game.Has("power")?"Vault lift · 2,6":data.Quests["power"].hint;
+                if (game.Has("proof")) return Quest("broadcast");
+                return game.Has("power")?("Vault lift · 2,6","vaultLift"):Quest("power");
             }
             if (S.area == "city")
             {
-                if (game.Has("second")) return game.Has("rail")?"FareWell · 5,5":"Free crossing · 1,7";
-                if (!game.Has("refused")) return data.Quests["refused"].hint;
-                return !game.Has("flyer") ? "Courier  /  north of billing" : "Intake 01  /  north of courier";
+                if (game.Has("second")) return game.Has("rail")?("FareWell · 5,5","FareWell Rail"):("Free crossing · 1,7","foot");
+                if (!game.Has("refused")) return (game.Here?.id=="bill"?"Cancel Life™":"Check your bill at 2,1","bill");
+                if (!game.Has("flyer")) return (game.Here?.id=="courier"?"Pocket the flyer":"Meet the courier at 2,3","courier");
+                return (game.Here?.id=="hatch"?"Enter Intake. The hatch seals.":"Enter Intake at 2,6","hatch");
             }
-            var warning=NearbyHazard();
-            if (!warning.Empty) return warning;
             if (S.area=="vault")
             {
-                if (game.Has("proof")) return "Radio lift · 5,1";
-                return data.Quests[game.Has("unseal")?"proof":"unseal"].hint;
+                if (game.Has("proof")) return ("Radio lift · 5,1","delivery");
+                return Quest(game.Has("unseal")?"proof":"unseal");
             }
-            if (S.area == "3" && !game.Has("rescued")) return data.Quests["rescued"].hint;
+            if (S.area == "3" && !game.Has("rescued")) return Quest("rescued");
             if (S.area=="2A" && !game.Has("open") && !game.Has("diverted"))
-                return game.Has("primed")?"West manifold · 1,3":"East gate or west pump";
-            if (S.area=="2B" && S.cell==35 && !game.Open(35,45)) return "Drain here or go south";
-            return F("Find ladder  /  {0}",data.Sites.Values.First(s => s.area == S.area && s.kind == "ladder").name);
+                return game.Has("primed")?("West manifold · 1,3","manifold"):("East gate or west pump",null);
+            if (S.area=="2B" && S.cell==35 && !game.Open(35,45)) return ("Drain here or go south",null);
+            var ladder=data.Sites.Values.First(s=>s.area==S.area && s.kind=="ladder");
+            return (F("Take the ladder at {0},{1}",ladder.cell%10,ladder.cell/10),ladder.id);
         }
 
         Phrase NearbyHazard()
@@ -42,7 +48,8 @@ namespace Cyber
             if (danger!=null)
             {
                 string side = "NESW"[Array.IndexOf(Catalog.Steps,danger.cell-S.cell)].ToString();
-                return game.Best("Detection")>=danger.trap ? F("{0} / {1} · safe",side,danger.name) : F("{0} / {1} · -{2} HP",side,danger.name,danger.loss);
+                return game.HazardLoss(danger) is int loss && loss>0 ?
+                    F("{0} / {1} · -{2} HP",side,danger.name,loss) : F("{0} / {1} · safe",side,danger.name);
             }
             return default;
         }

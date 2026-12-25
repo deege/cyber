@@ -24,21 +24,12 @@ namespace Cyber
 
         void Hud()
         {
+            if (!game.Fighting) HazardWarning();
             if (Compact)
             {
                 CompactVitals();
                 if (game.Fighting) { QuickBattle(); EncounterTools(); }
-                else
-                {
-                    ContactKey(W-264,628,246,74);
-                    var warning=NearbyHazard();
-                    if (!warning.Empty)
-                    {
-                        ui.Box(16,14,360,63,Ink);
-                        ui.Plate("WarningTriangle",28,27,37,37,Red);
-                        ui.Text(73,14,291,63,warning,22,Red,true);
-                    }
-                }
+                else ContactKey(W-264,628,246,74);
                 ui.Button(W-96,14,78,72,"Show HUD",ToggleHud,caption:"");
                 ui.Plate("Eye",W-80,27,46,46,Mint);
                 return;
@@ -51,7 +42,10 @@ namespace Cyber
             if (game.Fighting) { Battle(); EncounterTools(); }
             else Explore();
             ui.Text(Edge+6,4,263,34,data.Areas[S.area].name,25,White,true);
-            ui.Text(Edge+6,38,262,25,F("{0}   {1} . {2}     /     {3} cr     /     T {4:000}","NESW"[S.facing].ToString(),S.cell%10,S.cell/10,S.credits,S.turns),19,Mint,true);
+            ui.Plate("Compass",Edge+5,37,28,28,Mint);
+            ui.Text(Edge+38,36,104,30,PositionLabel(),20,White,true);
+            ui.Icon(Edge+145,36,30,"Inventory_Currency",Gold);
+            ui.Text(Edge+179,36,87,30,F("{0} cr",S.credits),20,Gold,true);
             ui.Button(W-115,7,106,56,"Hide HUD",ToggleHud,size:18);
             Roster();
             Movement();
@@ -92,6 +86,11 @@ namespace Cyber
             }
         }
 
+        bool RoutineMessage => note.Empty && (string.IsNullOrEmpty(game.Message) || game.Message==data.Areas[S.area].name ||
+            game.Message==game.Here?.name || game.Message.StartsWith("Facing "));
+
+        bool ShowBulletin => S.area=="city" && !Compact && !game.Fighting && !ShowingHints && RoutineMessage;
+
         void Message()
         {
             string line=game.Message;
@@ -101,17 +100,17 @@ namespace Cyber
                 if (line.Contains(b.intro) || line.Contains(b.warning)) return;
             }
             float width=Math.Min(W-Dock-36,710);
-            if (S.area=="city" && !game.Fighting)
+            if (RoutineMessage)
             {
+                if (!ShowBulletin) return;
                 ui.Panel(18,654,width,48,"#03140DF2");
                 ui.Plate("SignalFull",32,665,26,26,Mint);
                 ui.Text(68,655,width-63,46,notices[bulletin],20,Mint,true);
-                if (ShowingHints && note.Empty && game.Here?.id=="bill") return;
+                return;
             }
-            if (note.Empty && (string.IsNullOrEmpty(line) || line==data.Areas[S.area].name || line==game.Here?.name || line.StartsWith("Facing "))) return;
-            int y=S.area=="city"?587:642;
-            ui.Panel(18,y,width,60,"#03140DF2",ui.Accent);
-            ui.Text(34,y,width-30,60,note.Empty?game.LastLine:note,21,White,true);
+            if (ShowingHints && note.Empty && game.Here?.id=="bill") return;
+            ui.Panel(18,642,width,60,"#03140DF2",ui.Accent);
+            ui.Text(34,642,width-30,60,note.Empty?game.LastLine:note,21,White,true);
         }
 
         void Roster()
@@ -162,46 +161,68 @@ namespace Cyber
             }
         }
 
+        Phrase PositionLabel() => F("{0}   {1},{2}","NESW"[S.facing].ToString(),S.cell%10,S.cell/10);
+
         void Explore()
         {
-            ContactKey(Edge,449,380,66);
             int y=BelowRoster;
-            ui.Panel(Edge,y,186,441-y,"#061E15");
-            ui.Plate("BottomLine",Edge+44,411,102,30,Mint);
-            if (game.MapAvailable) Map((y+441)/2);
-            else ui.Text(Edge+10,y,166,441-y,"WhereAmI™\nTrial ended\nMap · 5 cr",21,Muted,true,true);
-            if (S.party.Count<=2)
+            float right=Edge+208;
+            var goal=Goal();
+            bool action=ContactKey(right,365,172,76);
+            ui.Button(Edge,y,200,515-y,"Field guide",()=>Open("Guide"),caption:"");
+            ui.Box(Edge+6,y+6,188,435-y,Ink);
+            if (game.MapAvailable) Map(Edge+10,y+10,180,427-y,goal.target);
+            else
             {
-                ui.Icon(Edge+200,y,28,"Map_Flag",ui.Accent);
-                ui.Text(Edge+236,y,140,28,"OBJECTIVE",18,ui.Accent,true);
-                y+=30;
+                ui.Plate("Compass",Edge+14,y+12,30,30,Mint);
+                ui.Text(Edge+51,y+8,134,38,"Route",21,Mint,true);
+                ui.Text(Edge+16,y+48,168,384-y,Route(),19,White);
             }
-            ui.Text(Edge+199,y,181,304-y,Goal(),22,White,true);
-            ui.Button(Edge+194,308,186,62,"Coverage",()=>Open("Coverage"),icon:"Inventory_Armor",size:21);
-            ui.Button(Edge+194,377,186,64,"Field guide",()=>Open("Guide"),icon:"Inventory_Notes",size:21);
+            ui.Icon(Edge+12,461,36,"Inventory_Notes",Mint);
+            ui.Text(Edge+50,450,138,58,"Field guide",21,White,true,true);
+            int bottom=action?357:441;
+            y+=Math.Max(0,(bottom-y-144)/2);
+            ui.Icon(right+2,y+3,32,"Map_Flag",Blue);
+            ui.Text(right+39,y,133,38,"Objective",21,Blue,true);
+            ui.Box(right+6,y+40,160,2,"#28534F");
+            ui.Text(right+6,y+46,163,Math.Min(96,bottom-y-48),goal.text,22,White,true);
+            ui.Button(right,449,172,66,"Coverage",()=>Open("Coverage"),caption:"");
+            ui.Text(right+6,game.MapAvailable?453:451,160,game.MapAvailable?58:32,"Coverage",21,White,true,true);
+            if (!game.MapAvailable)
+                ui.Text(right+6,483,160,28,F("Map · {0} cr",data.Items["where"].cost),18,Gold,true,true);
         }
 
-        void ContactKey(float x,int y,int w,int h)
+        /// <summary>Leave the objective visible and keep the warning below any opening instructions.</summary>
+        void HazardWarning()
+        {
+            var warning=NearbyHazard();
+            if (warning.Empty) return;
+            int top=!Compact && ShowingHints?130:14;
+            ui.Panel(16,top,430,63,Ink,Gold);
+            ui.Plate("WarningTriangle",28,top+13,37,37,Gold);
+            ui.Text(73,top,361,63,warning,22,Gold,true);
+        }
+
+        /// <summary>Only reserve space for a nearby action or a locked site. Loot stays reachable alongside a contact.</summary>
+        bool ContactKey(float x,int y,int w,int h)
         {
             var here=game.Here;
             bool ready=here!=null && game.Available(here);
             if (game.Searchable.Any())
             {
                 if (ready) SearchKey(16,194,265,68,false);
-                else { SearchKey(x,y,w,h,true); return; }
+                else { SearchKey(x,y,w,h,true); return true; }
             }
-            if (Compact && !ready) return;
-            Phrase label=here==null?"No contact":ready?F("{0}   >",here.name):here.kind=="rail"?"Premium required":"Locked";
-            if (!Compact)
+            if (here==null || Compact && !ready || here.id=="SolCity" && !game.Has("rescued")) return false;
+            if (!ready)
             {
-                ui.Button(x,y,w,h,label,ready?Primary:null,true,"Map_Message");
-                return;
+                ui.Text(x+4,y,w-8,h,here.kind=="rail"?"Premium required":F("{0} · locked",here.name),19,Muted,true,true);
+                return true;
             }
-            string icon=here.id=="bill"?"Bill":here.kind=="shop"?"Cart":here.kind=="cache"?"Chest":
-                !string.IsNullOrEmpty(here.to)?"MapMarker":"Chat";
-            ui.Button(x,y,w,h,label,Primary,true,caption:"");
-            ui.Plate(icon,x+14,y+15,44,44,Ink);
-            ui.Text(x+64,y+5,w-76,h-10,here.name,22,Ink,true,true);
+            ui.Button(x,y,w,h,here.name,Primary,true,caption:"");
+            ui.Plate(SiteIcon(here),x+9,y+(h-36)/2,36,36,Ink);
+            ui.Text(x+49,y+4,w-58,h-8,here.name,22,Ink,true,true);
+            return true;
         }
 
         internal void Primary()
@@ -235,27 +256,53 @@ namespace Cyber
             Step(2,1,">","move 1",1);
         }
 
-        void Map(int center)
+        static string SiteIcon(Site site) => !string.IsNullOrEmpty(site.to) ? "MapMarker" :
+            site.kind=="shop" ? "Cart" : site.kind=="cache" ? "Chest" : "Chat";
+
+        /// <summary>Use the same silhouettes and tile colors at both scales and in the key.</summary>
+        void MapSymbol(float x,float y,float size,string icon)
         {
-            ui.Plate("Compass",Edge+22,center-98,26,26,Mint);
-            ui.Text(Edge+54,center-98,119,26,"N   /   SECTOR",17,White,true,true);
-            var cells=Enumerable.Range(0,80).Where(data.Areas[S.area].Walk)
+            string tone=icon switch
+            {
+                "Map_Flag"=>Blue, "MapMarker" or "WarningTriangle"=>Gold, "Crosshair"=>Red,
+                "Chat" or "Cart" or "Chest"=>Mint, _=>White
+            };
+            ui.Box(x,y,size,size,tone);
+            if (icon=="Map_Flag") ui.Icon(x,y,size,icon,Ink);
+            else ui.Plate(icon,x+size*.05f,y+size*.05f,size*.9f,size*.9f,Ink);
+        }
+
+        /// <summary>Fit only disclosed squares, north up. The field guide adds coordinate axes outside the grid.</summary>
+        void Map(float x,float y,float width,float height,string target,bool axes=false)
+        {
+            var area=data.Areas[S.area];
+            var cells=Enumerable.Range(0,area.rows.Length*10).Where(area.Walk)
                 .Where(p=>!data.Edges.Any(e=>e.area==S.area && e.hidden?.Contains(p)==true && !e.Open(S.flags))).ToArray();
-            int left=84-(cells.Min(p=>p%10)+cells.Max(p=>p%10))*10;
-            int bottom=center+2+(cells.Min(p=>p/10)+cells.Max(p=>p/10))*10;
+            int west=cells.Min(p=>p%10), north=cells.Max(p=>p/10);
+            int cols=cells.Max(p=>p%10)-west+1, rows=north-cells.Min(p=>p/10)+1;
+            int step=(int)Math.Min(axes?62:36,Math.Min(width/cols,height/rows));
+            int gap=axes?4:2, size=step-gap;
+            float left=x+(width-cols*step+gap)/2, top=y+(height-rows*step+gap)/2;
+            if (axes)
+            {
+                for (int i=0;i<cols;i++) ui.Text(left+i*step,top+rows*step,size,32,(west+i).ToString(),19,Muted,true,true);
+                for (int i=0;i<rows;i++) ui.Text(left-34,top+i*step,30,size,(north-i).ToString(),19,Muted,true,true);
+            }
+            var enemies=game.Local.Where(e=>e.revealed).Select(e=>e.cell).ToHashSet();
             foreach (int p in cells)
             {
-                float x=Edge+left+p%10*20, y=bottom-p/10*20;
+                float u=left+(p%10-west)*step, v=top+(north-p/10)*step;
                 var site=data.At(S.area,p);
-                bool enemy=game.Local.Any(e=>e.revealed && e.cell==p);
                 bool seen=S.seen.Contains(S.area+"/"+p);
                 if (site?.kind=="hazard" && seen || site?.id=="SolCity" && !game.Has("rescued")) site=null;
-                string tone=enemy?Red:site!=null?!string.IsNullOrEmpty(site.to)||site.kind=="hazard"?Gold:Mint:seen?"#79B69A":"#285B46";
-                ui.Box(x,y,18,18,p==S.cell?White:tone);
-                if (cells.Contains(p+10) && !game.Open(p,p+10)) ui.Box(x,y-3,18,4,Gold);
-                if (cells.Contains(p+1) && !game.Open(p,p+1)) ui.Box(x+17,y,4,18,Gold);
-                if (p==S.cell) ui.Text(x,y,18,18,"^>v<"[S.facing].ToString(),16,Ink,true,true);
-                else if (site!=null) ui.Text(x,y,18,18,site.kind=="ladder"?"H":site.kind=="shop"?"$":"!",16,Ink,true,true);
+                string icon=p==S.cell ? HeadingIcon(S.facing) :
+                    enemies.Contains(p) ? "Crosshair" :
+                    site==null ? null : site.kind=="hazard" ? "WarningTriangle" :
+                    site.id==target ? "Map_Flag" : SiteIcon(site);
+                if (icon!=null) MapSymbol(u,v,size,icon);
+                else ui.Box(u,v,size,size,seen?"#79B69A":Preferences.Contrast?"#40765F":"#285B46");
+                if (cells.Contains(p+10) && !game.Open(p,p+10)) ui.Box(u,v-gap-1,size,gap+2,Gold);
+                if (cells.Contains(p+1) && !game.Open(p,p+1)) ui.Box(u+size-1,v,gap+2,size,Gold);
             }
         }
 

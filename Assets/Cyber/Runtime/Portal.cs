@@ -221,10 +221,11 @@ namespace Cyber
         }
 
         static readonly string[] arrows={"ArrowUp02","ArrowRight02","ArrowDown02","ArrowLeft02"};
+        internal static string HeadingIcon(int direction) => arrows[direction];
 
         internal void Arrow(float x,float y,int direction,bool bent,bool available)
         {
-            string id=bent ? direction==1 ? "ArrowCurvedRight" : "ArrowCurvedLeft" : arrows[direction];
+            string id=bent ? direction==1 ? "ArrowCurvedRight" : "ArrowCurvedLeft" : HeadingIcon(direction);
             float size=bent?46:38;
             Plate(id,x-size/2,y-size/2,size,size,available?Mint:"#507566");
         }
@@ -247,8 +248,14 @@ namespace Cyber
 
         void Highlight()
         {
-            foreach (var b in buttons) b.image.color = Kit.ColorOf(Preferences.Contrast?"#68DBAD":Rim);
-            if (usingKeys && buttons.Count > 0) buttons[focus].image.color = Kit.ColorOf(Preferences.Contrast?"#FFFF00":"#D2FF60");
+            var rim=Kit.ColorOf(Preferences.Contrast?"#68DBAD":Rim);
+            var selected=usingKeys && buttons.Count>0 ? buttons[focus].image : null;
+            foreach (var b in buttons)
+            {
+                bool active=b.image==selected;
+                b.image.color=active?Kit.ColorOf(Preferences.Contrast?"#FFFF00":"#D2FF60"):rim;
+                b.image.pixelsPerUnitMultiplier=active?1:2;
+            }
         }
 
         Vector2 CanvasPoint(Vector2 position) =>
@@ -284,7 +291,7 @@ namespace Cyber
             buttons[focus].click();
         }
 
-        /// <summary>Restore keyboard focus to a named control after rebuilding a compact panel.</summary>
+        /// <summary>Restore keyboard or controller focus when the control is still available.</summary>
         internal void Focus(string label)
         {
             int index=buttons.FindIndex(b=>b.label==label);

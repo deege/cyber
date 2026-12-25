@@ -430,6 +430,58 @@ namespace Cyber
             Debug.Log("Verified combat music under mute / warning "+warning);
         }
 
+        /// <summary>Sample the crew replay at maximum text size without writing campaign checkpoints.</summary>
+        IEnumerator CheckLayouts()
+        {
+            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            foreach (string command in File.ReadLines(Path.Combine(folder,"crew.txt")))
+            {
+                if (!game.Act(command)) throw new Exception("Crew replay rejected "+command);
+                string label=S.area=="city" && S.cell==22 && S.party.Count==1 ? "city" :
+                    command=="buy mesh" ? "compare" :
+                    S.area=="1A" && S.cell==42 && !game.Fighting ? "hazard" :
+                    S.party.Count<4 || game.Over ? null :
+                    game.Fighting ? game.Foes.Count>1 ? "group" : "battle" :
+                    game.MapAvailable ? "party-map" : "party-route";
+                if (label==null || captured.Contains(label)) continue;
+                world.Sync(game);
+                Open("HUD");
+                int turn=S.turns;
+                if (label=="compare")
+                {
+                    Open("Inventory");
+                    yield return Press("Implant");
+                    if (itemId!="mesh") throw new Exception("Missing implant comparison");
+                }
+                yield return Capture(label);
+                if (label is "city" or "party-map" or "party-route")
+                {
+                    yield return Press("Field guide");
+                    yield return Capture(label+"-guide");
+                    if (game.MapAvailable)
+                    {
+                        yield return Press("Controls");
+                        yield return Capture("controls");
+                        yield return Press("Route");
+                    }
+                    yield return Press("Back");
+                    if (ui.Focused!="Field guide") throw new Exception("Lost map focus");
+                }
+                if (label=="group")
+                {
+                    yield return Press("Hide HUD");
+                    yield return Press("Actions");
+                    yield return Capture("group-compact");
+                    yield return Press("Show HUD");
+                }
+                if (S.turns!=turn) throw new Exception("Layout check spent a turn");
+            }
+            if (!S.success || !captured.Contains("party-map") || !captured.Contains("group-compact"))
+                throw new Exception("Incomplete crew layout replay");
+            Debug.Log("Verified crew layouts");
+            Application.Quit();
+        }
+
         IEnumerator InputRoute(string method, string[] commands)
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
@@ -439,6 +491,7 @@ namespace Cyber
             yield return null;
             yield return Capture("menu");
             yield return CheckSettings();
+            if (Environment.GetEnvironmentVariable("CYBER_UI")=="1") { yield return CheckLayouts(); yield break; }
             yield return CheckCredits();
             yield return CheckRefill();
             yield return CheckReport();
@@ -463,7 +516,16 @@ namespace Cyber
             {
                 yield return Press(panel);
                 yield return Capture(panel=="Coverage"?"coverage":"guide");
+                if (panel=="Field guide")
+                {
+                    yield return Press("Controls");
+                    if (page!=1 || ui.Focused!="Controls") throw new Exception("Lost guide tab focus");
+                    yield return Capture("controls");
+                    yield return Press("Route");
+                    if (page!=0 || ui.Focused!="Route") throw new Exception("Lost route tab focus");
+                }
                 yield return Press("Back");
+                if (screen!="HUD" || ui.Focused!=panel || S.turns!=0) throw new Exception("Lost HUD focus or spent a turn");
             }
             foreach (string panel in new[]{"Sheet","Inventory","Formation","Log"})
             {

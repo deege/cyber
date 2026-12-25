@@ -16,7 +16,7 @@ namespace Cyber
             {
                 int n=i++;
                 float width=(W-49)/4;
-                ui.Button(26+n*width,101,width-8,60,title,()=>{journalTab=n; page=0; Draw(true);},journalTab==n);
+                ui.Button(26+n*width,101,width-8,60,title,()=>{journalTab=n; page=0; Draw();},journalTab==n);
             }
         }
 
@@ -48,8 +48,8 @@ namespace Cyber
         void Objectives()
         {
             ui.Panel(26,180,W-52,82);
-            ui.Icon(43,194,52,"Map_Flag",Mint);
-            ui.Text(110,184,W-162,74,Goal(),28,White,true);
+            ui.Icon(43,194,52,"Map_Flag",Blue);
+            ui.Text(110,184,W-162,74,Goal().text,28,White,true);
             var rows=new List<(Phrase title,Phrase hint,bool done)>();
             foreach (var m in S.party.Concat(S.reserve).Where(m=>m!=game.Lead))
             {

@@ -6,36 +6,112 @@ namespace Cyber
 {
     internal sealed partial class Shell
     {
+        /// <summary>Keep directions available with or without the WhereAmI pass.</summary>
+        Phrase Route()
+        {
+            if (S.area=="city") return game.Has("second") ?
+                "Walk to 1,7 for the free crossing or take FareWell Rail at 5,5 with a pass." :
+                "From billing at 2,1, walk north to the courier at 2,3 and the hatch at 2,6. Ivy waits at 1,3. Hex is at 5,4.";
+            if (S.area=="mile")
+            {
+                if (game.Has("proof")) return "Broadcast the registry from Free Radio, one step south of the vault lift.";
+                return game.Has("power") ? "Follow the north walk west to the Birth Vault lift at 2,6." :
+                    "Power the ward at 5,4 to unlock the Birth Vault lift at 2,6.";
+            }
+            if (S.area=="vault")
+            {
+                if (game.Has("proof")) return "From the registry, go south to 3,5, east to 5,5 and south to the radio lift.";
+                return game.Has("unseal") ? "Follow either aisle north. The registry is at the center of the back wall." :
+                    "Open the west aisle at 1,3 to reach the registry at 3,6.";
+            }
+            if (S.area=="1A") return "Go north to the relief bin at 2,4. Head east past the steam purge to the ladder at 4,6.";
+            if (S.area=="2A")
+            {
+                if (game.Has("open") || game.Has("diverted")) return "Both paths meet at the relief bin at 2,5. The ladder is two steps north.";
+                return "Use the gate at 4,3 or prime the tanks at 1,1 and follow the amber pipe north.";
+            }
+            if (S.area=="3") return game.Has("rescued") ? "Follow the east branch south to the ladder at 7,1." :
+                "Follow the west passage north. Turn east at the relief bin to reach Sol.";
+            if (S.area=="2B") return game.Open(35,45) ?
+                "Go west to flood control at 5,3. Head north past the relief bin, then east." :
+                "At flood control, open the shutter or take the crew walk south. Both lead north.";
+            return "Walk north to 7,4. Turn west to 5,4 and go north to the ladder at 5,6.";
+        }
+
         void Guide()
         {
             Frame(F("Field guide   /   {0}",data.Areas[S.area].name));
-            string route= S.area=="city" ? game.Has("second") ?
-                "Walk south from the outfall to 5,5. Head west to 1,5 then north to 1,7 for the free crossing." :
-                "Read your bill at 2,1. Walk north to the courier at 2,3 and the hatch at 2,6. Ivy waits at 1,3. Hex is at 5,4." :
-                S.area=="mile" ? "Power the breaker at 5,4. The vault lift is at 2,6. Take the proof to Free Radio at 2,5." :
-                S.area=="2A" ? "Take the pump gate at 4,3 or follow the amber pipe from the west primer to the manifold. Both lead to the north ladder." :
-                S.area=="2B" ? "Head west for flood control. Release the shutter or take the crew walk south. Both routes rejoin below the relief bin." :
-                S.area=="vault" ? "Open the west aisle at 1,3. Copy the registry at 3,6. Follow the east aisle to the radio lift at 5,1." :
-                "Follow the amber ladders. Open the pump gate at 4,3 on 02 A. Free Sol at 4,4 on 03 and head east, then south.";
-            int y=101;
-            void Row(string name,string body)
+            if (!game.MapAvailable)
             {
-                ui.Box(26,y,W-52,92);
-                ui.Text(43,y+3,175,86,name,23,Mint,true);
-                ui.Text(228,y+3,W-277,86,body,22);
-                y+=99;
+                ui.Plate("Compass",40,114,36,36,Mint);
+                ui.Text(90,101,134,64,PositionLabel(),22,White,true);
+                ui.Text(228,101,W-277,64,Route(),22);
+                GuideControls();
+                return;
             }
-            Row("Current route",route);
-            Row("Navigation","North increases the second coordinate. Use WASD or the left stick to step, Q/E or shoulders to turn. Stand on a contact square to interact.");
-            Row("Hide HUD","H or left stick click toggles the panel. Space or X interacts or attacks. Swipe left or right to turn. Hold, then drag to look. With HUD hidden, swipe low to move. Tap the eye to restore.");
-            Row("Targeting","Tap or click a foe or its card. T cycles, Shift+T reverses. Flick the right stick toward a foe or cycle with the left trigger. Selecting is free. Attack separately.");
+            ui.Button(26,101,M-30,60,"Route",()=>{page=0; Draw();},page==0);
+            ui.Button(M+4,101,M-30,60,"Controls",()=>{page=1; Draw();},page==1);
+            if (page==1) { GuideControls(); return; }
+
+            var goal=Goal();
+            float split=M-12, x=split+26, width=W-x-32;
+            ui.Panel(26,175,split-26,511,Ink);
+            ui.Plate("Compass",45,186,34,34,Mint);
+            ui.Text(88,182,156,42,PositionLabel(),23,White,true);
+            ui.Text(split-182,182,166,42,"North is up",20,Muted,true,true);
+            Map(74,234,split-92,405,goal.target,true);
+
+            ui.Icon(x,181,44,"Map_Flag",Blue);
+            ui.Text(x+54,171,width-54,66,goal.text,25,White,true);
+            ui.Text(x+6,241,width-12,118,Route(),22);
+            ui.Box(x,369,width,2,"#28534F");
+            ui.Text(x+6,378,width-12,62,"Step onto a site to interact. Amber bars block travel. Coordinates increase east and north.",20,Muted);
+            int index=0;
+            void Key(string icon,string name)
+            {
+                float u=x+index%2*width/2;
+                int v=456+index/2*56;
+                index++;
+                MapSymbol(u,v,38,icon);
+                ui.Text(u+50,v,width/2-55,38,name,21,White,true);
+            }
+            Key(HeadingIcon(S.facing),"You");
+            Key("Map_Flag","Objective");
+            Key("Chat","Contact");
+            Key("Cart","Shop");
+            Key("Chest","Supplies");
+            Key("MapMarker","Travel");
+            Key("Crosshair","Enemy");
+            Key("WarningTriangle","Hazard");
+        }
+
+        void GuideControls()
+        {
+            int y=175;
+            void Row(string name,Phrase body)
+            {
+                ui.Box(26,y,W-52,79);
+                ui.Text(43,y+3,175,73,name,23,Mint,true);
+                ui.Text(228,y+3,W-277,73,body,22);
+                y+=86;
+            }
+            Row("Movement",F("{0} North increases the second coordinate.",Steps()));
+            Row("Actions",InputHint("Space interacts or attacks. Tab and Shift+Tab move focus. Enter confirms. Esc goes back or pauses.",
+                "X interacts or attacks. Move focus with the D-pad. A confirms. B goes back or pauses.",
+                "Tap the highlighted action to interact or attack. Tap Back to return."));
+            Row("View",InputHint("Drag to look around. H hides or restores the panel.",
+                "Hold the right stick to look around. Click the left stick to hide or restore the panel.",
+                "Hold, then drag to look. Tap Hide HUD for a wider view. Swipe low to step, higher to turn. Tap the eye to restore."));
+            Row("Targeting",InputHint("Click a foe or its card. T cycles, Shift+T reverses. Selecting is free. Attack separately.",
+                "Flick the right stick toward a foe or cycle with the left trigger. Selecting is free. Attack separately.",
+                "Tap a foe or its card to select it for free. Tap Attack separately."));
             Row("Combat","Defend clears aim jams and restores 2 NE. Cover or foam stops pushes and jams. After Breach interrupts, the next charge resists Breach. Override works once per foe.");
-            Row("Party","Sheet spends points on attributes and training. Rows opens Formation so you can talk and finish favors. Coverage sells maps and insurance for game credits.");
+            Row("Party","Spend points in Sheet. Open Rows to talk and finish favors. Coverage sells maps and insurance for game credits.");
         }
 
         void Coverage()
         {
-            Frame(F("Benefits   /   {0} cr",S.credits));
+            Frame(F("Coverage   /   {0} cr",S.credits));
             ui.Text(34,101,W-68,77,F("Life™ · {0} cr due. Vestige takes 1 cr per kill. All plans use fictional credits for this run only.",data.Sites["bill"].fee),23,ui.Accent,true);
             ui.Box(30,639,W-60,51,Ink);
             ui.Plate("SignalFull",42,647,34,34,Gold);

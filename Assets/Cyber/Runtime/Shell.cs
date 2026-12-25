@@ -93,13 +93,13 @@ namespace Cyber
                 UpdateCover();
                 return;
             }
-            if (ui.Resized || (hintTouch!=controls.Touch || hintPad!=controls.Pad) && ShowingHints) Draw();
+            if (ui.Resized || (hintTouch!=controls.Touch || hintPad!=controls.Pad) && (ShowingHints || screen=="Guide")) Draw();
             controls.Poll(this, ui, world, screen == "HUD" && !choosingShot);
             world.Tick(screen=="Menu");
             score.Tick();
             ui.AnimateFaces(Time.unscaledTime);
             ExpireScreenshot();
-            if (screen == "HUD" && S.area == "city" && Time.unscaledTime >= nextNotice)
+            if (screen=="HUD" && Time.unscaledTime>=nextNotice && !choosingShot && !cleanShot && ShowBulletin)
             {
                 nextNotice = Time.unscaledTime + 24;
                 bulletin = (bulletin+1) % notices.Length;
@@ -136,7 +136,12 @@ namespace Cyber
             else if (screen == "HUD") Open("Pause");
             else if (game.Over) ReturnToTitle();
             else if (screen == "Create") Open("Menu");
-            else Open("HUD");
+            else
+            {
+                string previous=screen;
+                Open("HUD");
+                ui.Focus(previous=="Guide"?"Field guide":previous);
+            }
         }
 
         void Draw(bool reset = false)
