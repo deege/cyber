@@ -108,6 +108,17 @@ namespace Cyber
 
         static void Supplies(Catalog data)
         {
+            var fighter=Fresh(data);
+            fighter.S.bag.Add("rifle");
+            var worn=fighter.Lead.gear;
+            var swap=worn.Except(fighter.Replaced(fighter.Lead,data.Items["rifle"])).Append("rifle");
+            var preview=new Stats(data,fighter.Lead,gear:swap);
+            Check(worn.Contains("plate") && worn.Contains("bar") && preview.Weapon.id=="rifle" &&
+                preview["Defense"]==fighter.Sheet(fighter.Lead)["Defense"]-1,"preview shield loss");
+            Check(fighter.Act("equip lead rifle"),"equip rifle");
+            var equipped=fighter.Sheet(fighter.Lead);
+            Check(preview.Values.All(v=>equipped[v.Key]==v.Value) &&
+                fighter.S.bag.Contains("plate") && fighter.S.bag.Contains("bar"),"preview matches swap");
             var g=Fresh(data,"Medic");
             int ranged=g.Sheet(g.Lead)["Ranged"];
             Check(g.Act("remove lead glove") && g.Sheet(g.Lead)["Ranged"]==ranged-5 &&

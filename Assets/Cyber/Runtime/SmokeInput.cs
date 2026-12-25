@@ -410,14 +410,28 @@ namespace Cyber
             S.credits=9;
             world.Sync(game);
             Open("Shop");
+            yield return Press(data.Items["rifle"].name);
+            yield return Capture("rifle-shop");
+            if (ui.Labels.Any(s=>s.StartsWith("Buy   /"))) throw new Exception("Unaffordable purchase enabled");
             yield return Press(data.Items["round"].name);
             yield return Capture("refill");
             yield return Press("Buy 6");
             if (S.credits!=0 || S.bag.Count(i=>i=="round")!=6) throw new Exception("Refill failed");
+            S.bag.AddRange(new[]{"mesh","shock","rifle","gun"});
+            Open("Inventory");
+            yield return Capture("full-hp");
+            if (ui.Labels.Any(s=>s.StartsWith("Use on"))) throw new Exception("Healing enabled at full HP");
+            yield return Press("Next");
+            yield return Capture("rifle-swap");
+            if (itemId!="rifle" || !Person.gear.Contains("plate")) throw new Exception("Preview changed loadout");
+            yield return Press("Equip on");
+            if (page!=1 || itemId!="gun" || !Person.gear.Contains("rifle") || Person.gear.Contains("plate"))
+                throw new Exception("Two-handed swap lost page or kept shield");
+            yield return Capture("after-swap");
             game=title;
             world.Sync(game);
             Open("Menu");
-            Debug.Log("Verified shop refill");
+            Debug.Log("Verified shop refill, supply limits and two-handed swap");
         }
 
         IEnumerator CheckMusic(bool warning)
@@ -503,9 +517,9 @@ namespace Cyber
             yield return null;
             yield return Capture("menu");
             yield return CheckSettings();
+            yield return CheckRefill();
             if (Environment.GetEnvironmentVariable("CYBER_UI")=="1") { yield return CheckLayouts(); yield break; }
             yield return CheckCredits();
-            yield return CheckRefill();
             yield return CheckReport();
             yield return Press("New game");
             yield return Capture("creation");

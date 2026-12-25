@@ -69,11 +69,12 @@ namespace Cyber
         internal readonly Product Weapon;
         internal readonly List<Phrase> Sources;
 
-        internal Stats(Catalog data, Member m, bool inspect=false)
+        /// <summary>Supply a proposed loadout to preview the same totals without changing the member.</summary>
+        internal Stats(Catalog data, Member m, bool inspect=false, IEnumerable<string> gear=null)
         {
             if (inspect) Sources=new List<Phrase>();
             for (int i = 0; i < Names.Length; i++) Values.Add(Names[i], m.stats[i]);
-            foreach (var id in m.gear)
+            foreach (var id in gear ?? m.gear)
             {
                 var item = data.Items[id];
                 if (item.slot == "Main") Weapon = item;

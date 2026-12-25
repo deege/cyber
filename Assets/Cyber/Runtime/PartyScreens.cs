@@ -122,8 +122,10 @@ namespace Cyber
             }
             if (shop && site.id=="care")
             {
-                bool can=Person.hp>0 && Person.hp<game.Sheet(Person)["Health"] && S.credits>=game.Deductible;
-                ui.Button(M,575,M-28,61,F("Clinic / {0} · {1} cr",Person.name,game.Deductible),can?()=>Play("clinic "+Person.id):null);
+                Phrase block=Person.hp<=0?"Revive first":Person.hp>=game.Sheet(Person)["Health"]?"HP full":
+                    S.credits<game.Deductible?F("Need {0} more cr",game.Deductible-S.credits):default;
+                Phrase label=block.Empty?F("Clinic / {0} · {1} cr",Person.name,game.Deductible):F("Clinic / {0}",block);
+                ui.Button(M,575,M-28,61,label,block.Empty?()=>Play("clinic "+Person.id):null);
             }
             var filters=shop?new[]{"All","Sell"}:new[]{"All","Gear","Implant","Supply","Program"};
             int i=0;
@@ -136,8 +138,8 @@ namespace Cyber
             bool buying=shop && filter=="All";
             var items=(buying ? site.stock.AsEnumerable() : S.bag.Distinct())
                 .Where(id=>shop || filter=="All" || data.Items[id].kind==filter).ToArray();
-            if (!items.Contains(itemId)) itemId=items.FirstOrDefault();
             page=Math.Max(0,Math.Min(page,(items.Length-1)/5));
+            if (!items.Contains(itemId)) itemId=items.ElementAtOrDefault(page*5);
             i=0;
             foreach (string id in items.Skip(page*5).Take(5))
             {
@@ -150,21 +152,53 @@ namespace Cyber
                 ui.Button(24,582,M/2-29,57,"Previous",page==0?null:()=> {page--; itemId=items[page*5]; Draw();});
                 ui.Button(M/2,582,M/2-29,57,"Next",(page+1)*5>=items.Length?null:()=> {page++; itemId=items[page*5]; Draw();});
             }
-            if (itemId==null) { ui.Text(M,278,M-34,77,"No matching stock.",25,Muted); return; }
+            if (itemId==null)
+            {
+                Phrase empty=shop?"Nothing in the pack to sell.":
+                    filter is "Gear" or "Implant" ? "No spares. See worn items in Sheet / Equipment." :
+                    filter=="All"?"The pack is empty.": "No items in this category.";
+                ui.Text(32,266,W-64,80,empty,24,Muted,true,true);
+                return;
+            }
             ItemDetail(data.Items[itemId],shop,buying);
         }
 
-        Phrase Description(Product p)
+        /// <summary>Compare the whole swap, including both slots displaced by a two-handed weapon.</summary>
+        void CompareGear(Member m,Product p,bool shop)
         {
-            if (p==null) return "Empty";
-            Phrase result=p.name;
-            if (p.range>0) result=F("{0}   +{1}   /   {2} m",result,p.power,world.Metres(p.range));
-            if (!string.IsNullOrEmpty(p.effect))
+            var old=game.Replaced(m,p).ToArray();
+            var before=game.Sheet(m);
+            var after=new Stats(data,m,gear:m.gear.Except(old).Append(p.id));
+            var changes=after.Values.Keys.Union(before.Values.Keys)
+                .Select(key=>(key,delta:after[key]-before[key])).Where(v=>v.delta!=0).ToArray();
+            float x=M+18,w=M-64;
+            Phrase worn=old.Length==0 ? F("{0}   /   Empty slot",m.name) :
+                F("Replaces {0}",Join(" + ",old.Select(id=>(Phrase)data.Items[id].name)));
+            ui.Text(x,395,w,35,worn,21,White,true);
+            var gains=changes.Where(c=>c.delta>0).Select(c=>F("+{0} {1}",c.delta,c.key)).ToArray();
+            var losses=changes.Where(c=>c.delta<0).Select(c=>F("{0} {1}",c.delta,c.key)).ToArray();
+            if (changes.Length==0) ui.Text(x,435,w,54,"No stat change",21,Muted);
+            else
             {
-                var e=data.Effects[p.effect];
-                result=F("{0}   +{1} {2}",result,e.amount,e.stat);
+                bool both=gains.Length>0 && losses.Length>0;
+                if (gains.Length>0) ui.Text(x,435,w,both?30:58,Join("   ·   ",gains),21,Mint,true);
+                if (losses.Length>0) ui.Text(x,both?465:435,w,both?30:58,Join("   ·   ",losses),21,Gold,true);
             }
-            return result;
+            if (shop) return;
+            int weight=game.Weight-p.weight+old.Sum(id=>data.Items[id].weight);
+            int capacity=game.Capacity+after["Capacity"]-before["Capacity"];
+            ui.Text(x,499,w,37,F("Pack after swap   /   {0} of {1} kg",weight,capacity),19,weight>capacity?Gold:Muted);
+        }
+
+        Phrase Purchase(Product p,bool bulk,out bool valid)
+        {
+            int cost=bulk?p.bulkCost:p.cost, count=bulk?p.bulk:1;
+            long excess=game.Weight+(long)p.weight*count-game.Capacity;
+            valid=S.credits>=cost && excess<=0;
+            Phrase action=bulk?F("Buy {0}",count):"Buy";
+            if (S.credits<cost) return F("{0}   /   Need {1} more cr",action,cost-S.credits);
+            if (excess>0) return F("{0}   /   Free {1} kg",action,excess);
+            return F("{0}   /   {1} cr",action,cost);
         }
 
         static string ItemIcon(Product p) => p.id switch
@@ -181,14 +215,16 @@ namespace Cyber
             var m=Person;
             bool gear=!string.IsNullOrEmpty(p.slot);
             string type=gear ? (p.twoHands?"Main + Off":p.slot) : p.kind;
+            int owned=S.bag.Count(id=>id==p.id);
             string command="use "+m.id+" "+p.id;
             Phrase label=F("Use on {0}",m.name);
+            Phrase info=F("In pack   /   {0}",owned);
             bool valid=true;
             if (shop)
             {
                 command=(buying?"buy ":"sell ")+p.id;
-                valid=!buying || S.credits>=p.cost && game.Weight+p.weight<=game.Capacity;
-                label=buying?valid?F("Buy   /   {0} cr",p.cost):"Check credits or capacity":F("Sell   /   {0} cr",p.cost/2);
+                label=buying?Purchase(p,false,out valid):F("Sell one   /   {0} cr",p.cost/2);
+                if (!buying) info=F("After sale   /   {0} in pack   ·   {1} cr",owned-1,S.credits+p.cost/2);
             }
             else if (gear)
             {
@@ -199,27 +235,44 @@ namespace Cyber
             else if (p.kind=="Program")
             {
                 valid=!game.Fighting && !m.programs.Contains(p.id);
-                label=game.Fighting?"Locked in combat":valid?"Learn program":"Already learned";
+                label=game.Fighting?"Locked in combat":valid?F("Teach {0}",m.name):"Already learned";
             }
             else if (p.kind=="Salvage") {valid=false; label="Sell at a shop";}
             else if (p.id=="round") {valid=false; label="Automatic with guns";}
-            else if (p.id=="patch" && (m.hp<=0 || m.hp>=game.Sheet(m)["Health"]) ||
-                p.id=="shock" && m.hp>0 || p.id=="cell" && (m.hp<=0 || m.nano>=game.Sheet(m)["Energy"]))
-            { valid=false; label=F("No effect on {0}",m.name); }
+            else if (p.id is "patch" or "shock" or "cell")
+            {
+                bool energy=p.id=="cell";
+                int current=energy?m.nano:m.hp, max=game.Sheet(m)[energy?"Energy":"Health"];
+                string unit=energy?"NE":"HP";
+                valid=p.id=="shock"?m.hp==0:m.hp>0 && current<max;
+                info=F("{0}   /   {1} of {2} {3}",m.name,current,max,unit);
+                if (valid) label=F("Use on {0}   /   +{1} {2}",m.name,Math.Min(max-current,p.power),unit);
+                else label=m.hp==0?"Revive first":p.id=="shock"?"For downed allies only":F("{0} full",unit);
+            }
+            else { valid=false; label="Unavailable"; }
             bool clinic=shop && game.Here.id=="care";
             ui.Panel(M,257,M-28,clinic?312:378);
-            ui.Text(M+18,270,M-72,43,F("{0}    /    {1} kg",type,p.weight),20,Mint,true);
-            ui.Text(M+18,315,M-72,56,Description(p),25,White,true);
-            ui.Text(M+18,372,M-72,61,p.note,22,Muted);
-            Phrase compare=gear ? F("On {0}   /   {1}",m.name,Join(", ",game.Replaced(m,p).Select(id=>Description(data.Items[id])).DefaultIfEmpty((Phrase)"Empty"))) :
-                shop?game.Here.text:F("{0}    {1} HP   /   {2} NE",m.name,m.hp,m.nano);
+            Phrase specs=F("{0}   /   {1} kg",type,p.weight);
+            if (p.range>0) specs=F("{0}   /   {1} m",specs,world.Metres(p.range));
+            int rounds=S.bag.Count(id=>id=="round");
+            if (p.ammo) specs=F("{0}   /   {1} rounds",specs,rounds);
+            if (p.kind=="Program")
+            {
+                specs=F("{0}   /   {1} NE",specs,p.energy);
+                if (buying && m.programs.Contains(p.id)) info=F("{0} already knows this",m.name);
+                else if ((!shop || buying) && p.range>0) info=F("{0}   /   {1} dmg before resistance",m.name,game.NanoDamage(m,p));
+            }
+            ui.Text(M+18,263,M-64,37,specs,20,Mint,true);
+            ui.Text(M+18,300,M-64,46,p.name,25,White,true);
+            ui.Text(M+18,346,M-64,45,p.ammo && rounds==0?"No ammo. Melee only until refilled.":p.note,20,Muted);
             if (buying && p.bulk>1)
             {
-                bool affordable=S.credits>=p.bulkCost && game.Weight+(long)p.weight*p.bulk<=game.Capacity;
-                ui.Button(M+15,452,M-58,72,F("Buy {0}   /   {1} cr",p.bulk,p.bulkCost),
-                    affordable?()=>Play("bulk "+p.id):null);
+                ui.Text(M+18,391,M-64,48,info,21,White,true);
+                var bulk=Purchase(p,true,out bool affordable);
+                ui.Button(M+15,452,M-58,72,bulk,affordable?()=>Play("bulk "+p.id):null);
             }
-            else ui.Text(M+18,434,M-72,clinic?60:80,compare,21);
+            else if (gear && (!shop || buying)) CompareGear(m,p,shop);
+            else ui.Text(M+18,402,M-64,75,info,21,White,true);
             ui.Button(M+15,clinic?498:546,M-58,clinic?62:72,label,valid?()=>Play(command):null,true);
         }
     }
