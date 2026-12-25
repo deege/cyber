@@ -57,7 +57,7 @@ The goal is to cancel Life™ and prove that people were alive before Vestige st
 - [x] **0.8.27 · Narrative pacing** — Strengthen the rescue and give the broadcast a payoff that recalls the opening invoice without spoiling the campaign.
 - [x] **0.8.28 · Interface and accessibility** — Refine first-use guidance, compact controls, readability and controller navigation.
 - [x] **0.8.29 · Reliability** — Saved the rescue at Success, protected existing autosaves and verified recovery and upgrades on Mac. [Profiled Mac, iPhone and iPad](README.md#0829-checkpoint-and-device-checks).
-- [ ] **0.8.30 · External playtests** — [Session guide and blank trackers](Playtests/README.md) prepared for the 0.8.29 demo. Five independent sessions, fixes, retests and final balance review remain open.
+- [ ] **0.8.30 · External playtests** — Prepared the [session guide and blank trackers](Playtests/README.md) for the 0.8.30 Mac demo. Watch for unaided navigation, target selection, energy use and equipment swaps. Five independent sessions, fixes, retests and final balance review remain open.
 
 ### Playtest targets
 

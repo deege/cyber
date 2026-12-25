@@ -1,6 +1,8 @@
 # 0.8.30 · First-time playtests
 
-**Facilitator only.** Give players only the [short introduction](Start.md). The test build is the local **Terms of Survival Demo v0.8.29**. Record the version shown on the menu if testing a later build.
+**Facilitator only.** Give players only the [short introduction](Start.md) and **Terms of Survival Demo v0.8.30**. Verify the version on the menu. Keep the guide and notes out of sight.
+
+Use the [player handout](Start.pdf) for a printed introduction. Copy the [five fillable observation sheets](Session-sheets.pdf) outside the repository before typing. Each sheet covers one session. Use the matching ID when transferring observations to the trackers.
 
 ## Set up
 
@@ -16,9 +18,11 @@ Keep one row per player. Use elapsed minutes for milestones, including restarts.
 | Moment | What to record |
 |---|---|
 | Two minutes | Ask “What’s happening, and what do you want to do next?” Quote the answer. Did they understand the bill and the immediate goal independently? |
-| First fight | Record the first unavailable action, how they close distance and whether they notice Defend restores nano energy. |
+| Finding the way | Note the first symbol or landmark they use, what they expect to find and where they go. Watch for confusion about facing, the field guide or the route when the map expires. |
+| First fight | Note who they think is acting, the intended target and who goes next. Record the first unavailable action, how they close distance and whether they notice energy costs or Defend restoring energy. |
 | First detour | Record the clue they noticed, the route they chose and any surprise on the return. Avoid pointing out missed routes. |
 | Crew and spending | Note who joins, the first purchase or deliberate refusal, and what they gave up. Watch for an empty weapon, Medic refills and favor costs. |
+| First equipment change | Record the intended wearer, what they expect to gain or lose and what actually changes. Watch for purchases mistaken for equipped items or an unexpected loss of the shield. |
 | Both bosses | Record the warning they noticed and their next action. Watch for moving rows against OR-9, spending energy before seizure and repeated interrupts. Log retries and any workaround. |
 | Rescue and return | Time the rescue and arrival in the city separately. Note whether they see how to continue, what they think was saved and any loss of progress. |
 | Broadcast or stop | Record the time, last location and reason for stopping. A voluntary stop is useful evidence. |
@@ -33,10 +37,19 @@ Use the findings sheet for specific incidents. Log the player’s words and visi
 - What told you an attack was coming? What did you do about it?
 - What do you think happened at the end? Would you continue into another district? Why?
 
-After those answers, check controls the player missed. Ask them to change targets, recover energy and find the expedition statement. Record prompted discoveries separately. For the open 0.8.26 listening pass, repeat the same encounter at comfortable volume on speakers and headphones. Record positional direction, warning audibility, transitions into and out of combat and fatigue on each setup.
+Only after those answers, try any missed tasks that are still reachable. Ask one at a time and leave the controls up to the player. Record these attempts under `prompted_followup`, separate from unaided discoveries.
+
+- “Show me where you would go next. What helped you decide?”
+- “Can you change targets? Who acts next? How could you recover energy?”
+- “Before you equip this, what would change and for whom?”
+- “Where would you look to see what you spent?”
+
+For the separate 0.8.26 listening pass, repeat the same encounter at comfortable volume on speakers and headphones. Record positional direction, warning audibility, transitions into and out of combat and fatigue on each setup.
 
 ## Decide what to change
 
 Count unassisted completions, two-minute premise recognition and requests to continue. Report denominators for each checkpoint and median time for finishers. Keep early exits visible. Review failures by class and party before changing damage. The paired simulator runs in the [roadmap](../ROADMAP.md#remaining-checks) provide questions to test.
 
-Prioritize save loss, crashes and blocked progress. Reproduce each issue from its recorded step, record a fix and retest it on the affected input and build. Separate repeated confusion from individual preferences. Keep 0.8.30 open through five sessions, the balance review and blocker retests. No automatic reporting or distribution is involved.
+For each UI task, count who encountered it, who succeeded unaided and who needed help. Keep unobserved tasks out of the denominator. Use the incident notes to separate repeated confusion from individual preferences.
+
+Prioritize save loss, crashes and blocked progress. Reproduce each issue from its recorded step, record a fix and retest it on the affected input and build. Keep 0.8.30 open through five sessions, the balance review and blocker retests. No automatic reporting or distribution is involved.
