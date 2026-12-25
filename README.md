@@ -31,6 +31,8 @@ The dialysis sign and lift strips in Hollow Mile change when the ward breaker co
 
 **Exploration** — In Cold Storage (02 A), take the familiar east gate or follow the amber pipe from the primer west of the landing. The shortcut changes the water level in Backwash (02 B). Flood control offers a free release. The longer crew walk rejoins the north route and has a shift board worth reading. No map purchase is required. Look for the leaking seam in Intake and the blank ledger beyond the Birth Vault parts shelf, too.
 
+**Rules 1.18** — When three or more crew are conscious, Vestige applies group coverage. After the first hit on a boss in an initiative round, further hits on that boss deal one-third damage, rounded down to at least one. This replaces the aide discount. Check **Inspect** for current damage. **Use item** shows available ClotCo patches at one-third protagonist HP or below, otherwise Ampoules when the active character has under 2 NE. Choose the recipient in Inventory. Weightless rounds still fit in an overloaded pack.
+
 Open **Settings** from the main menu or Pause. **Frame rate** switches between 30 and 60 FPS immediately and remembers the target on this device. Mobile defaults to 30 FPS and desktop to 60. **Text size** offers 100%, 115% and 130% for interface text. Tight labels still fit their controls. **High contrast** darkens panels and brightens borders and text. **Reduce motion** snaps camera movement and turns, holds portraits and damage numbers still, and removes weapon swings and impact flashes. Characters still walk and attack. Changes stay on this device across restarts. **Restore defaults** resets display and sound without changing language or saves.
 
 **Sound** mutes and restores the mix. Adjust **Music**, **Effects** (including creature calls and notices) and **Ambience** (traffic, trains and pumps) independently in 10% steps. Four location themes share a 96 BPM clock with the combat and boss layers. Creature calls are positional. Music dips during attack warnings and fades back up after the strike or interruption. The test harness stays muted.
@@ -133,6 +135,8 @@ Run `python3 Tools/locales.py --check Assets/Cyber/Resources/Locales/fr.txt` bef
 Use `Phrase.F` for variable text and pass complete phrases to Portal or Kit.Sign. Keep commands, saves and simulator events in their canonical form. The exporter scans the listed source files and content fields. Extend it when adding new text sources.
 
 ## Reproduce
+
+The [campaign audit](Tools/Sim/AUDIT.md) covers both chapters, all starting classes, seven policies, solo and recruited parties, and includes the [paired results](Tools/Sim/Balance.csv). Run a small silent comparison with `dotnet run --project Tools/Sim -- 10 audit class=Tech policy=budget,inexperienced build=split party=solo target=demo verify`. The original checks and player fixtures remain available below.
 
 ```sh
 dotnet run --project Tools/Sim -- 100 demo test replay

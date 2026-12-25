@@ -193,7 +193,7 @@ namespace Cyber
         Phrase Purchase(Product p,bool bulk,out bool valid)
         {
             int cost=bulk?p.bulkCost:p.cost, count=bulk?p.bulk:1;
-            long excess=game.Weight+(long)p.weight*count-game.Capacity;
+            long excess=game.SpaceNeeded(p,count);
             valid=S.credits>=cost && excess<=0;
             Phrase action=bulk?F("Buy {0}",count):"Buy";
             if (S.credits<cost) return F("{0}   /   Need {1} more cr",action,cost-S.credits);

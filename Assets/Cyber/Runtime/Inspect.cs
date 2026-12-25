@@ -16,9 +16,13 @@ namespace Cyber
             bool gun=stats.Weapon?.ammo==true && S.bag.Contains("round");
             int power=stats[gun?"Ranged":"Melee"];
             int damage=game.Resolved(e,power-game.Armor(e));
+            bool aide=game.Shielded(e);
+            Phrase coverage=aide?"Aide shield active":"Unshielded";
+            if (game.RepeatClaim(e)) coverage="Repeat claim · 1/3 damage";
+            else if (game.GroupCoverage(e)) coverage=aide?"Aide shield · repeats 1/3":"Group coverage · repeats 1/3";
             Frame(F("{0}   /   {1}",a.name,TargetName(e)));
             ui.Text(32,102,W-68,56,F("Armor {0}    /    Nano resist {1}    /    {2}",game.Armor(e),
-                game.Resistance(e),game.Shielded(e)?"Aide shield active":"Unshielded"),23,Gold,true);
+                game.Resistance(e),coverage),23,Gold,true);
             int y=169;
             void Row(Phrase title,Phrase info,string block=null,int cost=0)
             {

@@ -48,6 +48,7 @@ namespace Cyber
             Check(!printer.RescueCheckpoint && !printer.Act("continue"),"final result is not a rescue checkpoint");
             Benefits(data);
             Supplies(data);
+            GroupClaims(data);
             Landing(data);
             Battle(data);
             Tactics(data);
@@ -109,6 +110,14 @@ namespace Cyber
         static void Supplies(Catalog data)
         {
             var fighter=Fresh(data);
+            int threshold=fighter.Sheet(fighter.Lead)["Health"]/3;
+            fighter.Lead.hp=threshold+1;
+            Check(fighter.S.SupplyHint(data,fighter.Lead)==null,"no early patch cue");
+            fighter.Lead.hp=threshold;
+            fighter.Lead.nano=1;
+            Check(fighter.S.SupplyHint(data,fighter.Lead)=="patch" && fighter.Act("use lead patch") &&
+                fighter.S.SupplyHint(data,fighter.Lead)=="cell" && fighter.Act("use lead cell") &&
+                fighter.S.SupplyHint(data,fighter.Lead)==null,"treatment before recharge");
             fighter.S.bag.Add("rifle");
             var worn=fighter.Lead.gear;
             var swap=worn.Except(fighter.Replaced(fighter.Lead,data.Items["rifle"])).Append("rifle");
@@ -134,6 +143,20 @@ namespace Cyber
             g.S.cell=21;
             g.S.credits=9;
             Check(!g.Act("bulk round") && g.S.credits==9 && Rounds()==start+5,"not stocked");
+            g.S.credits=60;
+            Check(g.Act("buy lung") && g.Act("buy lung") && g.Act("equip lead lung") && g.Act("clinic lead"),
+                "fit and treat the implanted Medic");
+            int full=g.Lead.hp;
+            Check(g.Act("equip lead lung") && g.Lead.hp==full && g.S.bag.Count(id=>id=="lung")==1,
+                "same implant swap preserves treatment");
+            Check(g.Act("remove lead lung") && g.Lead.hp==g.Sheet(g.Lead)["Health"] && g.Lead.hp<full,
+                "removing an implant still caps health");
+            g.S.cell=33;
+            g.S.bag.AddRange(Enumerable.Repeat("patch",g.Capacity));
+            g.S.credits=50;
+            int weight=g.Weight;
+            Check(weight>g.Capacity && !g.Act("buy rifle") && g.Act("bulk round") && g.Act("buy round") &&
+                g.S.credits==39 && Rounds()==start+12 && g.Weight==weight,"weightless refill with excess salvage");
         }
 
         static void Landing(Catalog data)
@@ -319,6 +342,33 @@ namespace Cyber
             foe.hp=60;
             Check(duel.Act("ability foreman") && duel.Braced(foe) && !duel.Strikes.Any(),"interrupt");
             Check(duel.Act("ability foreman") && !duel.Braced(foe) && duel.Strikes.Contains(foe.id),"follow-up strike");
+        }
+
+        /// <summary>Exercise the same damage projection as Inspect across the round boundary.</summary>
+        static void GroupClaims(Catalog data)
+        {
+            var g=Fresh(data,"Tech");
+            g.S.cell=45;
+            Check(g.Act("choose 0"),"recruit Hex");
+            g.S.cell=31;
+            Check(g.Act("choose 0"),"recruit Ivy");
+            g.S.area="1B";
+            g.S.cell=27;
+            Check(g.Act("turn 1") && g.Actor==g.Lead,"group contact");
+            var boss=g.Boss;
+            var aide=g.Foes.Single(e=>e!=boss);
+            Check(g.GroupCoverage(boss) && !g.GroupCoverage(aide) && !g.RepeatClaim(boss),"group eligibility");
+            g.S.combat=167;
+            Check(g.Act("attack batch7") && g.Impacts.First().amount==0 && !g.RepeatClaim(boss),"miss files no claim");
+            Check(g.Act("cast spark batch7") && g.Impacts.First().amount==6 && g.RepeatClaim(boss),"first hit with aide");
+            Check(g.Resolved(boss,12)==4 && g.Resolved(boss,1)==1 && g.Resolved(aide,12)==12,"no double discount");
+            int preview=g.Resolved(boss,g.Sheet(g.Actor)["Ranged"]-g.Armor(boss));
+            g.S.combat=1;
+            Check(g.Act("attack batch7") && g.Impacts.First().amount==preview && !g.RepeatClaim(boss),
+                "repeat preview matches and resets next round");
+            Check(g.Act("cast spark batch7") && g.RepeatClaim(boss),"next round first hit");
+            g.S.party.Last().hp=0;
+            Check(!g.GroupCoverage(boss) && g.Resolved(boss,12)==6,"two survivors keep normal damage");
         }
 
         static void Phases(Catalog data)

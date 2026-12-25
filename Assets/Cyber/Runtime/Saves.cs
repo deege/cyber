@@ -61,18 +61,7 @@ namespace Cyber
         internal static Game Read(Catalog data, string slot)
         {
             string payload = ES3.Load<string>("snapshot", Path(slot));
-            var state=JsonUtility.FromJson<State>(payload);
-            var game=new Game(data,state);
-            if (state.party.Count is <1 or >4 || game.Over && !game.RescueCheckpoint || state.facing is <0 or >3 ||
-                state.bag.Any(id=>!data.Items.ContainsKey(id)) || state.enemies.Any(e=>!data.Spawns.ContainsKey(e.id)))
-                throw new ArgumentException("Invalid party or map data.");
-            foreach (var member in state.party.Concat(state.reserve))
-            {
-                if (string.IsNullOrEmpty(member.name) || member.programs.Any(id=>!data.Items.ContainsKey(id)))
-                    throw new ArgumentException("Invalid crew data.");
-                _=game.Sheet(member);
-            }
-            return game;
+            return JsonUtility.FromJson<State>(payload).Restore(data);
         }
     }
 }

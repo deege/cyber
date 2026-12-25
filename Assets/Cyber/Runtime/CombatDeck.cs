@@ -99,7 +99,8 @@ namespace Cyber
                 return;
             }
             ui.Text(x+14,y+49,170,28,F("Reach  {0} m",world.Metres(type.range)),18,Muted,true);
-            if (game.Shielded(foe)) ui.Text(x+192,y+49,174,28,"Aide shield",18,Gold,true);
+            if (game.RepeatClaim(foe)) ui.Text(x+192,y+49,174,28,"Repeat · 1/3 dmg",18,Gold,true);
+            else if (game.Shielded(foe)) ui.Text(x+192,y+49,174,28,"Aide shield",18,Gold,true);
             else if (game.Resistance(foe)>0)
                 ui.Text(x+192,y+49,174,28,F("Blocks {0} nano dmg",game.Resistance(foe)),18,Muted,true);
         }
@@ -308,6 +309,13 @@ namespace Cyber
         {
             var (label,icon,click)=CombatAction(index);
             ui.Button(x,y,width,height,label,click,index==0,caption:"");
+            if (index==4 && S.SupplyHint(data,game.Actor) is string supply)
+            {
+                int count=S.bag.Count(id=>id==supply);
+                ui.Text(x+4,y+3,width-8,28,F("{0} ×{1}",data.Items[supply].name,count),17,supply=="patch"?Gold:Blue,true,true);
+                ui.Text(x+4,y+32,width-8,height-35,label,18,White,true,true);
+                return;
+            }
             if (Compact && !(tray && (ShowingHints || Preferences.Contrast)))
             {
                 QuickIcon(index,x+width/2,y,icon,label,click==null?"#638D7A":index==0?Ink:Mint);

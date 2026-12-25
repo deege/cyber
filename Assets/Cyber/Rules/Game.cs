@@ -9,7 +9,7 @@ namespace Cyber
     /// <summary>Command boundary shared by live input, replay and decision policies.</summary>
     internal sealed partial class Game
     {
-        internal const string Revision = "1.17";
+        internal const string Revision = "1.18";
         internal readonly Catalog Data;
         internal readonly State S;
         internal readonly List<string> Events = new();
@@ -292,6 +292,10 @@ namespace Cyber
 
         void Give(string id, int count = 1) => S.bag.AddRange(Enumerable.Repeat(id, count));
 
+        /// <summary>Extra pack space needed at checkout. Weightless rounds never increase an existing overload.</summary>
+        internal long SpaceNeeded(Product item,int count) =>
+            item.weight==0 ? 0 : Math.Max(0,Weight+(long)item.weight*count-Capacity);
+
         bool Trade(string op, string id)
         {
             if (Here?.kind != "shop" || !Data.Items.TryGetValue(id, out var p) || p.kind=="Service") return false;
@@ -299,7 +303,7 @@ namespace Cyber
             {
                 int count = op == "bulk" ? p.bulk : 1;
                 int cost = op == "bulk" ? p.bulkCost : p.cost;
-                if (count < 1 || !Here.stock.Contains(id) || S.credits < cost || Weight + (long)p.weight * count > Capacity) return false;
+                if (count < 1 || !Here.stock.Contains(id) || S.credits < cost || SpaceNeeded(p,count)>0) return false;
                 S.credits -= cost;
                 S.purchases += cost;
                 Give(id,count);
@@ -324,7 +328,13 @@ namespace Cyber
             if (equip)
             {
                 if (!S.bag.Remove(id)) return false;
-                foreach (var old in Replaced(m, p).ToList()) Wear(m, old, false);
+                // Clamp HP and NE only against the finished loadout, as in the swap preview.
+                foreach (var old in Replaced(m, p).ToList())
+                {
+                    m.gear.Remove(old);
+                    Give(old);
+                    Say(F("Removed {0}",Data.Items[old].name));
+                }
                 m.gear.Add(id);
             }
             else if (m.gear.Remove(id)) Give(id);

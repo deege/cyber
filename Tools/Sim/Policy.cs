@@ -5,7 +5,7 @@ using System.Linq;
 namespace Cyber
 {
     /// <summary>Authored itinerary with state-dependent party, supply and combat decisions.</summary>
-    internal sealed class Policy
+    internal sealed partial class Policy
     {
         readonly bool nano, solo, lose, crew, gunner, frugal, balanced;
         internal readonly List<(string key,int turns,int taken,int energy,int ammo,bool lost)> Battles=new();
@@ -37,6 +37,7 @@ namespace Cyber
 
         internal void Run()
         {
+            if (audit!=null) { Tour(); return; }
             Do("choose 0");
             Walk("NN");
             Do("choose 0");
@@ -181,6 +182,7 @@ namespace Cyber
                     while (G.Fighting && !G.Over) Fight();
                 }
                 if (G.Over) return;
+                if (audit!=null) { Prepare(); continue; }
                 if (G.Here?.kind == "cache" && G.S.area!="city" || G.Here?.id=="vaultAid")
                 {
                     Do("choose 0");
@@ -210,6 +212,7 @@ namespace Cyber
 
         void Fight()
         {
+            if (audit!=null) { Do(Decision()); return; }
             var a = G.Actor;
             var e = G.Foes.Where(x=>G.Sight(G.S.cell,x.cell)).OrderBy(x => Game.Distance(G.S.cell, x.cell)).First();
             if (lose) Do("defend");
@@ -236,11 +239,26 @@ namespace Cyber
             if (G.Over && action!="continue") return;
             int turn=G.S.turns, taken=G.S.taken, credits=G.S.credits;
             bool dry=action.StartsWith("attack ") && G.Weapon(G.Actor)?.ammo==true && !G.S.bag.Contains("round");
-            if (Commands.Count >= 500 || !G.Act(action))
+            audit?.Before(G,action);
+            if (Commands.Count>=500) throw new InvalidOperationException($"Command limit at {G.S.area}/{G.S.cell} after {Last}");
+            if (!G.Act(action))
+            {
+                if (audit!=null && (action.StartsWith("buy ") || action.StartsWith("bulk ")))
+                {
+                    var p=G.Data.Items[action.Split(' ')[1]];
+                    int count=action.StartsWith("bulk ")?p.bulk:1;
+                    if (G.Here?.stock?.Contains(p.id)==true && G.Weight+p.weight*count>G.Capacity)
+                    {
+                        audit.ShortSpace++;
+                        return;
+                    }
+                }
                 throw new InvalidOperationException($"{G.S.area}/{G.S.cell}: {action} after {Last} / {G.Message}");
+            }
             Spent+=Math.Max(0,credits-G.S.credits);
             if (dry) DryAttacks++;
             Commands.Add(action);
+            audit?.After(G,action);
             if (encounter==null && G.Fighting)
             {
                 encounter=G.S.area+"/"+string.Join("+",G.Foes.Select(e=>e.id));
@@ -254,7 +272,7 @@ namespace Cyber
                 Battles.Add((encounter,G.S.turns-start,G.S.taken-damage,G.S.energy-power,G.S.ammo-rounds,G.Over));
                 encounter=null;
             }
-            if (G.Searchable.Any()) Do("collect");
+            if (audit?.Plan.Loot!="leave" && G.Searchable.Any()) Do("collect");
         }
     }
 }

@@ -9,6 +9,7 @@ namespace Cyber
     {
         readonly List<string> order = new();
         readonly HashSet<string> winding = new(), overridden = new(), braced = new();
+        readonly HashSet<string> billed = new();
 
         /// <summary>A second Breach still guards and hits, but cannot cancel the follow-up strike.</summary>
         internal bool Braced(Mutant e) => braced.Contains(e.id);
@@ -38,7 +39,9 @@ namespace Cyber
         {
             Foes.Add(e);
             var b=Type(e);
-            if (b.phaseAt>0) Say(F("{0}  /  {1}",b.name,InFinalPhase(e)?b.warning:b.intro));
+            if (b.phaseAt<=0) return;
+            Say(F("{0}  /  {1}",b.name,InFinalPhase(e)?b.warning:b.intro));
+            if (GroupCoverage(e)) Say("Group coverage for 3+ crew. Repeat hits on this boss deal one-third damage until the next round.");
         }
         internal Member Actor => Fighting && !Over ? S.party.Find(m => m.id == order[0]) : Lead;
         internal Beast Type(Mutant e) => Data.Beasts[Data.Spawns[e.id].beast];
@@ -69,6 +72,7 @@ namespace Cyber
 
         void Round(int advantage = 0)
         {
+            billed.Clear();
             var speeds = S.party.Where(m => m.hp > 0).Select(m => (m.id, speed: Sheet(m)["Initiative"] + advantage))
                 .Concat(Foes.Select(e => (e.id, speed: Type(e).initiative)));
             order.AddRange(speeds.OrderByDescending(x => x.speed).Select(x => x.id));
@@ -209,14 +213,25 @@ namespace Cyber
             S.energy += cost;
         }
 
-        internal int Resolved(Mutant foe,int damage) =>
-            Math.Min(foe.hp, Math.Max(1, Shielded(foe) ? damage / 2 : damage));
+        /// <summary>Group coverage applies only to bosses facing at least three conscious characters.</summary>
+        internal bool GroupCoverage(Mutant foe) => Type(foe).phaseAt>0 && S.party.Count(m=>m.hp>0)>=3;
+
+        /// <summary>Misses never file a claim. The group rate replaces the aide discount to avoid stacking.</summary>
+        internal bool RepeatClaim(Mutant foe) => billed.Contains(foe.id) && GroupCoverage(foe);
+
+        internal int Resolved(Mutant foe,int damage)
+        {
+            if (RepeatClaim(foe)) damage/=3;
+            else if (Shielded(foe)) damage/=2;
+            return Math.Min(foe.hp,Math.Max(1,damage));
+        }
 
         internal int BreachPower(Mutant foe) => Sheet(Actor)["Melee"] + (WindingUp(foe) && !Braced(foe) ? 6 : 2);
 
         void Hit(Mutant foe, int damage, string source, bool critical=false)
         {
             int value = Resolved(foe,damage);
+            if (Type(foe).phaseAt>0) billed.Add(foe.id);
             Impacts.Add((foe.id,foe.cell,source,value,critical,null));
             bool opening=!InFinalPhase(foe);
             foe.hp -= value;
@@ -257,6 +272,7 @@ namespace Cyber
                 overridden.Clear();
                 braced.Clear();
                 bookedRear.Clear();
+                billed.Clear();
                 order.Clear();
                 foreach (var m in S.party) m.statuses.Clear();
                 return true;

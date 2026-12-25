@@ -162,6 +162,7 @@ namespace Cyber
             Check(a.G.Events.SequenceEqual(b.G.Events) && a.Commands.SequenceEqual(b.Commands),"reproducible");
             Check(g.Act("choose 0"),"gate remains usable");
             DemoChecks.Run(data,json);
+            AuditChecks.Run(data,json);
             CheckRoute(data);
             CheckDefeat(data);
             CheckSewer(data,json);

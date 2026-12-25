@@ -13,6 +13,11 @@ if (args.Contains("test"))
     Checks.Run(data, options);
 }
 int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
+if (args.Contains("audit"))
+{
+    Audit.Report(data,count,args,options);
+    return;
+}
 string scope = args.Contains("demo") ? "demo" : args.Contains("encounter") ? "encounter" : args.Contains("dungeon") ? "dungeon" : "campaign";
 bool same = args.Contains("fixed");
 bool detour = args.Contains("detour");

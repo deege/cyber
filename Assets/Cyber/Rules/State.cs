@@ -23,6 +23,40 @@ namespace Cyber
 
         /// <summary>Earlier saves carry their entire pre-statement balance forward.</summary>
         internal int OpeningBalance => credits-salvage-sales+withheld+purchases+care+coverage+fares+favors;
+
+        /// <summary>Prioritize a wounded protagonist over an actor without enough energy for a class ability.</summary>
+        internal string SupplyHint(Catalog data,Member actor)
+        {
+            var lead=party[0];
+            if (lead.hp>0 && lead.hp*3<=new Stats(data,lead)["Health"] && bag.Contains("patch")) return "patch";
+            return actor.nano<2 && bag.Contains("cell") ? "cell" : null;
+        }
+
+        /// <summary>Validate a decoded checkpoint through the same boundary in the player and the simulator.</summary>
+        internal Game Restore(Catalog data)
+        {
+            var game=new Game(data,this);
+            if (party.Count is <1 or >4 || party[0].id!="lead" || game.Over && !game.RescueCheckpoint || facing is <0 or >3 ||
+                bag.Any(id=>!data.Items.TryGetValue(id,out var item) || item.kind=="Service") ||
+                enemies.Any(e=>!data.Spawns.ContainsKey(e.id)))
+                throw new ArgumentException("Invalid party or map data.");
+            var ids=new HashSet<string>();
+            foreach (var member in party.Concat(reserve))
+            {
+                if (!ids.Add(member.id) || string.IsNullOrEmpty(member.name) ||
+                    member!=party[0] && (!data.Sites.TryGetValue(member.id,out var site) || site.Person!=member.id || site.job!=member.job) ||
+                    member.programs.Distinct().Count()!=member.programs.Count ||
+                    member.programs.Any(id=>!data.Items.TryGetValue(id,out var p) || p.kind!="Program"))
+                    throw new ArgumentException("Invalid crew data.");
+                var slots=new HashSet<string>();
+                foreach (string id in member.gear)
+                    if (!data.Items.TryGetValue(id,out var item) || string.IsNullOrEmpty(item.slot) ||
+                        !slots.Add(item.slot) || item.twoHands && !slots.Add("Off"))
+                        throw new ArgumentException("Invalid equipped items.");
+                _=game.Sheet(member);
+            }
+            return game;
+        }
     }
 
     /// <summary>Resolve the recorded conversation through the loaded language and content pack.</summary>
