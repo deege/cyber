@@ -294,14 +294,14 @@ namespace Cyber
             }
             if (index==1)
             {
-                return (F("{0}  ·  2 NE",data.Jobs[a.job].ability),"Map_Lightning",AbilityBlock()==null?()=>
+                return (F("{0}  ·  2 NE",data.Jobs[a.job].ability),"Bolt",AbilityBlock()==null?()=>
                 {
                     if (a.job=="Medic") { action="medic "; Open("Target"); }
                     else Play("ability "+e.id);
                 }:null);
             }
             if (index==2) return ("Nano","Inventory_Science",a.programs.Count>0?()=>{ action=e.id; Open("Nano"); }:null);
-            if (index==3) return ("Defend","Inventory_Armor",()=>Play("defend"));
+            if (index==3) return ("Defend","Shield",()=>Play("defend"));
             if (index==4) return ("Use item","Inventory_Healing",()=>Open("Inventory"));
             return (a.rear?"To front":"To rear","Inventory_Helmet",()=>Play("row "+a.id));
         }
@@ -330,7 +330,7 @@ namespace Cyber
             {
                 bool cost=index==1;
                 int gain=cost?0:Recharge();
-                ui.Plate(cost?"Bolt":"Shield",center-(cost || gain>0?44:14),y+4,27,27,tint);
+                ui.Plate(icon,center-(cost || gain>0?44:14),y+4,27,27,tint);
                 if (cost || gain>0)
                     ui.Text(center-16,y+3,64,28,cost?"2 NE":F("+{0} NE",gain),17,click==null?Muted:cost?Blue:Mint,true,true);
                 label=cost?data.Jobs[game.Actor.job].ability:"Defend";
@@ -348,13 +348,13 @@ namespace Cyber
         {
             if (index==1)
             {
-                ui.Plate("Bolt",center-19,y+5,38,38,tone);
+                ui.Plate(icon,center-19,y+5,38,38,tone);
                 ui.Text(center-49,y+42,98,25,label,18,tone,true,true);
             }
             else if (index==3)
             {
                 int gain=Recharge();
-                ui.Plate("Shield",center-(gain>0?44:23),y+13,46,46,tone);
+                ui.Plate(icon,center-(gain>0?44:23),y+13,46,46,tone);
                 if (gain==0) return;
                 ui.Plate("Bolt",center+23,y+24,24,24,tone);
                 ui.Text(center-1,y+11,31,50,F("+{0}",gain),20,tone,true,true);

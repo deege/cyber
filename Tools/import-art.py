@@ -62,13 +62,13 @@ for name in ("Mercenary_Male", "Cyborg_Female", "Street_Male", "Female_Soldier",
     copy(city / f"Prefabs/Characters/SM_Chr_{name}_01.prefab")
 for name in ("Brute", "Wretch"):
     copy(boss / f"Prefabs/SM_Chr_ZombieBoss_{name}_01.prefab")
-for part in ("Bld_Wall_Shop_01 Bld_Wall_Shop_03 Bld_Wall_Window_Old_01 Bld_Background_Building_02 "
+for part in ("Bld_Background_Building_02 "
              "Bld_Floor_Grating_01 Bld_Pipe_Large_Group_01 Bld_Pipe_Large_Hatch_01 "
              "Prop_Robot_Posed_Pile_01 Prop_Barricade_Military_01 Env_Junk_Pile_05 "
              "Wep_Pistol_01 Wep_Rifle_01 Wep_Shock_Stick_01 Prop_Shield_01 Chr_Attach_Backpack_01 Chr_Attach_Headset_01 "
              "Bld_Door_Double_01 Prop_Street_Light_04 Prop_Vending_Machine_01 "
              "Prop_Street_Console_01 Prop_Crate_01 Env_Junk_Pile_03 Prop_Trash_Bin_01 "
-             "Prop_Hospital_Bed_01 Prop_Propane_Tank_01 Prop_Canopy_04 Prop_Greeble_Wall_02 Bld_Metal_Pipe_Frame_01").split():
+             "Prop_Hospital_Bed_01 Prop_Propane_Tank_01 Prop_Canopy_04 Bld_Metal_Pipe_Frame_01").split():
     copy(city / f"Models/SM_{part}.fbx")
 copy(works / "Models/SM_Prop_Ladder_01.fbx")
 copy(works / "Textures/PolygonConstruction_Texture_01_A.png")
@@ -103,8 +103,8 @@ for part in ("Bld_Pillar_01 Bld_Railing_01 Bld_Wall_Reactor_01 Prop_Extractor_Fa
     copy(horror / f"Models/SM_{part}.fbx", "Sewer")
 hud = source / "InterfaceSciFiSoldierHUD/Sprites"
 for group, names in {
-    "Inventory": "Armor Backpack Chemistry Currency Healing Helmet Notes Science Weapon",
-    "Map": "Ammo Fire Flag Lightning Message Target",
+    "Inventory": "Armor Chemistry Currency Healing Helmet Notes Science Weapon",
+    "Map": "Ammo Fire Flag Target",
 }.items():
     for name in names.split():
         copy(hud / f"Icons_{group}/ICON_SciFiSoldier_{group}_{name}_01.png", "HUD")
@@ -113,11 +113,11 @@ for weapon in ("Pistol", "Rifle", "Shock_Stick"):
 # Unity already stores the nine-slice borders in the original sprite metadata.
 portal = source.parent / "Honeti/ScifiBlueGUI"
 for name in ("Panel1 Panel1Stroke Panel1Glow Panel2 Panel2Stroke BasicPanelGradient "
-             "WindowSmallFrame WindowSmallBg WindowFrame WindowBg GlowingLineThin BottomLine").split():
+             "WindowSmallFrame WindowSmallBg WindowFrame WindowBg GlowingLineThin").split():
     copy(portal / f"Textures/Panels/{name}.png", "Portal")
 for name in ("ArrowCurvedLeft ArrowCurvedRight ArrowDown ArrowUp02 ArrowLeft02 ArrowRight02 ArrowDown02 "
              "DogTag Backpack Tiles Chat Pause Compass SignalFull Eye Camera Heart Bolt Shield HealthKit "
-             "Cart Bill Chest MapMarker WarningTriangle Warning02 Crosshair Air").split():
+             "Cart Chest MapMarker WarningTriangle Warning02 Crosshair Air").split():
     copy(portal / f"Textures/Icons/128/{name}.png", "Portal")
 # Orbitron Bold references these fallback weights. Bundle their license with the fonts.
 for name in ("Bold", "Medium", "Regular", "SemiBold", "Black"):
