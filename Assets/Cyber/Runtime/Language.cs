@@ -88,7 +88,7 @@ namespace Cyber
 #if CYBER_SMOKE
         static bool preview;
 
-        /// <summary>Exercise the real reader and reorder substitutions without shipping a partial language.</summary>
+        /// <summary>Exercise translated signs and formatted labels without shipping a partial language.</summary>
         internal static void Preview(bool enable)
         {
             preview=enable;

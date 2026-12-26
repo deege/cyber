@@ -11,7 +11,7 @@ namespace Cyber
     {
         readonly string[] names = { "Ash", "Rune", "Juno", "Vale", "Pax", "Nox" };
         int nameIndex, jobIndex, selected, page;
-        int[] extra = new int[7];
+        int[] extra;
         Phrase note;
         string screen = "Menu", filter = "All", itemId, action;
         readonly string[] notices =
@@ -298,7 +298,7 @@ namespace Cyber
                 ui.Text(86,584,470,74,"End of demo   /   The original deed holds the cancellation key.",21,White,true);
                 ui.Text(623,610,W-646,72,F("LIFE™   /   {0} cr   /   DISPUTED\nConsent by first breath withdrawn.",data.Sites["bill"].fee),23,Gold,true);
             }
-            if (main) Option("New game", () => { extra = new int[7]; Open("Create"); });
+            if (main) Option("New game", () => { extra = new int[Stats.Names.Length]; Open("Create"); });
             else if (!result)
             {
                 Pair("Resume",Back,"Settings",OpenSettings);
@@ -360,7 +360,7 @@ namespace Cyber
             ui.Button(32,443,split-46,66,F("Alias    /    {0}    >",names[nameIndex]), () => { nameIndex=(nameIndex+1)%names.Length; Draw(); });
             ui.Text(32,525,split-50,72,F("Issued 1 cr   +   {0}",Join(", ",j.kit.Select(id=>(Phrase)data.Items[id].name))),23,Muted);
             ui.Text(split+20,106,W-split-48,48,F("{0}   /   points left",remaining),28,Mint,true);
-            for (int k=0;k<7;k++)
+            for (int k=0;k<Stats.Names.Length;k++)
             {
                 int n=k, y=162+k*65;
                 ui.Text(split+20,y,W-split-276,60,Stats.Names[k],25);

@@ -284,10 +284,10 @@ namespace Cyber
 
         internal Action Clicked;
 
-        internal void Submit()
+        internal void Submit(bool silent=false)
         {
             if (buttons.Count==0) return;
-            Clicked?.Invoke();
+            if (!silent) Clicked?.Invoke();
             buttons[focus].click();
         }
 

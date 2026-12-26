@@ -49,20 +49,21 @@ namespace Cyber
             DrawCover(0);
         }
 
+        float CoverDuration => coverArea==null?2.8f:2.35f;
+
         void UpdateCover()
         {
-            bool skip=controls.Dismissed;
+            if (controls.Dismissed) ui.Submit(silent:true);
             if (pendingArrival!=null)
             {
                 var arrive=pendingArrival;
                 pendingArrival=null;
                 arrive();
             }
-            float duration=coverArea==null?2.8f:2.35f;
             // Initial scene setup and resource uploads can stall the first frame.
             coverTime+=Mathf.Min(Time.unscaledDeltaTime,.065f);
-            float progress=coverTime/duration;
-            if (skip || progress>=1 || Preferences.ReducedMotion && coverArea==null)
+            float progress=coverTime/CoverDuration;
+            if (progress>=1)
             {
                 coverVisible=false;
                 Draw(true);
@@ -94,7 +95,7 @@ namespace Cyber
                 ui.Box(x+852*progress-2,535,4,13,White);
             }
             ui.Text(x,569,622,75,coverArea==null?"Guest login":"Sponsored transfer",26,White,true);
-            ui.Button(x+666,575,186,63,"Skip",()=>coverTime=3);
+            ui.Button(x+666,575,186,63,"Skip",()=>coverTime=CoverDuration);
             ui.End();
         }
 
