@@ -23,9 +23,7 @@ namespace Cyber
                 foreach (string command in commands)
                 {
                     if (command=="continue") break;
-                    if (command.StartsWith("choose")) Open("Talk");
-                    Play(command);
-                    if (screen=="Talk") Open("HUD");
+                    ReplayCommand(command);
                     yield return null;
                 }
                 if (!game.RescueCheckpoint || screen!="Result") throw new Exception("Missing rescue");

@@ -54,14 +54,19 @@ namespace Cyber
             yield return KeyPress(true);
         }
 
+        void ReleaseInput()
+        {
+            if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
+            else InputSystem.QueueStateEvent(pad,new GamepadState());
+        }
+
         IEnumerator KeyPress(bool submit)
         {
             if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState(submit?Key.Enter:Key.Tab));
             else InputSystem.QueueStateEvent(pad,submit?new GamepadState().WithButton(GamepadButton.South):
                 new GamepadState {rightTrigger=1});
             yield return null;
-            if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
-            else InputSystem.QueueStateEvent(pad,new GamepadState());
+            ReleaseInput();
             yield return null;
         }
 
@@ -303,8 +308,7 @@ namespace Cyber
                 else InputSystem.QueueStateEvent(pad,step?new GamepadState {leftStick=Vector2.up}:
                     new GamepadState().WithButton(GamepadButton.LeftStick));
                 yield return null;
-                if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
-                else InputSystem.QueueStateEvent(pad,new GamepadState());
+                ReleaseInput();
                 yield return null;
             }
             if (step?S.cell!=cell+10:Compact==initial) throw new Exception("Compact input failed / step="+step);
@@ -317,8 +321,7 @@ namespace Cyber
             else InputSystem.QueueStateEvent(pad,button==GamepadButton.LeftTrigger?
                 new GamepadState {leftTrigger=1}:new GamepadState().WithButton(button));
             yield return null;
-            if (keys!=null) InputSystem.QueueStateEvent(keys,new KeyboardState());
-            else InputSystem.QueueStateEvent(pad,new GamepadState());
+            ReleaseInput();
             yield return null;
         }
 
@@ -399,7 +402,7 @@ namespace Cyber
         IEnumerator CheckRefill()
         {
             var title=game;
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game=Preview();
             S.cell=33;
             S.credits=9;
             world.Sync(game);
@@ -441,7 +444,7 @@ namespace Cyber
             Open("HUD");
             InputSystem.QueueStateEvent(keys,new KeyboardState(Key.LeftShift,Key.T));
             yield return null;
-            InputSystem.QueueStateEvent(keys,new KeyboardState());
+            ReleaseInput();
             yield return null;
             if (Mark!=game.Foes[2]) throw new Exception("Reverse cycle failed");
             yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
@@ -464,7 +467,7 @@ namespace Cyber
         /// <summary>Sample the crew replay at maximum text size without writing campaign checkpoints.</summary>
         IEnumerator CheckLayouts()
         {
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game=Preview();
             foreach (string command in File.ReadLines(Path.Combine(folder,"crew.txt")))
             {
                 if (!game.Act(command)) throw new Exception("Crew replay rejected "+command);

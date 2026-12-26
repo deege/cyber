@@ -42,19 +42,25 @@ namespace Cyber
             Debug.Log($"Verified muted mix / {area} / combat {combat} / boss {boss} / warning {warning}");
         }
 
+        /// <summary>Route dialogue through Talk, then resume the HUD unless another screen opened.</summary>
+        void ReplayCommand(string command)
+        {
+            if (command.StartsWith("choose")) Open("Talk");
+            Play(command);
+            if (screen=="Talk") Open("HUD");
+        }
+
         /// <summary>Review boss telegraphs and the two endings on an actual, event-checked campaign.</summary>
         IEnumerator ReviewRoute(string[] commands)
         {
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game=Preview();
             world.Sync(game);
             Open("HUD");
             var samples=new HashSet<string>();
             yield return ReviewMix("city","Arrears",false,false,false);
             foreach (var command in commands)
             {
-                if (command.StartsWith("choose")) Open("Talk");
-                Play(command);
-                if (screen=="Talk") Open("HUD");
+                ReplayCommand(command);
                 yield return null;
                 var boss=game.Boss;
                 bool warning=game.Foes.Any(game.WindingUp);
@@ -77,7 +83,7 @@ namespace Cyber
             if (samples.Count!=5) throw new Exception("Incomplete audio review route");
             if (!game.Has("broadcast") || !game.Events.SequenceEqual(File.ReadAllLines(Path.Combine(folder,"expected.txt"))))
                 throw new Exception("Review route diverged");
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game=Preview();
             game.S.cell=31;
             game.Act("choose 0");
             game.S.cell=data.Sites["Hex"].cell;
@@ -98,10 +104,18 @@ namespace Cyber
             if (!captured.Add(label)) yield break;
             yield return new WaitForSecondsRealtime(delay);
             yield return new WaitForEndOfFrame();
+            WriteCapture(label,true);
+        }
+
+        void WriteCapture(string label,bool log)
+        {
             var shot=ScreenCapture.CaptureScreenshotAsTexture();
-            File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
-            Debug.Log($"Captured {label} {shot.width} x {shot.height}");
-            Destroy(shot);
+            try
+            {
+                File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
+                if (log) Debug.Log($"Captured {label} {shot.width} x {shot.height}");
+            }
+            finally { Destroy(shot); }
         }
 
         /// <summary>Capture the actual eye position with the HUD hidden and a free-look offset.</summary>
@@ -121,9 +135,7 @@ namespace Cyber
                 yield return null;
             }
             yield return new WaitForEndOfFrame();
-            var shot = ScreenCapture.CaptureScreenshotAsTexture();
-            File.WriteAllBytes(Path.Combine(folder,label+".png"),shot.EncodeToPNG());
-            Destroy(shot);
+            WriteCapture(label,false);
             canvas.enabled = true;
             Draw();
             world.Look = Vector2.zero;
@@ -189,7 +201,7 @@ namespace Cyber
         /// <summary>Exercise each optional door and its fight without altering the two-chapter parity route.</summary>
         IEnumerator CheckRoom(string area,int cell,int answer)
         {
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+            game=Preview();
             S.area=area;
             S.cell=cell;
             S.facing=1;
@@ -360,7 +372,7 @@ namespace Cyber
                 controls.Isolate();
                 InputSystem.RemoveDevice(controller);
                 InputSystem.RemoveDevice(keyboard);
-                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                game=Preview();
                 world.Sync(game);
                 Open("HUD");
                 yield return Capture("city");
@@ -444,7 +456,7 @@ namespace Cyber
                 }
                 yield return CheckRoom("1A",13,1);
                 yield return CheckRoom("vault",36,2);
-                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                game=Preview();
                 world.Sync(game);
                 Open("HUD");
                 File.WriteAllText(path,"");
@@ -558,7 +570,7 @@ namespace Cyber
             yield return Capture("success");
             foreach (var policy in new[]{"failure","crew"})
             {
-                game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,4,0,0,0,0});
+                game=Preview();
                 Open("HUD");
                 foreach (var cmd in File.ReadAllLines(Path.Combine(folder,policy+".txt")))
                 {

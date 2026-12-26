@@ -38,7 +38,7 @@ namespace Cyber
         IEnumerator ProfilePass(string[] commands,string report,bool sustained)
         {
             double started=Time.realtimeSinceStartupAsDouble;
-            game=Game.Start(data,1,"Ash","Fighter",new[]{0,0,data.Points,0,0,0,0});
+            game=Preview();
             world.Sync(game,restore:sustained);
             Open("HUD");
             var expected=File.ReadAllLines(Path.Combine(folder,"expected.txt"));
