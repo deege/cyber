@@ -48,7 +48,7 @@ namespace Cyber
         /// <summary>Remaining actor IDs in this round, excluding the current turn and incapacitated allies.</summary>
         internal IEnumerable<string> Upcoming => order.Skip(1).Where(id=>!S.party.Any(m=>m.id==id && m.hp==0));
         internal bool Protected(Member m) => m.rear && S.party.Any(x => !x.rear && x.hp > 0);
-        internal bool Near(Mutant e) => e.revealed && Distance(S.cell, e.cell) <= 2 && Sight(S.cell, e.cell);
+        internal bool Near(Mutant e) => e.revealed && InRange(e, 2);
 
         internal bool Sight(int a, int b)
         {
@@ -196,8 +196,9 @@ namespace Cyber
             return EndAction();
         }
 
-        internal bool InRange(Mutant e, int range) => e != null &&
-            Distance(S.cell, e.cell) <= range && Sight(S.cell, e.cell);
+        bool WithinSight(int from, int to, int range) => Distance(from, to) <= range && Sight(from, to);
+
+        internal bool InRange(Mutant e, int range) => e != null && WithinSight(S.cell, e.cell, range);
 
         internal bool CanAttack(Mutant e)
         {
@@ -264,7 +265,7 @@ namespace Cyber
                 Reward(Type(dead));
             }
             foreach (var e in Local.Where(e => Near(e) && !Foes.Contains(e))) Engage(e);
-            if (!Foes.Any() || Foes.All(e => Distance(e.cell, S.cell) > 2 || !Sight(e.cell, S.cell)))
+            if (Foes.All(e => !WithinSight(e.cell, S.cell, 2)))
             {
                 if (Foes.Any()) Say("Contact broken.");
                 Foes.Clear();
@@ -334,8 +335,7 @@ namespace Cyber
                 else if (b.shove) Say(F("{0} will knock a row back. Defend to hold position.",b.name));
                 else if (b.status=="Scrambled") Say(F("{0} targets weapon sights. Defend to block the jam.",b.name));
                 else if (InFinalPhase(e)) Say(F("{0} charges {1}. {2}",b.name,b.phase,b.warning));
-                else Say(F(b.id == "surgeon" ? "{0} / Quota unmet. Scheduling elective amputation." :
-                    "{0} winds up a row sweep. Defend or move away.",b.name));
+                else Say(F("{0} winds up a row sweep. Defend or move away.",b.name));
                 return;
             }
             winding.Remove(e.id);

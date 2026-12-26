@@ -24,11 +24,12 @@ namespace Cyber
 
         bool Treat(Member m)
         {
-            if (Here?.id!="care" || m==null || m.hp<=0 || m.hp>=Sheet(m)["Health"] || S.credits<Deductible)
-                return false;
+            if (Here?.id!="care" || m==null || m.hp<=0 || S.credits<Deductible) return false;
+            int health=Sheet(m)["Health"];
+            if (m.hp>=health) return false;
             S.credits-=Deductible;
             S.care+=Deductible;
-            Heal(m,Sheet(m)["Health"]);
+            m.hp=health;
             return Say(F("{0} treated / -{1} cr.",m.name,Deductible));
         }
 

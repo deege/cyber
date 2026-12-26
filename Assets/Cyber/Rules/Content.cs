@@ -148,7 +148,7 @@ namespace Cyber
 
         internal bool Connected(string area, int a, int b, List<string> flags)
         {
-            if (!Areas[area].Walk(b) || Math.Abs(a / 10 - b / 10) + Math.Abs(a % 10 - b % 10) != 1)
+            if (!Areas[area].Walk(b) || Game.Distance(a,b) != 1)
                 return false;
             return !Edges.Any(e => e.area == area && (e.a == a && e.b == b || e.b == a && e.a == b)
                 && !e.Open(flags));
@@ -225,7 +225,7 @@ namespace Cyber
                 {
                     foreach (var d in Steps)
                         if (Connected(area, pos, pos + d, flags)) reached.Add((area, pos + d));
-                    foreach (var s in Sites.Values.Where(s => s.area == area && s.cell == pos))
+                    if (At(area,pos) is Site s)
                     {
                         if (!string.IsNullOrEmpty(s.requires) && !flags.Contains(s.requires)) continue;
                         foreach (var c in s.choices ?? Array.Empty<Choice>())

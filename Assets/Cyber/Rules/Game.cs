@@ -75,8 +75,9 @@ namespace Cyber
             var j = Data.Jobs[job];
             var m = new Member { id = id, name = name, job = job, gear = j.kit.ToList(),
                 programs = j.programs.ToList(), stats = j.stats.Zip(extra, (a, b) => a + b).ToArray() };
-            m.hp = Sheet(m)["Health"];
-            m.nano = Sheet(m)["Energy"];
+            var stats = Sheet(m);
+            m.hp = stats["Health"];
+            m.nano = stats["Energy"];
             return m;
         }
 
@@ -149,6 +150,7 @@ namespace Cyber
             return Advance(F("Facing {0}","NESW"[S.facing].ToString()));
         }
 
+        /// <summary>Visited cells stay safe across retreats and schema 1 save reloads.</summary>
         bool Move(int direction)
         {
             if (Actor != Lead || direction < 0 || direction > 3) return false;
@@ -162,7 +164,6 @@ namespace Cyber
             return Advance(site?.name ?? Data.Areas[S.area].name);
         }
 
-        /// <summary>Visited cells stay safe across retreats and schema 1 save reloads.</summary>
         /// <summary>Null means detection bypasses the hazard. A hit always leaves the leader alive.</summary>
         internal int? HazardLoss(Site site) => Best("Detection") >= site.trap ? null :
             Math.Min(Lead.hp - 1, site.loss > 0 ? site.loss : 5);
@@ -190,7 +191,7 @@ namespace Cyber
             foreach (var e in Local)
             {
                 var spawn = Data.Spawns[e.id];
-                if (!e.revealed && Distance(e.cell, S.cell) <= 2 && Sight(e.cell, S.cell))
+                if (!e.revealed && WithinSight(e.cell, S.cell, 2))
                 {
                     e.revealed = true;
                     bool spotted = Best("Detection") + Roll(ref S.checks, 6) >= spawn.surprise;
@@ -270,7 +271,7 @@ namespace Cyber
                 var m = S.reserve.Find(x => x.id == site.Person);
                 if (m == null)
                 {
-                    m = Create(site.Person, Data.Sites[site.Person].name, site.job, new int[7]);
+                    m = Create(site.Person, Data.Sites[site.Person].name, site.job, new int[Stats.Names.Length]);
                     GainExperience(m,site.experience);
                     if (Weapon(m)?.ammo == true) Give("round", 6);
                 }
@@ -339,8 +340,9 @@ namespace Cyber
             }
             else if (m.gear.Remove(id)) Give(id);
             else return false;
-            m.hp = Math.Min(m.hp, Sheet(m)["Health"]);
-            m.nano = Math.Min(m.nano, Sheet(m)["Energy"]);
+            var stats = Sheet(m);
+            m.hp = Math.Min(m.hp, stats["Health"]);
+            m.nano = Math.Min(m.nano, stats["Energy"]);
             return Say(F(equip ? "Installed {0}" : "Removed {0}",p.name));
         }
 
@@ -349,9 +351,16 @@ namespace Cyber
             if (m == null || !S.bag.Contains(id)) return false;
             var item = Data.Items[id];
             if (item.kind == "Program" && !Fighting && !m.programs.Contains(id)) m.programs.Add(id);
-            else if (id == "patch" && m.hp > 0 && m.hp < Sheet(m)["Health"]) Heal(m, item.power);
-            else if (id == "cell" && m.hp > 0 && m.nano < Sheet(m)["Energy"])
-                m.nano = Math.Min(Sheet(m)["Energy"], m.nano + item.power);
+            else if (m.hp > 0 && (id == "patch" || id == "cell"))
+            {
+                bool energy = id == "cell";
+                int current = energy ? m.nano : m.hp;
+                int max = Sheet(m)[energy ? "Energy" : "Health"];
+                if (current >= max) return false;
+                int restored = Math.Min(max, current + item.power);
+                if (energy) m.nano = restored;
+                else m.hp = restored;
+            }
             else if (id == "shock" && m.hp <= 0) Heal(m, item.power);
             else return false;
             S.bag.Remove(id);
