@@ -15,6 +15,7 @@ namespace Cyber
         internal int Spent, DryAttacks;
         internal readonly Game G;
         internal readonly List<string> Commands = new();
+        internal bool Complete => scope=="encounter" ? G.S.won>0 : G.S.success && (scope!="demo" || G.Has("broadcast"));
         internal string Last => Commands.LastOrDefault();
 
         internal Policy(Catalog data, int seed, string policy, bool fixedStart, string scope, string variant="standard")
@@ -29,7 +30,7 @@ namespace Cyber
             lose = policy == "failure";
             solo = data.Jobs.ContainsKey(policy) || lose;
             string job = solo && !lose ? policy : fixedStart || gunner ? "Tech" : nano ? "Caster" : balanced ? "Medic" : "Fighter";
-            var extra = new int[7];
+            var extra = new int[Stats.Names.Length];
             extra[fixedStart || gunner ? 1 : nano ? 3 : 2] = data.Points;
             if (balanced && !fixedStart) { extra[2]=data.Points/2; extra[1]=data.Points-extra[2]; }
             G = Game.Start(data, seed, "Ash", job, extra);
@@ -258,7 +259,14 @@ namespace Cyber
             Spent+=Math.Max(0,credits-G.S.credits);
             if (dry) DryAttacks++;
             Commands.Add(action);
-            audit?.After(G,action);
+            if (audit!=null) audit.After(G,action);
+            else TrackEncounter(turn,taken);
+            if (audit?.Plan.Loot!="leave" && G.Searchable.Any()) Do("collect");
+        }
+
+        /// <summary>Record comparison deltas from the turn that initiated combat.</summary>
+        void TrackEncounter(int turn,int taken)
+        {
             if (encounter==null && G.Fighting)
             {
                 encounter=G.S.area+"/"+string.Join("+",G.Foes.Select(e=>e.id));
@@ -272,7 +280,6 @@ namespace Cyber
                 Battles.Add((encounter,G.S.turns-start,G.S.taken-damage,G.S.energy-power,G.S.ammo-rounds,G.Over));
                 encounter=null;
             }
-            if (audit?.Plan.Loot!="leave" && G.Searchable.Any()) Do("collect");
         }
     }
 }

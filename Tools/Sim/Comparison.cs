@@ -43,7 +43,7 @@ namespace Cyber
                 run.Run();
                 rows.AddRange(run.Battles);
                 var s=g.S;
-                bool won=scope=="encounter"?s.won>0:s.success && (scope!="demo" || g.Has("broadcast"));
+                bool won=run.Complete;
                 if (!won && trace)
                     Console.Error.WriteLine(JsonSerializer.Serialize(new {
                         seed, content=data.Versions["base"], rules=Game.Revision, scope, same, policy, kit,

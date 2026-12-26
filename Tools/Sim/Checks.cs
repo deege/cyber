@@ -39,7 +39,8 @@ namespace Cyber
             g.S.facing = 3;
             g.Lead.hp = 1;
             Check(g.Act("turn 1") && g.Fighting, "combat start");
-            while (!g.Over && g.S.turns < 100) g.Act("defend");
+            int attempts=100;
+            while (!g.Over && --attempts>=0) Check(g.Act("defend"),"defend until defeat");
             Check(g.Over && g.S.party[1].hp > 0 && !g.Act("defend"), "lead death with living companion");
         }
 

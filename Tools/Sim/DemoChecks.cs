@@ -105,7 +105,8 @@ namespace Cyber
             g.S.cell=22;
             g.Lead.rear=true;
             Check(g.Act("turn 1") && g.Act("turn -1"),"face north");
-            while (g.S.turns<40 && g.Has("recall") && !g.Over) g.Act("defend");
+            int attempts=40;
+            while (g.Has("recall") && !g.Over && --attempts>=0) Check(g.Act("defend"),"defend until recall");
             Check(!g.Has("recall") && g.S.party.Last().hp>0 && g.S.downs==1,"one claim");
         }
 

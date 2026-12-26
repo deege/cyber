@@ -4,6 +4,12 @@ using System.Linq;
 using System.Text.Json;
 using Cyber;
 
+int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
+if (count<1) throw new ArgumentException("Use a positive run count.");
+bool replay=args.Contains("replay");
+if (replay && (!args.Contains("test") || args.Contains("compare") || args.Contains("audit")))
+    throw new ArgumentException("Replay requires test outside audit and comparison modes.");
+
 var options = new JsonSerializerOptions { IncludeFields = true };
 var pack = JsonSerializer.Deserialize<Pack>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"base.json")), options);
 var data = new Catalog(pack);
@@ -12,7 +18,6 @@ if (args.Contains("test"))
     Checks.ValidateManifest(pack, options);
     Checks.Run(data, options);
 }
-int count = int.Parse(args.ElementAtOrDefault(0) ?? "10");
 if (args.Contains("audit"))
 {
     Audit.Report(data,count,args,options);
@@ -41,7 +46,7 @@ foreach (string policy in profiles)
         run.Run();
         var g = run.G;
         var s = g.S;
-        bool complete = scope == "encounter" ? s.won > 0 : s.success && (scope!="demo" || g.Has("broadcast"));
+        bool complete = run.Complete;
         if (complete) wins++;
         if (complete && detour && (!g.Has("diverted") || g.Has("purged") || !g.Lead.gear.Contains("treads")))
             throw new Exception("Missed the crew walk or locker");
@@ -54,9 +59,9 @@ foreach (string policy in profiles)
             Console.WriteLine(JsonSerializer.Serialize(new { policy, scope, same, detour, pack.revision, rules = Game.Revision,
                 complete, lost = s.failure == null ? 0 : 1, run.Spent, run.DryAttacks, run.Last, run.Commands, g.Events, state = s }, options));
         if (policy=="crew" && s.party.Count!=crewSize) throw new Exception($"Expected {crewSize} members in {scope}");
-        if (args.Contains("replay") && seed == 1 && (policy=="failure" || policy=="crew"))
+        if (replay && seed == 1 && (policy=="failure" || policy=="crew"))
             File.WriteAllLines("Builds/"+policy+".txt",run.Commands);
-        if (args.Contains("replay") && seed == 1 && policy == "Fighter")
+        if (replay && seed == 1 && policy == "Fighter")
         {
             Directory.CreateDirectory("Builds");
             File.WriteAllLines("Builds/commands.txt",run.Commands);

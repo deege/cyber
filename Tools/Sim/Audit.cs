@@ -40,7 +40,7 @@ namespace Cyber
         readonly List<string> entered=new(), purchases=new(), equipped=new();
         readonly Dictionary<string,(int uses,int damage)> actions=new();
         int hp, taken, dealt, healing, dry, low, outOfPatches, rows, guards, shots, bossStrikes, peakExcess;
-        int start, loss, hits, energy, ammo, healed, front, strikes, bossAttempts, bossHits;
+        int fights, start, loss, hits, energy, ammo, healed, front, strikes, bossAttempts, bossHits;
         string fight, ability;
 
         internal Audit(Trial plan,TextWriter battles=null)
@@ -112,6 +112,7 @@ namespace Cyber
             if (fight!=null && (!g.Fighting || g.Over))
             {
                 battles?.WriteLine($"{Plan.Key},{fight},{front},{s.party.Count},{s.turns-start},{s.dealt-hits},{s.taken-loss},{healing-healed},{s.energy-energy},{s.ammo-ammo},{strikes},{bossAttempts},{bossHits},{(g.Lead.hp<=0?1:0)}");
+                fights++;
                 fight=null;
             }
             if (s.credits<0 || s.OpeningBalance!=1 || s.party.Count>4 || g.Lead.id!="lead")
@@ -138,7 +139,7 @@ namespace Cyber
             string uses=Join(actions.Select(p=>$"{p.Key}:{p.Value.uses}:{p.Value.damage}"));
             string reason=issue ?? s.failure ?? "";
             Console.WriteLine($"{g.Data.Versions["base"]},{Game.Revision},{Plan.Key},{(g.Lead.hp>0?1:0)},{(issue==null && Complete(g)?1:0)},"+
-                $"{s.area},{s.cell},{Join(entered)},{s.turns},{run.Commands.Count},{run.Battles.Count},{s.won},{g.Lead.hp},{s.downs},"+
+                $"{s.area},{s.cell},{Join(entered)},{s.turns},{run.Commands.Count},{fights},{s.won},{g.Lead.hp},{s.downs},"+
                 $"{g.Lead.nano},{s.bag.Count(id=>id=="round")},{s.bag.Count(id=>id=="patch")},{s.bag.Count(id=>id=="cell")},"+
                 $"{s.dealt},{s.taken},{healing},{s.energy},{s.ammo},{run.DryAttacks},{s.supplies},{dry},{low},{outOfPatches},{peakExcess},{ShortFunds},{ShortSpace},"+
                 $"{s.salvage},{s.withheld},{s.sales},{s.purchases},{s.coverage},{s.care},{s.fares},{s.favors},{s.credits},"+
