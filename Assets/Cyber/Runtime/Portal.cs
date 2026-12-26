@@ -309,6 +309,8 @@ namespace Cyber
         }
 
 #if CYBER_SMOKE
+        internal bool HasGraphics => used>0;
+
         internal Vector2 ButtonCenter(string label, int occurrence)
         {
             var center = buttons.Where(b => b.label==label).ElementAt(occurrence).box.center;

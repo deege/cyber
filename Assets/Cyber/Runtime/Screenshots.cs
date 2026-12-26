@@ -70,6 +70,9 @@ namespace Cyber
             Texture2D frame=null;
             try
             {
+#if CYBER_SMOKE
+                capturedCleanFrame=!ui.HasGraphics && !world.Effects.OverlayVisible;
+#endif
                 frame=ScreenCapture.CaptureScreenshotAsTexture();
                 var png=frame.EncodeToPNG();
                 string directory=ScreenshotDirectory();

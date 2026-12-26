@@ -15,7 +15,7 @@ namespace Cyber
             yield return Capture("credits");
             yield return Press("Back");
             if (screen!="Menu") throw new Exception("Lost main menu");
-            Debug.Log("Verified studio credits and menu return");
+            Debug.Log("Captured credits and verified menu return");
         }
 
         /// <summary>Exercise the exact preview and encoded mail request, with no mail client or clipboard side effects.</summary>
@@ -26,7 +26,9 @@ namespace Cyber
             yield return Press("Feedback");
             if (includeDetails || topic!=0 || Language.Show(Report()).Contains(PlatformName))
                 throw new Exception("Details not opt-in");
-            yield return Press(parent=="Menu"?"Suggestion":"Balance");
+            string expectedTopic=parent=="Menu"?"Suggestion":"Balance";
+            yield return Press(expectedTopic);
+            if (topics[topic]!=expectedTopic) throw new Exception("Feedback topic did not change");
             yield return Press("Details");
             yield return Capture("feedback-"+parent);
             string preview=Language.Show(Report());
@@ -36,8 +38,8 @@ namespace Cyber
             yield return Press("Copy report");
             if (capturedReport!=preview) throw new Exception("Copy mismatch");
             yield return Press("Open email draft");
-            if (!capturedReport.StartsWith("mailto:"+SupportAddress+"?subject=") ||
-                !capturedReport.EndsWith("&body="+Uri.EscapeDataString(preview)))
+            string subject=$"Terms of Survival v{Application.version}   /   {expectedTopic}";
+            if (capturedReport!=$"mailto:{SupportAddress}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(preview)}")
                 throw new Exception("Draft mismatch");
             yield return Press("Back");
             if (screen!=parent || JsonUtility.ToJson(S)!=state) throw new Exception("Feedback affected run");

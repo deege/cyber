@@ -121,12 +121,6 @@ namespace Cyber
                 {
                     mouse=InputSystem.AddDevice<Mouse>();
                     controls.Isolate(keys,mouse);
-                    InputSystem.QueueStateEvent(keys,new KeyboardState(Key.LeftShift,Key.T));
-                    yield return null;
-                    InputSystem.QueueStateEvent(keys,new KeyboardState());
-                    yield return null;
-                    if (Mark!=target) throw new Exception("Reverse cycle failed");
-                    yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
                 }
                 yield return PointAt(mouse,point,true);
                 if (Mark!=original) throw new Exception("Drag selected a target");
@@ -434,6 +428,29 @@ namespace Cyber
             Debug.Log("Verified shop refill, supply limits and two-handed swap");
         }
 
+        /// <summary>With three targets, Shift+T and T must select different neighbors.</summary>
+        IEnumerator CheckReverseCycle()
+        {
+            var title=game;
+            game=Preview();
+            S.area="mile";
+            S.cell=42;
+            game.Local.Single(e=>e.id=="collector").cell=43;
+            if (!game.Act("turn 1") || game.Foes.Count!=3) throw new Exception("Missing three-target encounter");
+            world.Sync(game);
+            Open("HUD");
+            InputSystem.QueueStateEvent(keys,new KeyboardState(Key.LeftShift,Key.T));
+            yield return null;
+            InputSystem.QueueStateEvent(keys,new KeyboardState());
+            yield return null;
+            if (Mark!=game.Foes[2]) throw new Exception("Reverse cycle failed");
+            yield return Shortcut(Key.T,GamepadButton.LeftTrigger);
+            if (Mark!=game.Foes[0]) throw new Exception("Forward cycle failed");
+            game=title;
+            world.Sync(game);
+            Open("Menu");
+        }
+
         IEnumerator CheckMusic(bool warning)
         {
             yield return new WaitForSecondsRealtime(1.6f);
@@ -512,12 +529,19 @@ namespace Cyber
         {
             if (method=="touch") touch=InputSystem.AddDevice<Touchscreen>();
             else if (method=="pad") pad=InputSystem.AddDevice<Gamepad>();
-            else keys=InputSystem.AddDevice<Keyboard>();
+            else if (method=="keyboard") keys=InputSystem.AddDevice<Keyboard>();
+            else throw new ArgumentException("Unknown CYBER_INPUT device: "+method);
+#if UNITY_IOS && !UNITY_EDITOR
+            if (CanScreenshot) throw new Exception("Unexpected iOS screenshot support");
+#else
+            if (!CanScreenshot) throw new Exception("Missing desktop screenshot support");
+#endif
             controls.Isolate((InputDevice)touch ?? (InputDevice)pad ?? keys);
             yield return null;
             yield return Capture("menu");
             yield return CheckSettings();
             yield return CheckRefill();
+            if (keys!=null) yield return CheckReverseCycle();
             if (Environment.GetEnvironmentVariable("CYBER_UI")=="1") { yield return CheckLayouts(); yield break; }
             yield return CheckCredits();
             yield return CheckReport();

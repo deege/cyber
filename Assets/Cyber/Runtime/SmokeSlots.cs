@@ -57,6 +57,8 @@ namespace Cyber
             Application.Quit();
         }
 
+        bool capturedCleanFrame;
+
         /// <summary>Verify both HUD layouts and the clean capture path without spending an action.</summary>
         IEnumerator CheckCameraButton()
         {
@@ -68,8 +70,10 @@ namespace Cyber
             yield return Press("Cancel");
             if (choosingShot || ShotCount()!=count) throw new Exception("Cancelled screenshot wrote a file");
             yield return Press("Screenshot");
+            capturedCleanFrame=false;
             yield return Press("Capture without HUD");
             yield return null;
+            if (!capturedCleanFrame) throw new Exception("HUD or combat markers visible during clean capture");
             if (Compact!=compact || !ui.Labels.Contains("Screenshot") || choosingShot || cleanShot)
                 throw new Exception("Screenshot lost HUD mode");
             VerifyShot(count,before);
@@ -142,7 +146,7 @@ namespace Cyber
             yield return Capture("load-slots");
             yield return Press("Delete",2);
             yield return Press("Cancel");
-            if (slots[3].state?.party[0].name!="Juno") throw new Exception("Cancelled deletion changed another run");
+            if (Saves.Read(data,"manual3").Lead.name!="Juno") throw new Exception("Cancelled deletion changed another run");
             yield return Press("Delete",2);
             yield return Press("Delete save");
             if (slots[3].occupied) throw new Exception("Delete failed");

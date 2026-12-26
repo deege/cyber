@@ -267,7 +267,7 @@ namespace Cyber
                 yield return RecordTrailer();
                 yield break;
             }
-            if (coverVisible && Environment.GetEnvironmentVariable("CYBER_PROFILE")==null)
+            if (!resume && Environment.GetEnvironmentVariable("CYBER_PROFILE")==null)
             {
                 while (coverVisible && lastStep<33) yield return null;
                 if (!coverVisible) throw new Exception("Missing sign-in screen");
@@ -348,13 +348,14 @@ namespace Cyber
                 yield return null;
                 if (screen!="Create") throw new Exception("Keyboard submit failed");
                 yield return Capture("creation");
+                int initialFocus=ui.FocusIndex;
                 var controller=InputSystem.AddDevice<Gamepad>();
                 controls.Isolate(controller);
                 InputSystem.QueueStateEvent(controller,new GamepadState().WithButton(GamepadButton.DpadRight));
                 yield return null;
                 InputSystem.QueueStateEvent(controller,new GamepadState());
                 yield return null;
-                if (ui.Focused=="Fighter") throw new Exception("Focus failed");
+                if (ui.FocusIndex==initialFocus || ui.Focused!="+") throw new Exception("Creation focus failed / "+ui.Focused);
                 Debug.Log("Gamepad focus / "+ui.Focused);
                 controls.Isolate();
                 InputSystem.RemoveDevice(controller);
