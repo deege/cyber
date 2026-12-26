@@ -40,7 +40,6 @@ namespace Cyber
         void Sheet()
         {
             var m=Person;
-            var stats=new Stats(data,m,true);
             Frame(F("Personnel    /    LV {0}     {1} XP     {2} AP     {3} SP",m.level,m.xp,m.points,m.skills));
             Members();
             int i=0;
@@ -52,7 +51,8 @@ namespace Cyber
             }
             if (page==3) { Branches(m); return; }
             if (page==1) { Gear(m); return; }
-            if (page==2) { Training(m,stats); return; }
+            if (page==2) { Training(m,new Stats(data,m,true)); return; }
+            var stats=game.Sheet(m);
             float split=M-70;
             ui.Text(32,246,split-32,36,"ATTRIBUTE       BASE   /   TOTAL",19,Muted,true);
             for(int k=0;k<Stats.Names.Length;k++)
@@ -100,7 +100,7 @@ namespace Cyber
                 bool learned=m.learned.Contains(skill);
                 var e=data.Effects[skill];
                 ui.Button(32,264+i++*83,M-63,73,F(learned?"{0}   +{1} {2}  /  learned":"{0}   +{1} {2}",skill,e.amount,e.stat),
-                    learned || game.Fighting || m.skills<=0 ? null : ()=>Play("train "+m.id+" "+skill));
+                    !game.CanTrain(m,skill) ? null : ()=>Play("train "+m.id+" "+skill));
             }
             ui.Text(M,249,M-30,52,"PROGRAMS",21,Mint,true);
             ui.Text(M,301,M-32,58,m.programs.Count==0?"None":Join(", ",m.programs.Select(id=>(Phrase)data.Items[id].name)));
@@ -217,7 +217,7 @@ namespace Cyber
             string type=gear ? (p.twoHands?"Main + Off":p.slot) : p.kind;
             int owned=S.bag.Count(id=>id==p.id);
             string command="use "+m.id+" "+p.id;
-            Phrase label=F("Use on {0}",m.name);
+            Phrase label;
             Phrase info=F("In pack   /   {0}",owned);
             bool valid=true;
             if (shop)
@@ -254,7 +254,7 @@ namespace Cyber
             ui.Panel(M,257,M-28,clinic?312:378);
             Phrase specs=F("{0}   /   {1} kg",type,p.weight);
             if (p.range>0) specs=F("{0}   /   {1} m",specs,world.Metres(p.range));
-            int rounds=S.bag.Count(id=>id=="round");
+            int rounds=p.ammo?S.bag.Count(id=>id=="round"):0;
             if (p.ammo) specs=F("{0}   /   {1} rounds",specs,rounds);
             if (p.kind=="Program")
             {

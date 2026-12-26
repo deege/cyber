@@ -55,7 +55,8 @@ namespace Cyber
             {
                 var file=data.Sites[m.id];
                 if (string.IsNullOrEmpty(file.perk)) continue;
-                rows.Add((m.name,game.Pending(m)?file.errand:file.thanks,!game.Pending(m)));
+                bool pending=game.Pending(m);
+                rows.Add((m.name,pending?file.errand:file.thanks,!pending));
             }
             foreach (var q in data.Quests.Values.Where(q=>game.Has(q.id)))
                 rows.Add((data.Sites[q.target].name,q.hint,true));

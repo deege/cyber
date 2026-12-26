@@ -22,8 +22,12 @@ namespace Cyber
             Draw(true);
         }
 
+        int? hudRounds;
+        int HudRounds => hudRounds ??= S.bag.Count(id=>id=="round");
+
         void Hud()
         {
+            hudRounds=null;
             if (!game.Fighting) HazardWarning();
             if (Compact)
             {
@@ -139,7 +143,7 @@ namespace Cyber
                 ui.Panel(Edge+193,RosterTop,187,75);
                 ui.Icon(Edge+200,RosterTop+9,56,weapon==null?"Inventory_Weapon":ItemIcon(weapon),Mint);
                 ui.Text(Edge+261,RosterTop+6,110,34,weapon?.name??"Unarmed",19,White,true);
-                var info=weapon?.ammo==true ? F("{0} rounds",S.bag.Count(id=>id=="round")) : F("{0} · Lv {1}",game.Lead.job,game.Lead.level);
+                var info=weapon?.ammo==true ? F("{0} rounds",HudRounds) : F("{0} · Lv {1}",game.Lead.job,game.Lead.level);
                 ui.Text(Edge+261,RosterTop+40,110,27,info,18,Muted,true);
             }
         }

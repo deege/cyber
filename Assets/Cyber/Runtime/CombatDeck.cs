@@ -85,11 +85,12 @@ namespace Cyber
             var type=game.Type(foe);
             bool selected=foe==Mark;
             string tone=selected?Red:Muted;
-            if (selectable) ui.Button(x,y,380,TargetHeight,TargetName(foe),()=>SelectEnemy(foe),caption:"");
+            var name=TargetName(foe);
+            if (selectable) ui.Button(x,y,380,TargetHeight,name,()=>SelectEnemy(foe),caption:"");
             else ui.Panel(x,y,380,TargetHeight,"#101C1BFA","#46605B");
             if (selected) ui.Plate("Crosshair",x+10,y+7,28,28,Red);
             ui.Text(x+42,y+5,76,32,selected?"Target":"Enemy",18,tone,true);
-            ui.Text(x+122,y+4,163,33,TargetName(foe),22,White,true);
+            ui.Text(x+122,y+4,163,33,name,22,White,true);
             ui.Text(x+288,y+5,81,32,F("{0} HP",foe.hp),18,tone,true,true);
             Gauge(x+14,y+40,352,7,foe.hp,type.hp,tone);
             if (game.WindingUp(foe))
@@ -288,7 +289,7 @@ namespace Cyber
             if (index==0)
             {
                 var weapon=game.Weapon(a);
-                Phrase attack=weapon?.ammo==true?F("Attack [{0}]",S.bag.Count(i=>i=="round")):"Attack";
+                Phrase attack=weapon?.ammo==true?F("Attack [{0}]",HudRounds):"Attack";
                 return (attack,weapon==null?"Inventory_Weapon":ItemIcon(weapon),game.CanAttack(e)?()=>Play("attack "+e.id):null);
             }
             if (index==1)
@@ -367,7 +368,7 @@ namespace Cyber
             else if (index==0 && game.Weapon(game.Actor)?.ammo==true)
             {
                 ui.Icon(center-45,y+9,54,icon,tone);
-                ui.Text(center+9,y+12,38,48,S.bag.Count(id=>id=="round").ToString(),22,tone,true,true);
+                ui.Text(center+9,y+12,38,48,HudRounds.ToString(),22,tone,true,true);
             }
             else ui.Icon(center-27,y+9,54,icon,tone);
         }

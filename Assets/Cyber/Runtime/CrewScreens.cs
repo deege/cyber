@@ -151,12 +151,13 @@ namespace Cyber
             string reaction=game.Has("subscribed") ? file.reaction : "No corporate coverage. We look after each other.";
             ui.Text(246,220,W-282,87,reaction,22,Mint);
             ui.Box(32,321,W-64,152);
-            ui.Text(50,325,W-100,78,game.Pending(member) ? file.errand : file.thanks,24,White,true);
+            bool pending=game.Pending(member);
+            ui.Text(50,325,W-100,78,pending ? file.errand : file.thanks,24,White,true);
             var where=F("{0} / {1} · {2},{3}",data.Areas[site.area].name,site.name,site.cell%10,site.cell/10);
-            ui.Text(50,407,W-100,58,F("{0}    /    {1} +{2} {3}",game.Pending(member)?where:(Phrase)"Completed",perk.id,perk.amount,perk.stat),22,ui.Accent,true);
+            ui.Text(50,407,W-100,58,F("{0}    /    {1} +{2} {3}",pending?where:(Phrase)"Completed",perk.id,perk.amount,perk.stat),22,ui.Accent,true);
             ui.Text(35,480,W-70,80,game.ExchangeFor(member),21,Blue);
             bool can=game.AtErrand(member) && !game.Fighting && member.hp>0;
-            Phrase label=!game.Pending(member)?"Favor complete":!can?
+            Phrase label=!pending?"Favor complete":!can?
                 F("Visit the site with {0}   /   Filing fee {1} cr",member.name,file.fee):
                 S.credits<file.fee?F("Filing fee {0} cr   /   You have {1} cr",file.fee,S.credits):
                 F("Help {0}   /   Pay {1} cr   /   {2} cr left",member.name,file.fee,S.credits-file.fee);
