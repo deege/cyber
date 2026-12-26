@@ -40,9 +40,9 @@ namespace Cyber
             ceiling = area == "3" ? 8.4f : area == "2A" ? 4.4f : area=="1B" ? 6.8f : 5.7f;
             hall.UnionWith(Enumerable.Range(0,map.rows.Length*10).Where(map.Walk));
             if (area=="1A") hall.UnionWith(new[]{3,21,23,31,34,41,53,61,62,63});
-            if (area=="2A") hall.UnionWith(new[]{21,23,31,41,53,61,63,71});
+            if (area=="2A") hall.UnionWith(new[]{21,23,61,63,71});
             if (area=="3") hall.UnionWith(new[]{3,6,21,23,26,28,31,34,35,38,51,52,54,55,57,58});
-            if (area=="2B") hall.UnionWith(new[]{8,16,26,38,44,46,54,56,66,68,76,78});
+            if (area=="2B") hall.UnionWith(new[]{8,16,26,38,46,54,66,68,78});
             if (area=="1B") hall.UnionWith(new[]{8,16,26,28,35,38,44,48,57,64,67});
             foreach (int cell in hall)
             {
@@ -130,7 +130,7 @@ namespace Cyber
             var front=Quaternion.Euler(0,yaw,0)*back;
             lighting.Lamp(p+front*.69f,3.72f,hue,p.y<1 ? .5f : .98f);
             kit.Panel(root,p,new(width,.112f,.16f),hue,3.8f,yaw);
-            kit.Air(root,p+Quaternion.Euler(0,yaw,0)*back*.11f,new(width*2.3f,1.38f),hue+"73",AirEffect.Halo,yaw);
+            kit.Air(root,p+front*.11f,new(width*2.3f,1.38f),hue+"73",AirEffect.Halo,yaw);
         }
 
         void Spill(Vector3 p,float height,float width)

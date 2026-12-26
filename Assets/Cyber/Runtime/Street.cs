@@ -83,7 +83,6 @@ namespace Cyber
             crowd = root.gameObject.AddComponent<StreetMotion>();
             var glass = Resources.Load<Material>("LocalArt/Glass_01_A");
             glass.SetFloat("_Glass",1);
-            glass.SetColor("_Tint", Kit.ColorOf("#102031"));
             glass.SetTexture("_Emission_Map", null);
             Resources.Load<Material>("LocalArt/Glass_Transparent_01").SetColor("_Tint", Kit.ColorOf("#142233"));
             var pavement = Resources.Load<Material>("LocalArt/Floor_02");
@@ -204,6 +203,9 @@ namespace Cyber
             kit.Air(root,p+front*.28f,new(6.5f,2.36f),hue+"55",AirEffect.Halo,yaw);
         }
 
+        static readonly int[] LampCells = { 22, 52 };
+        Vector3 LampBase(int cell) => Cell(cell)+left*2.13f+forward*2.16f;
+
         void Skyline()
         {
             foreach (int x in new[] { -1, 7 })
@@ -224,9 +226,9 @@ namespace Cyber
             kit.Sign(root,"RENEW",new(15,4.72f,16.99f),0,3.15f,"#ffddbb");
             kit.Sign(root,"98%",new(15.21f,6.21f,16.99f),0,2.66f,"#ffffff");
             Module("Prop_Canopy_02",new(2.8f,2.92f,21.2f),90);
-            foreach (int c in new[]{ 22, 52 })
+            foreach (int c in LampCells)
             {
-                kit.Prop(root,"Prop_Street_Light_04",Cell(c)+up*2.2f+left*2.13f+forward*2.16f,new(.55f,4.4f,.42f));
+                kit.Prop(root,"Prop_Street_Light_04",LampBase(c)+up*2.2f,new(.55f,4.4f,.42f));
                 kit.Air(root,Cell(c)+left*2.13f+forward*1.97f+up*3.45f,new(2.35f,3.5f),"#FFA65877",AirEffect.Halo);
                 Module("Prop_Cardboard_Box_01",Cell(c)+left*2.02f+forward*.72f,15);
             }

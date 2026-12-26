@@ -97,9 +97,9 @@ namespace Cyber
             lighting.Lamp(new(10,0,5),5.2f,"#417ddc",.31f);
             lighting.Lamp(new(14.92f,0,15.5f),5.5f,"#ff164a",1.18f);
             lighting.Lamp(new(10,0,27),5.74f,"#ff6317",.93f);
-            foreach (int c in new[]{22,52})
+            foreach (int c in LampCells)
             {
-                var p = Cell(c)+left*2.13f+forward*2.16f;
+                var p = LampBase(c);
                 lighting.Lamp(p,4.35f,"#ff9135",1.1f);
                 lighting.Shade(p,.87f);
             }

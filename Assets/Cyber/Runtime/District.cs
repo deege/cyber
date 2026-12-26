@@ -247,10 +247,13 @@ namespace Cyber
             var t = camera.transform;
             if (atTitle && !title) t.SetPositionAndRotation(destination,facing);
             atTitle=title;
-            t.position = Preferences.ReducedMotion ? destination : MoveTowards(t.position, destination, dt * 16);
-            var rot = facing * Quaternion.Euler(-Look.y, (Effects.HoldAim?impactYaw:TargetYaw)+Look.x, 0);
-            t.rotation = Preferences.ReducedMotion ? rot : Quaternion.RotateTowards(t.rotation, rot, dt * 430);
             if (title) TitleView(t);
+            else
+            {
+                t.position = Preferences.ReducedMotion ? destination : MoveTowards(t.position, destination, dt * 16);
+                var rot = facing * Quaternion.Euler(-Look.y, (Effects.HoldAim?impactYaw:TargetYaw)+Look.x, 0);
+                t.rotation = Preferences.ReducedMotion ? rot : Quaternion.RotateTowards(t.rotation, rot, dt * 430);
+            }
             if (!Preferences.ReducedMotion)
                 foreach (var fan in fans) fan.Rotate(forward,dt*66,Space.World);
             foreach (var mutant in mutants.Values) mutant.Tick(t.position, dt);

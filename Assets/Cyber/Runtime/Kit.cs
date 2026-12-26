@@ -41,7 +41,6 @@ namespace Cyber
             templates.gameObject.SetActive(false);
             industrial.SetFloat("_Wear",1);
             ladder.SetTexture("_Albedo_Map", Resources.Load<Texture2D>("LocalArt/PolygonConstruction_Texture_01_A"));
-            ink.mainTexture = Face.material.mainTexture;
             int i = 0;
             foreach (string surface in new[] { "Wall_21", "Floor_01", "Mesh_01" })
             {
@@ -160,10 +159,13 @@ namespace Cyber
             t.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var renderers = t.GetComponentsInChildren<Renderer>();
             foreach (var r in renderers)
-                r.sharedMaterials = Enumerable.Repeat(sewer ? industrial : id == "Prop_Ladder" ? ladder : metal, r.sharedMaterials.Length).ToArray();
-            if (id == "Bld_Floor_Grating")
-                foreach (var r in renderers)
-                    r.sharedMaterials = r.sharedMaterials.Length == 1 ? new[] { grate[2] } : new[] { metal, grate[0], grate[1] };
+            {
+                int count = r.sharedMaterials.Length;
+                if (id == "Bld_Floor_Grating")
+                    r.sharedMaterials = count == 1 ? new[] { grate[2] } : new[] { metal, grate[0], grate[1] };
+                else
+                    r.sharedMaterials = Enumerable.Repeat(sewer ? industrial : id == "Prop_Ladder" ? ladder : metal, count).ToArray();
+            }
             if (sewer)
                 foreach (var r in renderers)
                     if (r.name.Contains("_Glass")) r.enabled = false;
@@ -242,12 +244,13 @@ namespace Cyber
             label.color = ColorOf(color);
             label.richText=false;
             string line=Language.Show(text);
-            label.text=capitals && line==text.Render() ? line.ToUpperInvariant() : line;
+            bool translated=line!=text.Render();
+            label.text=capitals && !translated ? line.ToUpperInvariant() : line;
             ink.mainTexture=Face.material.mainTexture;
             label.GetComponent<MeshRenderer>().sharedMaterial = ink;
             var size=label.GetComponent<Renderer>().bounds.size;
             float scale=width/Mathf.Max(1,size.x);
-            if (line!=text.Render()) scale=Mathf.Min(scale,maxHeight/Mathf.Max(1,size.y));
+            if (translated) scale=Mathf.Min(scale,maxHeight/Mathf.Max(1,size.y));
             label.transform.localScale=Vector3.one*scale;
             label.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
         }
