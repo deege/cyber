@@ -103,7 +103,7 @@ namespace Cyber
                 var ally = S.party.Find(x => x.id == id);
                 if (ally == null) return false;
                 Spend(2);
-                Heal(ally, 14 + Sheet(m)["Nano"]);
+                Heal(ally, Sheet(m).MedicPower);
                 ally.statuses.RemoveAll(s => Data.Effects[s.id].amount < 0);
                 Apply(ally,"Foam");
                 SupportPulse = "medic";
@@ -126,7 +126,7 @@ namespace Cyber
                 {
                     var e = Foes.Find(x => x.id == target);
                     if (!InRange(e, program.range)) return false;
-                    Hit(e, NanoDamage(m,program) - Resistance(e), program.id);
+                    Hit(e, ProgramPower(m,program,e), program.id);
                 }
                 Spend(program.energy);
                 return EndAction();
@@ -152,6 +152,9 @@ namespace Cyber
 
         internal int NanoDamage(Member m, Product program) => (program.power + Sheet(m)["Nano"]) *
             (program.percent > 0 ? program.percent : 100) / 100;
+
+        /// <summary>Program power after resistance, before Hit applies shields and remaining health.</summary>
+        internal int ProgramPower(Member m, Product program, Mutant foe) => NanoDamage(m,program) - Resistance(foe);
 
         internal static int VentPower(Site site) => site.loss * 3;
 
@@ -180,13 +183,13 @@ namespace Cyber
             }
             else if (m.job == "Tech" && CanOverride(foe))
             {
-                Hit(foe, Sheet(m)["Tech"] + 6,"override");
+                Hit(foe, Sheet(m).OverridePower,"override");
                 overridden.Add(foe.id);
                 if (!winding.Remove(foe.id)) order.Remove(foe.id);
             }
             else if (m.job == "Caster" && InRange(foe, 3))
             {
-                int pulse = Sheet(m)["Nano"] + 3;
+                int pulse = Sheet(m).PulsePower;
                 Hit(foe,pulse,"nano");
                 var other = Foes.FirstOrDefault(x => x != foe && InRange(x,3));
                 if (other != null) Hit(other,pulse / 2,"nano");

@@ -101,6 +101,9 @@ namespace Cyber
         internal readonly Dictionary<string, int> Values = new(23);
         internal int this[string key] => Values.TryGetValue(key, out var v) ? v : 0;
         internal readonly Product Weapon;
+        internal int MedicPower => 14 + this["Nano"];
+        internal int OverridePower => this["Tech"] + 6;
+        internal int PulsePower => this["Nano"] + 3;
         internal readonly List<Phrase> Sources;
 
         /// <summary>Supply a proposed loadout to preview the same totals without changing the member.</summary>

@@ -92,7 +92,7 @@ namespace Cyber
                 var p = data.Items[id];
                 string block=ProgramBlock(p);
                 Phrase info=block!=null ? block : !string.IsNullOrEmpty(p.effect) ? p.note :
-                    F("{0} dmg to {1}",game.Resolved(Mark,game.NanoDamage(game.Actor,p)-game.Resistance(Mark)),TargetName(Mark));
+                    F("{0} dmg to {1}",game.Resolved(Mark,game.ProgramPower(game.Actor,p,Mark)),TargetName(Mark));
                 ui.Button(42,126+i*98,W-84,78,F("{0}    /    {1} NE    /    {2}",p.name,p.energy,info),block!=null ? null : ()=>
                 {
                     if (string.IsNullOrEmpty(p.effect)) Play("cast "+id+" "+action);

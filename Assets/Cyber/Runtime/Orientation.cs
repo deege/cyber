@@ -140,9 +140,7 @@ namespace Cyber
                         "Out of reach. Tap an arrow to step closer or tap Defend."));
                 return (title,"Out of reach. Only the party leader can move the crew. Defend restores up to 2 NE.");
             }
-            if (Compact && !tray && (hintPad || hintTouch))
-                return (title,"Select your weapon to attack. Open Actions for skills, items and defense.");
-            if (CombatAction(1).click!=null)
+            if (AbilityBlock()==null)
                 return (title,InputHint(F("Space attacks. Press 2 for {0} (2 NE) or 4 to defend (+2 NE).",data.Jobs[game.Actor.job].ability),
                     "Left face button attacks. Use the D-pad to select a skill or Defend (+2 NE).",
                     Compact?"Tap your weapon to attack. The shield under Actions defends (+2 NE).":

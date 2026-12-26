@@ -279,7 +279,7 @@ namespace Cyber
             return a.job=="Tech" && !game.CanOverride(Mark)?"Override locked":null;
         }
 
-        int Recharge => Math.Min(2,game.Sheet(game.Actor)["Energy"]-game.Actor.nano);
+        int Recharge(Stats stats=null) => Math.Min(2,(stats??game.Sheet(game.Actor))["Energy"]-game.Actor.nano);
 
         (Phrase label,string icon,Action click) CombatAction(int index)
         {
@@ -328,7 +328,7 @@ namespace Cyber
             if (index==1 || index==3)
             {
                 bool cost=index==1;
-                int gain=cost?0:Recharge;
+                int gain=cost?0:Recharge();
                 ui.Plate(cost?"Bolt":"Shield",center-(cost || gain>0?44:14),y+4,27,27,tint);
                 if (cost || gain>0)
                     ui.Text(center-16,y+3,64,28,cost?"2 NE":F("+{0} NE",gain),17,click==null?Muted:cost?Blue:Mint,true,true);
@@ -352,7 +352,7 @@ namespace Cyber
             }
             else if (index==3)
             {
-                int gain=Recharge;
+                int gain=Recharge();
                 ui.Plate("Shield",center-(gain>0?44:23),y+13,46,46,tone);
                 if (gain==0) return;
                 ui.Plate("Bolt",center+23,y+24,24,24,tone);

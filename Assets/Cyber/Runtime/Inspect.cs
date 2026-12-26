@@ -36,20 +36,21 @@ namespace Cyber
             }
             Row("Attack",F("{0} dmg   /   {1}% hit   /   {2}% critical   /   {3}",damage,
                 Math.Min(100,stats["Accuracy"]),Math.Min(100,stats["Critical"]),gun?"1 round":stats.Weapon?.ammo==true?"Empty · melee":"Melee"),AttackBlock());
-            Phrase effect=a.job=="Medic"?F("Restore up to {0} HP, revive, purge and shield.",14+stats["Nano"]):
+            Phrase effect=a.job=="Medic"?F("Restore up to {0} HP, revive, purge and shield.",stats.MedicPower):
                 a.job=="Fighter"?F(game.Braced(e)?"{0} dmg and guard. Target resists interrupt.":"{0} dmg, guard and interrupt.",game.Resolved(e,game.BreachPower(e))):
-                a.job=="Tech"?F("{0} dmg, interrupt or cancel a turn.",game.Resolved(e,stats["Tech"]+6)):
-                F("{0} dmg, arcs to another target.",game.Resolved(e,stats["Nano"]+3));
+                a.job=="Tech"?F("{0} dmg, interrupt or cancel a turn.",game.Resolved(e,stats.OverridePower)):
+                F("{0} dmg, arcs to another target.",game.Resolved(e,stats.PulsePower));
             Row(data.Jobs[a.job].ability,effect,AbilityBlock(),2);
             foreach (string id in a.programs)
             {
                 var p=data.Items[id];
                 bool offensive=string.IsNullOrEmpty(p.effect);
-                Phrase info=offensive?F("{0} dmg   /   {1} m range",game.Resolved(e,game.NanoDamage(a,p)-game.Resistance(e)),
+                Phrase info=offensive?F("{0} dmg   /   {1} m range",game.Resolved(e,game.ProgramPower(a,p,e)),
                     world.Metres(p.range)):p.note;
                 Row(p.name,info,ProgramBlock(p),p.energy);
             }
-            Row("Defend",Recharge>0?F("Block pushes, clear aim jams and regain {0} NE.",Recharge):"Block pushes and clear aim jams. Energy full.");
+            int gain=Recharge(stats);
+            Row("Defend",gain>0?F("Block pushes, clear aim jams and regain {0} NE.",gain):"Block pushes and clear aim jams. Energy full.");
             ui.Text(31,666,W-62,40,game.Foes.Count>1?F("{0}. Switching is free. Inspect shows the current target.",TargetHint()):
                 "Damage includes defenses and remaining health. Critical hits may deal more.",19,Muted);
         }
