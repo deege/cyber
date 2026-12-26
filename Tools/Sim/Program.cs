@@ -46,6 +46,8 @@ foreach (string policy in profiles)
         if (complete && detour && (!g.Has("diverted") || g.Has("purged") || !g.Lead.gear.Contains("treads")))
             throw new Exception("Missed the crew walk or locker");
         if (args.Contains("test") && complete == (policy == "failure")) throw new Exception(policy + " " + seed);
+        if (policy=="failure" && (g.Lead.hp>0 || string.IsNullOrEmpty(s.failure)))
+            throw new Exception("Missing defeat or failure reason for seed "+seed);
         turns += s.turns;
         damage += s.taken;
         if (args.Contains("trace"))

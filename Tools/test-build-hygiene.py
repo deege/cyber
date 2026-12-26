@@ -38,6 +38,9 @@ class HygieneTests(unittest.TestCase):
         with patch.object(hygiene, "inactive", return_value=False):
             hygiene.prune_mac(self.root, True)
             self.assertTrue(old.exists())
+        with patch.object(hygiene, "inactive", side_effect=lambda path: path != old):
+            hygiene.prune_mac(self.root, True)
+            self.assertTrue(old.exists())
         with patch.object(hygiene, "inactive", return_value=True):
             hygiene.prune_mac(self.root, True)
             self.assertFalse(old.exists())

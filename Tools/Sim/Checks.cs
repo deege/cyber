@@ -90,6 +90,7 @@ namespace Cyber
                 throw new InvalidOperationException("Invalid manifest accepted");
             }
             Reject(p => p.beasts.Single(b=>b.id=="trustee").phaseAt=200);
+            Reject(p => p.products.Single(i=>i.id=="patch").cost=1);
             Reject(p => p.products.Single(i=>i.id=="round").bulkCost=5);
             Reject(p => p.sites.Single(s=>s.id=="lift").charge=-1);
             Reject(p => p.sites.Single(s=>s.id=="Rue").experience=-1);
@@ -107,7 +108,7 @@ namespace Cyber
         {
             Game Fresh() => Game.Start(data,42,"Test","Medic",new[]{0,0,0,0,0,data.Points,0});
             var g=Fresh();
-            Check(g.S.credits==1 && g.S.party.Count==1 && data.Items.Values.All(p=>p.cost>1),"start");
+            Check(g.S.credits==1 && g.S.party.Count==1,"start");
             Check(g.Here.fee>g.S.credits && g.Message.Contains(g.Here.fee+" cr"),"unaffordable invoice");
             g.S.guided=true;
             Check(!g.Act("travel") && g.Act("choose 0") && g.Has("refused"),"billing");

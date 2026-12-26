@@ -61,7 +61,9 @@ namespace Cyber
             Crew(data,json);
             var g=Fresh(data);
             g.S.cell=55;
+            g.S.flags.Add("rail");
             Check(!g.Act("travel"),"rail requires rescue");
+            g.S.flags.Remove("rail");
             g.S.flags.Add("rescued");
             Check(!g.Act("travel"),"rail requires pass");
             g.S.credits=10;
@@ -227,8 +229,10 @@ namespace Cyber
             Check(receipt.Sources.Count==2 && receipt.Gross==30 && receipt.Fees==2 && receipt.Rounds==3,"combined receipt");
             Check(g.S.credits==1 && g.Lead.xp==receipt.Experience && !g.S.bag.Contains("round"),"only XP immediate");
             g=Reload(g);
-            g.S.area="city";
-            Check(!g.Act("collect"),"different map");
+            g.S.area="vault";
+            g.S.cell=37;
+            Check(data.Areas[g.S.area].Walk(g.S.cell) && g.S.enemies.Any(e=>e.unclaimed && e.cell==g.S.cell)
+                && !g.Act("collect"),"different map");
             g.S.area="1B";
             g.S.cell=26;
             Check(!g.Act("collect"),"no line of sight");
@@ -427,7 +431,8 @@ namespace Cyber
             Check(g.Shielded(boss) && !g.Shielded(aide) && g.WindingUp(boss),"shield and windup");
             int hp=boss.hp;
             Check(g.Act("ability batch7") && hp-boss.hp==5 && !g.CanOverride(boss) &&
-                !g.Act("ability batch7") && !g.Strikes.Contains(boss.id),"interrupt with lockout");
+                !g.Strikes.Contains(boss.id),"interrupt");
+            Check(!g.Act("ability batch7"),"override lockout");
             g=Fresh(data);
             g.S.area="3";
             g.S.cell=22;
@@ -456,7 +461,9 @@ namespace Cyber
                 int billed=g.S.favors;
                 Check(!g.Act(cmd) && g.S.favors==billed && g.Pending(m),"cannot afford favor");
                 g.S.credits++;
-                Check(g.Act(cmd) && g.S.credits==0 && g.S.favors==billed+site.fee && !g.Act(cmd) && m.learned.Contains(site.perk),"favor "+site.id);
+                Check(g.Act(cmd) && g.S.credits==0 && g.S.favors==billed+site.fee && m.learned.Contains(site.perk),"favor "+site.id);
+                g.S.credits=site.fee;
+                Check(!g.Act(cmd) && g.S.credits==site.fee && g.S.favors==billed+site.fee,"repeat favor "+site.id);
                 Check(g.Act("dismiss "+m.id),"dismiss");
                 g=new Game(data,JsonSerializer.Deserialize<State>(JsonSerializer.Serialize(g.S,json),json));
                 g.S.area=site.area;

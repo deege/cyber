@@ -183,7 +183,12 @@ namespace Cyber
                 {
                     string sol=JsonSerializer.Serialize(g.S.party.Last(),json);
                     Check(!g.Available(data.Sites["hatch"]) && !g.Act("dismiss lead") && g.Act("move 1") &&
-                        g.Here.id=="SolCity" && !g.Act("choose 0") && g.Act("dismiss Sol"),"Sol at the return station");
+                        g.Here.id=="SolCity" && !g.Act("choose 0"),"Sol at the return station");
+                    var vacancy=Restore(g);
+                    var other=vacancy.S.party.First(m=>m!=vacancy.Lead && m.id!="Sol");
+                    Check(vacancy.Act("dismiss "+other.id) && vacancy.S.party.Count==3 && !vacancy.Act("choose 0"),
+                        "Duplicate Sol with room in the party");
+                    Check(g.Act("dismiss Sol"),"Dismiss Sol");
                     g=Restore(g);
                     Check(g.Act("choose 0") && g.S.reserve.Count==0 && sol==JsonSerializer.Serialize(g.S.party.Last(),json)
                         && g.Act("move 3"),"Sol retained equipment, experience and training");
@@ -212,7 +217,7 @@ namespace Cyber
                 catch (ArgumentException) { return; }
                 throw new InvalidOperationException("Accepted bad save: "+label);
             }
-            Reject(g=>g.Lead.gear.Add("rifle"),"two main weapons and a shield");
+            Reject(g=>g.Lead.gear.Add("gun"),"two main weapons");
             Reject(g=>g.Lead.gear[0]="rifle","two-handed weapon with a shield");
             Reject(g=>g.Lead.programs.Add("gun"),"pistol as a nano program");
             Reject(g=>g.S.reserve.Add(g.Lead),"duplicate leader");
